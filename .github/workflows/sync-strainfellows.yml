@@ -1,0 +1,64 @@
+name: Sync Strain Fellows game
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '9,24,39,54 * * * *'
+  push:
+    branches: [main]
+    paths: ['.github/workflows/sync-strainfellows.yml']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-strainfellows-to-weirdflex
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare runtime files
+        shell: bash
+        run: |
+          git clone --depth 1 --branch main https://github.com/djrozzo-glitch/strain-fellows.git "$RUNNER_TEMP/strain-fellows-source"
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          import re
+          import shutil
+          import subprocess
+
+          temp = Path(os.environ["RUNNER_TEMP"])
+          source = temp / "strain-fellows-source"
+          target = temp / "strainfellows-runtime"
+          entries = {"index.html", "style.css", "game.js", "audio.js", "achievements.js"}
+          assets = set()
+          for entry in ("index.html", "game.js"):
+              assets.update(re.findall(r"assets/[a-zA-Z0-9/_.-]+\.(?:png|webp)", (source / entry).read_text()))
+          if not assets or any(".." in Path(asset).parts for asset in assets):
+              raise SystemExit("Invalid game asset list")
+          for name in sorted(entries | assets):
+              file = target / name
+              file.parent.mkdir(parents=True, exist_ok=True)
+              shutil.copyfile(source / name, file)
+          revision = subprocess.check_output(["git", "-C", source, "rev-parse", "HEAD"], text=True)
+          (target / ".source-commit").write_text(revision)
+          PY
+          mkdir -p strainfellows
+          rsync -a --delete "$RUNNER_TEMP/strainfellows-runtime/" strainfellows/
+      - name: Publish only the game directory
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm --ignore-unmatch -- ':(literal)functions/strainfellows/[[path]].js'
+          git add -A -- strainfellows/
+          if git diff --cached --quiet; then
+            exit 0
+          fi
+          git commit -m "Sync Strain Fellows game runtime"
+          git pull --rebase origin main
+          git push origin HEAD:main
