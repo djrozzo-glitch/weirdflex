@@ -14,7 +14,7 @@ Personalization starts at **€299** for a proven browser game. This covers agre
 | --- | --- |
 | Hero | Introduce the offer and starting price. Give visitors a choice between exploring games and making contact. |
 | Pick your play | Explain mini-games for small businesses, playable releases, interactive experiences, and original development. |
-| Choose your game | Offer four demos and a customization CTA for each in a horizontal carousel with arrows, keyboard controls, and touch scrolling. |
+| Choose your game | Offer five demos and a customization CTA for each in a horizontal carousel with arrows, keyboard controls, and touch scrolling. |
 | Simple by design | Combine the process carousel and the ShibaRun-to-Kombucha case study in one section. The case shows how a runner became a branded Christmas promotion with a caribou, bottle collectibles, and seasonal scenery. |
 | Play before you buy | Show playable work in a horizontal portfolio with consistent artwork and actions. |
 | Good questions | Cover scope, price, mobile play, hosting, and optional features. End with a contact CTA. |
@@ -46,7 +46,7 @@ The visual identity uses a warm off-white background, near-black type, terracott
 | VOID SIGNAL | [/voidsignal/](https://weirdflex.online/voidsignal/) | Chain-reaction puzzle. Its engine and Node checks live in the game directory. |
 | Gull and the City | [/gullcity/](https://weirdflex.online/gullcity/) | One-button flying game. |
 | Kollegium | [kollegium.online/en/](https://kollegium.online/en/) | External fantasy adventure and mystery project. |
-| High Fidelity | [/highfidelity/](https://weirdflex.online/highfidelity/) | Record shop arcade with music by nerdy turtle. The route is live. The homepage has no card for it. [Source](https://github.com/djrozzo-glitch/high-fidelity) |
+| High Fidelity | [/highfidelity/](https://weirdflex.online/highfidelity/) | Record shop arcade with lo-fi hip-hop by nerdy turtle and the catalog’s Tower Stacker demo. Both cards use a crop of the game’s `assets/bg-01-shop.webp`. [Source](https://github.com/djrozzo-glitch/high-fidelity) |
 
 ## Ozzy
 
