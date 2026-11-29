@@ -369,3 +369,28 @@ button:focus-visible,.hero-actions a:focus-visible,.top nav a:focus-visible,.con
  #how-it-works .case-footnote{font-size:11px}
 }
 @media(max-height:600px) and (orientation:landscape){#main-content>.hero,#main-content>section{min-height:0}}
+
+/* Cylindrical game galleries. The original scroll tracks remain the fallback. */
+#game-catalog.game-orbit,#games-gallery.game-orbit{
+ --orbit-card-width:min(430px,48%);
+ display:grid;grid-template-columns:minmax(0,var(--orbit-card-width));justify-content:center;
+ gap:0;perspective:1100px;overflow:hidden;overflow:clip;scroll-snap-type:none;
+ touch-action:pan-y pinch-zoom;isolation:isolate;padding:8px 0 18px;
+}
+.game-orbit>.catalog-card,.game-orbit>.project{
+ grid-area:1/1;min-width:0;transform-origin:center;backface-visibility:hidden;
+ transition:none;scroll-snap-align:none;
+}
+.game-orbit>.project{background:var(--bg)}
+.game-orbit img{-webkit-user-drag:none}
+.game-orbit[data-dragging],.game-orbit[data-dragging] *{cursor:grabbing;user-select:none;-webkit-user-select:none}
+.game-orbit:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.game-orbit .project:focus-visible{outline-offset:-2px}
+.game-orbit .orbit-art{background:#292727}
+.game-orbit .orbit-art>img{opacity:0}
+.orbit-artwork{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;visibility:hidden}
+.game-orbit .orbit-artwork{visibility:visible}
+.orbit-status{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;white-space:nowrap;clip-path:inset(50%)}
+@media(max-width:750px){
+ #game-catalog.game-orbit,#games-gallery.game-orbit{--orbit-card-width:min(385px,80%);perspective:800px}
+}

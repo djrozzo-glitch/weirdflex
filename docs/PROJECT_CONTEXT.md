@@ -14,16 +14,16 @@ Personalization starts at **€299** for a proven browser game. This covers agre
 | --- | --- |
 | Hero | Introduce the offer and starting price. Give visitors a choice between exploring games and making contact. |
 | Pick your play | Explain mini-games for small businesses, playable releases, interactive experiences, and original development. |
-| Choose your game | Offer five demos and a customization CTA for each in a horizontal carousel with arrows, keyboard controls, and touch scrolling. |
+| Choose your game | Offer five demos and a customization CTA for each in a looping cylindrical carousel with arrows, keyboard controls, and horizontal drag. |
 | Simple by design | Combine the process carousel and the ShibaRun-to-Kombucha case study in one section. The case shows how a runner became a branded Christmas promotion with a caribou, bottle collectibles, and seasonal scenery. |
-| Play before you buy | Show playable work in a horizontal portfolio with consistent artwork and actions. |
+| Play before you buy | Show playable work in a second cylindrical carousel with consistent artwork and actions. |
 | Good questions | Cover scope, price, mobile play, hosting, and optional features. End with a contact CTA. |
 
 The visual identity uses a warm off-white background, near-black type, terracotta accents, tight editorial headings, and purposeful whitespace. Keep game artwork prominent, use subtle animation, and keep copy direct. Aim for roughly one desktop screen per logical section with natural overflow when the content needs it. Mobile readability and touch controls take priority over matching a viewport height.
 
 ## Repository and hosting
 
-- `index.html` is the studio homepage. It contains the sections, cards, metadata, inline carousel and interaction code, and the consent bootstrap. `assets/site.css` contains layout, breakpoints, and visual styles. The homepage has no package manager or framework build. The old indexes and root READMEs describe earlier revisions.
+- `index.html` is the studio homepage. It contains the sections, cards, metadata, interaction code, and the consent bootstrap. `assets/site.css` contains layout, breakpoints, and visual styles. `assets/game-orbits.js` uses CSS perspective to arrange game cards on a ring and Canvas 2D to bend single-image artwork. The original horizontal tracks support reduced motion, and the process carousel uses native horizontal scrolling. The homepage has no package manager or framework build. The old indexes and root READMEs describe earlier revisions.
 - `assets/previews/` contains optimized portfolio artwork. Some cards use artwork from game directories, Pages proxies, or an upstream repository. The root `assets/` directory also contains social previews and mascot art. Keep an eye on file sizes and external dependencies when adding artwork.
 - `shibarun/`, `kombucha/`, `grooverider/`, `nightshift/`, `breach/`, `voidsignal/`, and `gullcity/` serve game files from this repository. `twilight/` and `highfidelity/` contain iframe shells for separate GitHub Pages projects.
 - The custom domain is served through Cloudflare Pages. Its GitHub check reports the deployment for `main`. `functions/` contains Pages Functions for Le Martini, Everybody Dances, and short dance links, including the upstream dance-link API bridge.
