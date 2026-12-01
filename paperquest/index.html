@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Thimblewick — квест волшебника</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&display=swap" rel="stylesheet">
+<style>
+  /* VOICE storybook, hushed. IDEA a pop-up book opened on a dusk village. PICTURE the live 3D diorama fills the screen.
+     COLOUR the world's own plum and lantern gold on the page. TYPE IM Fell English. LAYOUT full-bleed canvas; small, out-of-the-way paper UI. */
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #c6c29f; overscroll-behavior: none; }
+  body { position: fixed; inset: 0; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+  .ui, #quest, #dlg, #toast, #stick, .hint { z-index: 3; }
+  .ui { position: fixed; left: calc(env(safe-area-inset-left) + 12px); top: calc(env(safe-area-inset-top) + 10px); display: flex; flex-direction: column; gap: 6px;
+    font-family: 'IM Fell English', Georgia, serif; color: #fff6e4; pointer-events: none; }
+  .ui h1 { margin: 0; font-weight: 400; font-size: 24px; line-height: 1.05; text-shadow: 0 1px 4px #2a1a38; }
+  .moods { display: flex; gap: 4px; pointer-events: auto; flex-wrap: wrap; max-width: 60vw; }
+  #chapters { display: contents; }
+  .moods button:disabled { opacity: .45; cursor: default; }
+  .moods button { font: italic 13px/1 'IM Fell English', Georgia, serif; color: #3a2440; background: rgba(244, 231, 201, .85); border: 0; border-radius: 4px; padding: 6px 9px;
+    min-height: 30px; cursor: pointer; box-shadow: 0 1px 4px rgba(40, 20, 50, .3); }
+  .moods button[aria-pressed=true] { background: #7a4a78; color: #fff6e4; }
+  #bookBtn { background: #f2b64a; color: #3a2440; }
+  .moods button:focus-visible, #dlg button:focus-visible, #quest summary:focus-visible { outline: 2px solid #f2b64a; outline-offset: 2px; }
+  .hint { position: fixed; left: 50%; bottom: 10px; transform: translateX(-50%); font: italic 13px/1.3 'IM Fell English', Georgia, serif; text-align: center;
+    color: #fff6e4; opacity: .85; pointer-events: none; text-shadow: 0 1px 3px #2a1a38; width: max-content; max-width: 92vw; }
+  #loading { position: fixed; inset: 0; display: grid; place-items: center; background: #c6c29f; color: #5a3a5a; font: italic 20px 'IM Fell English', Georgia, serif; z-index: 5; }
+  /* quest card: a small tab that opens into the list */
+  #quest { position: fixed; right: calc(env(safe-area-inset-right) + 10px); top: calc(env(safe-area-inset-top) + 10px); max-width: 210px; background: rgba(244, 231, 201, .9); color: #3a2440;
+    border-radius: 5px; padding: 6px 10px; font: 13px/1.3 'IM Fell English', Georgia, serif; box-shadow: 0 1px 5px rgba(40, 20, 50, .3); }
+  #quest summary { cursor: pointer; font-style: italic; list-style: none; min-height: 22px; display: flex; align-items: center; gap: 6px; }
+  #quest summary::-webkit-details-marker { display: none; }
+  #quest summary::after { content: '▾'; font-style: normal; opacity: .6; margin-left: auto; }
+  #quest[open] summary::after { content: '▴'; }
+  #quest ul { margin: 6px 0 2px; padding: 0; list-style: none; display: grid; gap: 2px; }
+  #quest li { display: flex; align-items: center; gap: 7px; opacity: .55; }
+  #quest li i { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--c); flex: none; }
+  #quest li.got { opacity: 1; text-decoration: line-through; text-decoration-color: rgba(122, 74, 120, .6); }
+  #quest li.got i { background: var(--c); }
+  /* dialogue: a slim strip, never over the middle of the scene */
+  #dlg { position: fixed; left: 50%; bottom: 38px; transform: translateX(-50%); width: min(440px, 92vw); box-sizing: border-box; background: rgba(244, 231, 201, .95); color: #2e1f2a;
+    border-radius: 5px; padding: 9px 12px; font: 14px/1.35 'IM Fell English', Georgia, serif; box-shadow: 0 2px 10px rgba(40, 20, 50, .4); border-left: 4px solid #7a4a78;
+    display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; align-items: end; }
+  #dlg[hidden] { display: none; }
+  #dlgName { grid-column: 1 / -1; color: #7a4a78; font-size: 14px; }
+  #dlg p { margin: 0; }
+  #dlg button { font: italic 14px 'IM Fell English', Georgia, serif; background: #7a4a78; color: #fff6e4; border: 0; border-radius: 4px; padding: 6px 12px; min-height: 36px; cursor: pointer; white-space: nowrap; }
+  #toast { position: fixed; left: 50%; top: calc(env(safe-area-inset-top) + 12px); transform: translate(-50%, -12px); opacity: 0; transition: .3s; pointer-events: none; background: #7a4a78; color: #fff6e4;
+    font: italic 15px 'IM Fell English', Georgia, serif; padding: 6px 12px; border-radius: 4px; box-shadow: 0 2px 6px rgba(40, 20, 50, .4); white-space: nowrap; }
+  #toast.on { opacity: 1; transform: translate(-50%, 0); }
+  /* touch stick: kept well away from the screen edges, where iOS swipes back or between apps */
+  #stick { position: fixed; left: calc(env(safe-area-inset-left) + 34px); bottom: calc(env(safe-area-inset-bottom) + 64px); width: 112px; height: 112px; border-radius: 50%;
+    background: rgba(244, 231, 201, .35); box-shadow: 0 0 0 2px rgba(244, 231, 201, .5) inset; touch-action: none; }
+  #stick::before { content: ''; position: absolute; inset: -30px; border-radius: 50%; }   /* a larger, invisible grab area */
+  #stick i { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px; border-radius: 50%; background: #f4e7c9; box-shadow: 0 2px 5px rgba(40, 20, 50, .4); pointer-events: none; }
+  @media (max-width: 700px), (pointer: coarse) {
+    .hint { display: none; }
+    .ui h1 { font-size: 20px; }
+    #dlg { bottom: calc(env(safe-area-inset-bottom) + 196px); font-size: 13px; }
+    .moods { max-width: 72vw; }
+    #quest { max-width: 46vw; }
+  }
+  @media (prefers-reduced-motion: reduce) { #toast { transition: none; } }
+</style>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/", "papercraft/": "./" } }</script>
+</head>
+<body>
+<div id="loading">Раскладываем книгу…</div>
+<div class="ui">
+  <h1 id="town">Thimblewick</h1>
+  <nav class="moods" aria-label="Главы"><span id="chapters"></span><button id="bookBtn">Сложить книгу</button></nav>
+</div>
+<details id="quest" hidden><summary id="qgoal"></summary><ul id="qlist"></ul></details>
+<div id="dlg" hidden role="dialog" aria-live="polite"><b id="dlgName">Волшебник Мелвин</b><p id="dlgText"></p><button id="dlgBtn">Понял</button></div>
+<div id="toast" role="status"></div>
+<div id="stick" hidden><i></i></div>
+<div class="hint" id="hint">WASD / стрелки — идти · тяни мышью — осмотреться · клик по сцене — сложить книгу</div>
+<script>
+{ if (new URLSearchParams(location.search).has('capture')) for (const el of document.querySelectorAll('.ui, #toast')) el.remove(); }
+</script>
+<script type="module" src="./scene.js"></script>
+</body>
+</html>
