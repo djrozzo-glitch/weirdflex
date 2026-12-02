@@ -22,6 +22,7 @@ import { createHarness, MOODS } from './harness.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 const HERO = {};
+let nudgeBook = null;
 
 // ---- chapters: #level-N in the address (or the last chapter played) picks the town; each lives in its own module ----
 const LS = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } } };
@@ -634,9 +635,9 @@ if (!flags.TEST) {
         if (best) { hp.x = best[0]; hp.z = best[1]; }
       }
     }
-    const b = document.getElementById('bookBtn'); if (b) b.textContent = open ? 'Fold the book' : 'Unfold the book';
+    const b = document.getElementById('bookBtn'); if (b) b.querySelector('span').textContent = open ? 'Fold the book' : 'Unfold the book'; nudgeBook?.();
   });
-  document.getElementById('bookBtn')?.addEventListener('click', () => H.toggleBook());
+  document.getElementById('bookBtn')?.addEventListener('click', (e) => { e.currentTarget.classList.remove('fresh'); H.toggleBook(); });
   if (matchMedia('(pointer: coarse)').matches) H.tapToFold = false;   // on phones only the button folds the book: stray taps did
   H.onStep((t, dt) => { live = live.filter((f) => f(t, Math.max(0, dt))); });
   const fx = life.bursts({ capacity: 200, cut: 'confetti', colors: [C.gold, C.lilac, C.cream, C.crystal, C.blossom], glow: 1 });
@@ -646,7 +647,9 @@ if (!flags.TEST) {
   const ui = { list: $('qlist'), goal: $('qgoal'), dlg: $('dlg'), text: $('dlgText'), btn: $('dlgBtn'), toast: $('toast') };
   const state = { met: false, done: false, near: false, dismissed: false, fireworks: 0, t: 0 };
   const got = () => ITEMS.filter((i) => i.taken).length;
-  const renderList = () => {
+  // the fold button pulses while the book is open and everything still to find is hidden under the houses
+  nudgeBook = () => { const left = ITEMS.filter((i) => !i.taken); document.getElementById('bookBtn')?.classList.toggle('nudge', state.met && H.isOpen !== false && left.length > 0 && left.every((i) => i.hidden)); };
+  const renderList = () => { nudgeBook();
     ui.list.innerHTML = ITEMS.map((i) => `<li class="${i.taken ? 'got' : ''}"><i style="--c:${i.col}"></i>${i.name}</li>`).join('');
     ui.goal.textContent = state.done ? NPC.goal : !state.met ? NPC.where : got() === ITEMS.length ? NPC.back : `${got()} of ${ITEMS.length} found`;
   };
@@ -664,7 +667,7 @@ if (!flags.TEST) {
     if (LVMOD?.finale) LVMOD.finale({ ...CTX, life, fx }); else { H.mixMood('dusk'); life.setNight(0.6); }
   };
   document.title = `${LVL.town} — ${LVL.chapter}`; $('town').textContent = LVL.town; $('dlgName').textContent = NPC.name;
-  $('chapters').innerHTML = ['Sunset', 'Dusk', 'Night'].map((n, i) => `<button data-l="${i + 1}" ${i + 1 === LEVEL ? 'aria-pressed="true"' : ''} ${i + 1 > UNLOCKED ? 'disabled title="Locked"' : ''}>${['I', 'II', 'III'][i]} · ${n}</button>`).join('');
+  $('chapters').innerHTML = ['Sunset', 'Dusk', 'Night'].map((n, i) => `<button data-l="${i + 1}" title="Chapter ${['I', 'II', 'III'][i]} · ${n}" ${i + 1 === LEVEL ? 'aria-pressed="true"' : ''} ${i + 1 > UNLOCKED ? 'disabled title="Locked"' : ''}>${['I', 'II', 'III'][i]}<span class="nm"> · ${n}</span></button>`).join('');
   for (const b of $('chapters').querySelectorAll('button')) b.addEventListener('click', () => { if (+b.dataset.l !== LEVEL) goLevel(+b.dataset.l); });
   ui.btn.onclick = close; renderList(); $('quest').hidden = false; if (innerWidth > 900 && !matchMedia('(pointer: coarse)').matches) $('quest').open = true;
 

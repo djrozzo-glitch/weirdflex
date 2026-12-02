@@ -24,7 +24,16 @@
   .moods button { font: italic 13px/1 'IM Fell English', Georgia, serif; color: #3a2440; background: rgba(244, 231, 201, .85); border: 0; border-radius: 4px; padding: 6px 9px;
     min-height: 30px; cursor: pointer; box-shadow: 0 1px 4px rgba(40, 20, 50, .3); }
   .moods button[aria-pressed=true] { background: #7a4a78; color: #fff6e4; }
-  #bookBtn { background: #f2b64a; color: #3a2440; }
+  /* the fold button: its own row under the chapters, gold paper with a cut edge; it pulses until first used, and again
+     when only hidden things are left to find */
+  #bookBtn { pointer-events: auto; align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; font: italic 16px/1 'IM Fell English', Georgia, serif; color: #2e1f2a;
+    background: linear-gradient(#f8cf6c, #eaa93e); border: 1.5px solid #2e1f2a; border-radius: 5px; padding: 8px 14px 8px 11px; min-height: 40px; cursor: pointer;
+    box-shadow: 0 3px 0 #9a6a22, 0 6px 12px rgba(40, 20, 50, .35); transition: transform .12s, box-shadow .12s; position: relative; }
+  #bookBtn svg { width: 22px; height: 22px; fill: #fff3d6; stroke: #2e1f2a; stroke-width: 1.6; stroke-linejoin: round; flex: none; }
+  #bookBtn:active { transform: translateY(2px); box-shadow: 0 1px 0 #9a6a22, 0 3px 6px rgba(40, 20, 50, .3); }
+  #bookBtn:focus-visible { outline: 2px solid #fff3d6; outline-offset: 2px; }
+  #bookBtn.fresh::after, #bookBtn.nudge::after { content: ''; position: absolute; inset: -4px; border-radius: 8px; border: 2px solid #f8cf6c; animation: ring 1.8s ease-out infinite; pointer-events: none; }
+  @keyframes ring { 0% { opacity: .9; transform: scale(1); } 100% { opacity: 0; transform: scale(1.18, 1.35); } }
   .moods button:focus-visible, #dlg button:focus-visible, #quest summary:focus-visible { outline: 2px solid #f2b64a; outline-offset: 2px; }
   .hint { position: fixed; left: 50%; bottom: 10px; transform: translateX(-50%); font: italic 13px/1.3 'IM Fell English', Georgia, serif; text-align: center;
     color: #fff6e4; opacity: .85; pointer-events: none; text-shadow: 0 1px 3px #2a1a38; width: max-content; max-width: 92vw; }
@@ -98,10 +107,12 @@
     .hint { display: none; }
     .ui h1 { font-size: 20px; }
     #dlg { bottom: calc(env(safe-area-inset-bottom) + 196px); font-size: 13px; }
-    .moods { max-width: 72vw; }
-    #quest { max-width: 46vw; }
+    .moods { max-width: none; }
+    .moods button .nm { display: none; }          /* phones: chapters as I / II / III, so the row stays clear of the quest tab */
+    .moods button { min-width: 38px; justify-content: center; }
+    #quest { max-width: calc(100vw - 190px - env(safe-area-inset-left) - env(safe-area-inset-right)); }
   }
-  @media (prefers-reduced-motion: reduce) { #toast { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { #toast { transition: none; } #bookBtn::after { animation: none !important; } }
 </style>
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/", "papercraft/": "./" } }</script>
 </head>
@@ -171,7 +182,8 @@
 </script>
 <div class="ui">
   <h1 id="town">Thimblewick</h1>
-  <nav class="moods" aria-label="Chapters"><span id="chapters"></span><button id="bookBtn">Fold the book</button></nav>
+  <nav class="moods" aria-label="Chapters"><span id="chapters"></span></nav>
+  <button id="bookBtn" class="fresh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 5.5c3.2-1.2 6.6-1 9.5 1 2.9-2 6.3-2.2 9.5-1v13c-3.2-1.2-6.6-1-9.5 1-2.9-2-6.3-2.2-9.5-1z"/><path d="M12 6.5v13"/></svg><span>Fold the book</span></button>
 </div>
 <details id="quest" hidden><summary id="qgoal"></summary><ul id="qlist"></ul></details>
 <div id="dlg" hidden role="dialog" aria-live="polite"><b id="dlgName">Melvin the Wizard</b><p id="dlgText"></p><button id="dlgBtn">Got it</button></div>
