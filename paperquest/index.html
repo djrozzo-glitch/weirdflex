@@ -28,21 +28,44 @@
   .moods button:focus-visible, #dlg button:focus-visible, #quest summary:focus-visible { outline: 2px solid #f2b64a; outline-offset: 2px; }
   .hint { position: fixed; left: 50%; bottom: 10px; transform: translateX(-50%); font: italic 13px/1.3 'IM Fell English', Georgia, serif; text-align: center;
     color: #fff6e4; opacity: .85; pointer-events: none; text-shadow: 0 1px 3px #2a1a38; width: max-content; max-width: 92vw; }
-  /* loading card: the legend, then Play */
-  #loading { position: fixed; inset: 0; display: grid; place-items: center; padding: 20px; background: radial-gradient(ellipse at 50% 40%, #d6d1ad, #b9b48e); z-index: 5; transition: opacity .5s; }
+  /* loading: a pop-up scene of the chapter cut from paper (layers rise on hinges, like the game), the story on a card */
+  #loading { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: calc(env(safe-area-inset-top) + 14px) 14px calc(env(safe-area-inset-bottom) + 14px);
+    background: var(--page, #c6c29f) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .2 0 0 0 0 .15 0 0 0 0 .1 0 0 0 .22 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    z-index: 5; transition: opacity .55s; overflow: hidden; }
+  #loading::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 45%, transparent 45%, rgba(40, 20, 30, .32)); }
   #loading.out { opacity: 0; pointer-events: none; }
-  #loading .card { width: min(460px, 100%); box-sizing: border-box; background: #f4e7c9; color: #2e1f2a; border-radius: 6px; padding: 26px 28px 22px; text-align: center;
-    font: 17px/1.5 'IM Fell English', Georgia, serif; box-shadow: 0 1px 0 #fff8e8 inset, 0 10px 30px rgba(60, 40, 30, .35); border-top: 5px solid #7a4a78; }
-  #loading h2 { margin: 0; font-weight: 400; font-size: 40px; line-height: 1.05; color: #7a4a78; }
-  #loading .ch { margin: 4px 0 14px; font-style: italic; color: #8a5a3a; }
-  #loading p { margin: 0 0 12px; }
+  #loading[data-ch="1"] { --page: #c9c0a0; --sky1: #f6d79a; --sky2: #e9a47c; --sh: rgba(120, 50, 40, .38); }
+  #loading[data-ch="2"] { --page: #b9aec0; --sky1: #b3a6d2; --sky2: #e9b29a; --sh: rgba(50, 40, 90, .4); }
+  #loading[data-ch="3"] { --page: #4a4e72; --sky1: #1d2246; --sky2: #3f4479; --sh: rgba(10, 10, 40, .55); }
+  .stage { position: relative; z-index: 1; width: min(720px, 94vw, 118vh); aspect-ratio: 2 / 1; perspective: 1100px; perspective-origin: 50% 20%;
+    background: linear-gradient(var(--sky1), var(--sky2)); border: 1.5px solid #2e1f2a; border-bottom: 0; border-radius: 8px 8px 0 0; overflow: hidden;
+    box-shadow: 0 10px 26px var(--sh); }
+  .stage::before { content: ''; position: absolute; inset: 0; background: inherit; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .18 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); opacity: .7; }
+  .lay { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; transform-origin: 50% var(--o, 100%);
+    animation: pop .95s cubic-bezier(.25, 1.35, .5, 1) var(--d, 0s) both; filter: drop-shadow(0 6px 5px var(--sh)); }
+  @keyframes pop { 0% { transform: rotateX(86deg); } 62% { transform: rotateX(-9deg); } 82% { transform: rotateX(3deg); } 100% { transform: rotateX(0); } }
+  .lay .spin { transform-box: view-box; animation: spin 9s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .lay .tw { animation: tw 2.6s ease-in-out infinite; }
+  .lay .tw:nth-child(3n) { animation-delay: -1.1s; } .lay .tw:nth-child(3n+1) { animation-delay: -1.9s; }
+  @keyframes tw { 50% { opacity: .35; } }
+  #loading .card { position: relative; z-index: 2; width: min(720px, 94vw, 118vh); box-sizing: border-box; background: #f4e7c9; color: #2e1f2a; border: 1.5px solid #2e1f2a;
+    border-radius: 0 0 8px 8px; padding: 18px 26px 18px; text-align: center; font: 17px/1.48 'IM Fell English', Georgia, serif;
+    box-shadow: 0 1px 0 #fff8e8 inset, 0 12px 28px var(--sh); }
+  #loading .card::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 6px; background: linear-gradient(rgba(60, 30, 30, .22), transparent); }
+  #loading h2 { margin: 0; font-weight: 400; font-size: 42px; line-height: 1.05; color: #7a4a78; text-shadow: 0 2px 0 #e2cfa6, 0 3px 0 rgba(46, 31, 42, .25); }
+  #loading .ch { margin: 2px auto 10px; font-style: italic; color: #8a5a3a; }
+  #loading p { margin: 0 auto 10px; max-width: 560px; }
   #loading .keys { font-size: 14px; font-style: italic; opacity: .7; }
   #ldWait { font-style: italic; color: #7a4a78; animation: pulse 1.4s ease-in-out infinite; }
   @keyframes pulse { 50% { opacity: .35; } }
-  #playBtn { font: italic 20px 'IM Fell English', Georgia, serif; background: #7a4a78; color: #fff6e4; border: 0; border-radius: 4px; padding: 10px 34px; min-height: 46px; cursor: pointer; box-shadow: 0 2px 6px rgba(40, 20, 50, .35); }
+  #playBtn { font: italic 21px 'IM Fell English', Georgia, serif; background: #7a4a78; color: #fff6e4; border: 1.5px solid #2e1f2a; border-radius: 4px; padding: 9px 38px; min-height: 46px; cursor: pointer;
+    box-shadow: 0 3px 0 #4a2a48, 0 6px 12px rgba(40, 20, 50, .35); transition: transform .12s, box-shadow .12s; }
+  #playBtn:hover { transform: translateY(-1px); } #playBtn:active { transform: translateY(2px); box-shadow: 0 1px 0 #4a2a48, 0 3px 6px rgba(40, 20, 50, .3); }
   #playBtn:focus-visible { outline: 2px solid #f2b64a; outline-offset: 3px; }
-  @media (max-width: 480px) { #loading .card { padding: 20px 18px 18px; font-size: 15px; } #loading h2 { font-size: 32px; } }
-  @media (prefers-reduced-motion: reduce) { #ldWait { animation: none; } #loading { transition: none; } }
+  @media (max-width: 520px) { #loading .card { padding: 14px 16px; font-size: 15px; } #loading h2 { font-size: 32px; } #loading .keys { display: none; } }
+  @media (max-height: 560px) { #loading .keys { display: none; } #loading .card { padding: 10px 18px; } }
+  @media (prefers-reduced-motion: reduce) { .lay, .lay .spin, .lay .tw, #ldWait { animation: none; } #loading { transition: none; } }
   /* quest card: a small tab that opens into the list */
   #quest { position: fixed; right: calc(env(safe-area-inset-right) + 10px); top: calc(env(safe-area-inset-top) + 10px); max-width: 210px; background: rgba(244, 231, 201, .9); color: #3a2440;
     border-radius: 5px; padding: 6px 10px; font: 13px/1.3 'IM Fell English', Georgia, serif; box-shadow: 0 1px 5px rgba(40, 20, 50, .3); }
@@ -67,7 +90,7 @@
     font: italic 15px 'IM Fell English', Georgia, serif; padding: 6px 12px; border-radius: 4px; box-shadow: 0 2px 6px rgba(40, 20, 50, .4); white-space: nowrap; }
   #toast.on { opacity: 1; transform: translate(-50%, 0); }
   /* touch stick: kept well away from the screen edges, where iOS swipes back or between apps */
-  #stick { position: fixed; left: calc(env(safe-area-inset-left) + 34px); bottom: calc(env(safe-area-inset-bottom) + 64px); width: 112px; height: 112px; border-radius: 50%;
+  #stick { position: fixed; right: calc(env(safe-area-inset-right) + 34px); bottom: calc(env(safe-area-inset-bottom) + 64px); width: 112px; height: 112px; border-radius: 50%;
     background: rgba(244, 231, 201, .35); box-shadow: 0 0 0 2px rgba(244, 231, 201, .5) inset; touch-action: none; }
   #stick::before { content: ''; position: absolute; inset: -30px; border-radius: 50%; }   /* a larger, invisible grab area */
   #stick i { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px; border-radius: 50%; background: #f4e7c9; box-shadow: 0 2px 5px rgba(40, 20, 50, .4); pointer-events: none; }
@@ -83,7 +106,8 @@
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/", "papercraft/": "./" } }</script>
 </head>
 <body>
-<div id="loading" role="dialog" aria-labelledby="ldTitle">
+<div id="loading" role="dialog" aria-labelledby="ldTitle" data-ch="1">
+  <div class="stage" id="ldStage" aria-hidden="true"></div>
   <div class="card">
     <h2 id="ldTitle">Paperquest</h2>
     <p class="ch" id="ldCh">Chapter I · Thimblewick</p>
@@ -94,11 +118,55 @@
   </div>
 </div>
 <script>
-{ // pick the chapter's opening lines before the game loads (same rule as scene.js: #level-N, else the last chapter played)
+{ // the chapter is picked before the game loads (same rule as scene.js: #level-N, else the last chapter played);
+  // its pop-up scene is cut from paper here: each layer is an svg that rises on a hinge at its own base line
   let lv = 1; try { const m = /level-(\d)/.exec(location.hash); lv = m ? +m[1] : +(localStorage.getItem('thimble-level') || 1); } catch (e) {}
+  lv = Math.min(3, Math.max(1, lv || 1));
   const T = { 2: ['Chapter II · Lanternmere', 'A canal town at dusk, and every lantern has gone out. Cross the bridges, help Marta the boatwoman, and bring the lights home.'],
               3: ['Chapter III · Starhollow', "A star-gazers' town at night. The stars have fallen into its streets. Help Orion the astronomer send them back to the sky."] }[lv];
   if (T) { document.getElementById('ldCh').textContent = T[0]; document.getElementById('ldText').textContent = T[1]; }
+  document.getElementById('loading').dataset.ch = lv;
+  const W = 'stroke="none" fill="#ffd36a"', win = (x, y, w = 12, h = 16) => `<rect ${W} x="${x}" y="${y}" width="${w}" height="${h}" rx="${w / 2.4}"/>`;
+  const star = (x, y, r, f = '#f2c25a') => `<path fill="${f}" d="${Array.from({ length: 10 }, (_, q) => { const a = q / 10 * Math.PI * 2 - Math.PI / 2, rr = q % 2 ? r * .42 : r; return (q ? 'L' : 'M') + (x + Math.cos(a) * rr).toFixed(1) + ' ' + (y + Math.sin(a) * rr).toFixed(1); }).join('')}Z"/>`;
+  const house = (x, base, w, h, wall, roof, steep = .55) => `<rect x="${x}" y="${base - h}" width="${w}" height="${h}" fill="${wall}"/><path fill="${roof}" d="M${x - 8} ${base - h} H${x + w + 8} L${x + w / 2} ${base - h - w * steep}Z"/>` + win(x + w * .2, base - h * .72) + win(x + w * .62, base - h * .72) + `<rect stroke="none" fill="#3f6f6a" x="${x + w * .4}" y="${base - h * .38}" width="${w * .2}" height="${h * .38}" rx="5"/>`;
+  const cone = (x, base, r, h, wall, roof, rh) => `<rect x="${x - r}" y="${base - h}" width="${r * 2}" height="${h}" fill="${wall}"/><path fill="${roof}" d="M${x - r - 7} ${base - h} H${x + r + 7} L${x} ${base - h - rh}Z"/>` + win(x - 6, base - h * .65, 12, 14);
+  const S = {
+    1: [ // Thimblewick at sunset: sun, hills, the wizard's tower, cottages, a toadstool house, bushes
+      [400, `<circle cx="610" cy="118" r="52" fill="#f8c873"/>`],
+      [330, `<path fill="#9a7a9e" d="M0 300 Q110 205 240 262 T500 232 T800 252 V400 H0Z"/>`],
+      [345, `<path fill="#8aa065" d="M0 336 Q170 268 340 306 T650 284 T800 300 V400 H0Z"/>`],
+      [362, `<path fill="#e8d8bb" d="M300 400 C330 380 300 368 250 362 C215 357 200 356 190 355 H232 C270 356 360 360 400 372 C430 381 440 392 440 400Z"/><path stroke="none" fill="#c9b493" opacity=".7" d="M330 392 h10 v5 h-10Z M372 384 h10 v5 h-10Z M300 376 h9 v4 h-9Z M260 366 h8 v4 h-8Z"/>` + `<rect x="146" y="150" width="64" height="205" fill="#7c7ea8"/><path fill="#38407a" d="M134 152 H222 L178 52Z"/>` + star(178, 112, 11) + win(170, 200) + win(170, 262)
+        + house(282, 355, 96, 74, '#ecdcbc', '#7a4a78') + `<rect x="340" y="236" width="14" height="30" fill="#9c8a7a"/>` + house(560, 355, 110, 84, '#ecdcbc', '#3f7d80')
+        + `<rect x="452" y="300" width="50" height="55" fill="#efe1c2"/><ellipse cx="477" cy="300" rx="48" ry="30" fill="#c8473a"/><circle stroke="none" cx="462" cy="292" r="7" fill="#f4e7c9"/><circle stroke="none" cx="490" cy="286" r="6" fill="#f4e7c9"/>` + win(470, 318, 14, 14)],
+      [400, `<path fill="#4f7a64" d="M-10 400 V352 Q30 300 90 330 Q130 290 180 336 Q210 316 236 345 V400Z"/><path fill="#5d8a52" d="M560 400 V360 Q610 318 660 346 Q700 312 750 342 Q790 330 812 352 V400Z"/>`
+        + `<circle stroke="none" cx="70" cy="336" r="6" fill="#b8a2df"/><circle stroke="none" cx="140" cy="330" r="6" fill="#f4e7c9"/><circle stroke="none" cx="660" cy="340" r="6" fill="#b8a2df"/>`],
+    ],
+    2: [ // Lanternmere at dusk: the dyke, a row of canal houses, the windmill with turning sails, the canal with a boat
+      [330, `<path fill="#7f8aa6" d="M0 292 Q200 252 420 276 T800 262 V400 H0Z"/>`],
+      [325, [[60, '#9a4a3a', 58, 120], [124, '#3d4f7a', 52, 138], [182, '#c99a4a', 58, 112], [246, '#b06a6a', 52, 130], [470, '#3f7d80', 56, 124], [532, '#9a4a3a', 52, 110]].map(([x, c, w, h]) =>
+          `<rect x="${x}" y="${325 - h}" width="${w}" height="${h}" fill="${c}"/><path fill="#4a4a58" d="M${x - 3} ${325 - h} H${x + w + 3} L${x + w / 2} ${325 - h - w * .9}Z"/>` + win(x + w * .18, 325 - h * .78, 11, 14) + win(x + w * .58, 325 - h * .78, 11, 14) + win(x + w * .18, 325 - h * .48, 11, 14) + win(x + w * .58, 325 - h * .48, 11, 14)).join('')
+        + `<path fill="#56685c" d="M640 325 L650 190 H700 L710 325Z"/><path fill="#7a6650" d="M640 192 H710 L675 150Z"/>` + win(668, 240, 12, 16)
+        + `<g class="spin" style="transform-origin:675px 178px"><path fill="#efe4cc" d="M671 178 V70 h8 V178Z M675 174 H783 v8 H675Z M679 178 V286 h-8 V178Z M675 182 H567 v-8 H675Z"/><path fill="#efe4cc" d="M679 82 h22 v88 h-22Z M771 182 v22 h-88 v-22Z M671 274 h-22 v-88 h22Z M579 174 v-22 h88 v22Z"/></g><circle cx="675" cy="178" r="7" fill="#d4483a"/>`],
+      [345, `<rect x="0" y="322" width="800" height="78" fill="#4f7f8c"/><path stroke="#e8f0e8" stroke-width="2" fill="none" opacity=".7" d="M60 346 h40 M190 360 h56 M420 344 h44 M560 368 h60 M700 350 h40"/>`
+        + `<path fill="#d4483a" d="M300 352 H420 L438 330 H286Z"/><rect x="408" y="282" width="4" height="50" fill="#6a4a32"/><rect stroke="none" x="414" y="296" width="12" height="16" rx="3" fill="#ffd36a"/>`],
+      [400, `<rect x="0" y="372" width="800" height="28" fill="#c8b9a2"/>` + [40, 58, 74, 732, 748, 766].map((x) => `<rect x="${x}" y="${318 + (x % 3) * 6}" width="7" height="60" rx="3" fill="#6f8a4a"/><rect x="${x - 1}" y="${318 + (x % 3) * 6}" width="9" height="20" rx="4" fill="#5a4030"/>`).join('')
+        + `<rect x="190" y="296" width="6" height="80" fill="#2e2a2a"/><rect stroke="none" x="184" y="282" width="18" height="22" rx="3" fill="#ffd36a"/><path fill="#2e2a2a" d="M180 284 H206 L193 270Z"/>`],
+    ],
+    3: [ // Starhollow at night: stars and the moon, cliffs, the observatory and round houses, rocks and crystals
+      [400, Array.from({ length: 26 }, (_, k) => `<g class="tw" stroke="none">${star(30 + (k * 137) % 740, 22 + (k * 71) % 150, 4 + (k % 3) * 2, k % 4 ? '#f4ead6' : '#f2c25a')}</g>`).join('') + `<path fill="#f4ead6" d="M640 60 a40 40 0 1 0 30 70 a32 32 0 1 1 -30 -70Z"/>`],
+      [330, `<path fill="#3a4064" d="M0 300 L90 240 L170 270 L250 220 L330 262 L430 236 L520 270 L620 228 L720 258 L800 240 V400 H0Z"/>`],
+      [352, `<rect x="0" y="346" width="800" height="54" fill="#8e90ac"/>` + `<rect x="120" y="262" width="150" height="88" fill="#b4b0c8"/><path fill="#3d4680" d="M110 264 Q195 160 280 264Z"/><path stroke="none" fill="#f2c25a" d="M190 192 h10 v72 h-10Z" opacity=".85"/>`
+        + `<path fill="#c9905a" d="M262 236 L330 186 L338 198 L270 248Z"/>` + win(150, 292, 14, 18) + win(222, 292, 14, 18) + star(160, 236, 7) + star(236, 230, 6)
+        + cone(420, 350, 34, 70, '#b4b0c8', '#2f6a74', 66) + cone(560, 350, 30, 62, '#b4b0c8', '#6a4a78', 60) + cone(680, 350, 32, 66, '#b4b0c8', '#3d4680', 62)
+        + `<path fill="#2f6a6a" d="M350 350 L372 270 L394 350Z M610 350 L628 288 L646 350Z"/>`],
+      [400, `<path fill="#7a7896" d="M-10 400 V356 L30 330 L80 344 L120 326 L170 360 V400Z M610 400 V362 L660 332 L720 346 L770 320 L812 352 V400Z"/>`
+        + `<path fill="#9fd8d2" d="M84 344 L96 296 L108 344Z M110 342 L118 312 L126 342Z"/><path fill="#b8a2df" d="M700 346 L712 300 L724 346Z M726 344 L734 316 L742 344Z"/>`],
+    ],
+  }[lv];
+  document.getElementById('ldStage').innerHTML = S.map(([base, inner], i) =>
+    `<svg class="lay" viewBox="0 0 800 400" preserveAspectRatio="xMidYMax slice" style="--d:${(0.15 + i * 0.14).toFixed(2)}s;--o:${(base / 4).toFixed(1)}%">`
+    + `<defs><filter id="fb${i}" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" result="n"/><feColorMatrix in="n" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -.5 .3" result="a"/><feComposite in="a" in2="SourceGraphic" operator="in" result="t"/><feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="t"/></feMerge></filter></defs>`
+    + `<g filter="url(#fb${i})" stroke="#2e1f2a" stroke-width="2.2" stroke-linejoin="round">${inner}</g></svg>`).join('');
 }
 </script>
 <div class="ui">
