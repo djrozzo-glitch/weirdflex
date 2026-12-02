@@ -1,9 +1,10 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>Thimblewick — квест волшебника</title>
+<title>Paperquest — a pop-up book adventure</title>
+<meta name="description" content="A sorcerer's apprentice falls into a pop-up book and has to bring the light back to three paper towns.">
 <link rel="icon" href="data:,">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&display=swap" rel="stylesheet">
@@ -27,7 +28,21 @@
   .moods button:focus-visible, #dlg button:focus-visible, #quest summary:focus-visible { outline: 2px solid #f2b64a; outline-offset: 2px; }
   .hint { position: fixed; left: 50%; bottom: 10px; transform: translateX(-50%); font: italic 13px/1.3 'IM Fell English', Georgia, serif; text-align: center;
     color: #fff6e4; opacity: .85; pointer-events: none; text-shadow: 0 1px 3px #2a1a38; width: max-content; max-width: 92vw; }
-  #loading { position: fixed; inset: 0; display: grid; place-items: center; background: #c6c29f; color: #5a3a5a; font: italic 20px 'IM Fell English', Georgia, serif; z-index: 5; }
+  /* loading card: the legend, then Play */
+  #loading { position: fixed; inset: 0; display: grid; place-items: center; padding: 20px; background: radial-gradient(ellipse at 50% 40%, #d6d1ad, #b9b48e); z-index: 5; transition: opacity .5s; }
+  #loading.out { opacity: 0; pointer-events: none; }
+  #loading .card { width: min(460px, 100%); box-sizing: border-box; background: #f4e7c9; color: #2e1f2a; border-radius: 6px; padding: 26px 28px 22px; text-align: center;
+    font: 17px/1.5 'IM Fell English', Georgia, serif; box-shadow: 0 1px 0 #fff8e8 inset, 0 10px 30px rgba(60, 40, 30, .35); border-top: 5px solid #7a4a78; }
+  #loading h2 { margin: 0; font-weight: 400; font-size: 40px; line-height: 1.05; color: #7a4a78; }
+  #loading .ch { margin: 4px 0 14px; font-style: italic; color: #8a5a3a; }
+  #loading p { margin: 0 0 12px; }
+  #loading .keys { font-size: 14px; font-style: italic; opacity: .7; }
+  #ldWait { font-style: italic; color: #7a4a78; animation: pulse 1.4s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: .35; } }
+  #playBtn { font: italic 20px 'IM Fell English', Georgia, serif; background: #7a4a78; color: #fff6e4; border: 0; border-radius: 4px; padding: 10px 34px; min-height: 46px; cursor: pointer; box-shadow: 0 2px 6px rgba(40, 20, 50, .35); }
+  #playBtn:focus-visible { outline: 2px solid #f2b64a; outline-offset: 3px; }
+  @media (max-width: 480px) { #loading .card { padding: 20px 18px 18px; font-size: 15px; } #loading h2 { font-size: 32px; } }
+  @media (prefers-reduced-motion: reduce) { #ldWait { animation: none; } #loading { transition: none; } }
   /* quest card: a small tab that opens into the list */
   #quest { position: fixed; right: calc(env(safe-area-inset-right) + 10px); top: calc(env(safe-area-inset-top) + 10px); max-width: 210px; background: rgba(244, 231, 201, .9); color: #3a2440;
     border-radius: 5px; padding: 6px 10px; font: 13px/1.3 'IM Fell English', Georgia, serif; box-shadow: 0 1px 5px rgba(40, 20, 50, .3); }
@@ -68,16 +83,33 @@
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/", "papercraft/": "./" } }</script>
 </head>
 <body>
-<div id="loading">Раскладываем книгу…</div>
+<div id="loading" role="dialog" aria-labelledby="ldTitle">
+  <div class="card">
+    <h2 id="ldTitle">Paperquest</h2>
+    <p class="ch" id="ldCh">Chapter I · Thimblewick</p>
+    <p id="ldText">You're a sorcerer's apprentice, and you've fallen into a pop-up book. Three paper towns inside it have lost their light. Help their people find what's missing. When something is hidden, fold the book flat and look underneath. Light all three towns, and the book will let you go.</p>
+    <p class="keys">WASD or arrows to walk · drag to look around · on phones, use the stick</p>
+    <p id="ldWait">Unfolding the book…</p>
+    <button id="playBtn" hidden>Play</button>
+  </div>
+</div>
+<script>
+{ // pick the chapter's opening lines before the game loads (same rule as scene.js: #level-N, else the last chapter played)
+  let lv = 1; try { const m = /level-(\d)/.exec(location.hash); lv = m ? +m[1] : +(localStorage.getItem('thimble-level') || 1); } catch (e) {}
+  const T = { 2: ['Chapter II · Lanternmere', 'A canal town at dusk, and every lantern has gone out. Cross the bridges, help Marta the boatwoman, and bring the lights home.'],
+              3: ['Chapter III · Starhollow', "A star-gazers' town at night. The stars have fallen into its streets. Help Orion the astronomer send them back to the sky."] }[lv];
+  if (T) { document.getElementById('ldCh').textContent = T[0]; document.getElementById('ldText').textContent = T[1]; }
+}
+</script>
 <div class="ui">
   <h1 id="town">Thimblewick</h1>
-  <nav class="moods" aria-label="Главы"><span id="chapters"></span><button id="bookBtn">Сложить книгу</button></nav>
+  <nav class="moods" aria-label="Chapters"><span id="chapters"></span><button id="bookBtn">Fold the book</button></nav>
 </div>
 <details id="quest" hidden><summary id="qgoal"></summary><ul id="qlist"></ul></details>
-<div id="dlg" hidden role="dialog" aria-live="polite"><b id="dlgName">Волшебник Мелвин</b><p id="dlgText"></p><button id="dlgBtn">Понял</button></div>
+<div id="dlg" hidden role="dialog" aria-live="polite"><b id="dlgName">Melvin the Wizard</b><p id="dlgText"></p><button id="dlgBtn">Got it</button></div>
 <div id="toast" role="status"></div>
 <div id="stick" hidden><i></i></div>
-<div class="hint" id="hint">WASD / стрелки — идти · тяни мышью — осмотреться · клик по сцене — сложить книгу</div>
+<div class="hint" id="hint">WASD / arrows to walk · drag to look around · click the scene to fold the book</div>
 <script>
 { if (new URLSearchParams(location.search).has('capture')) for (const el of document.querySelectorAll('.ui, #toast')) el.remove(); }
 </script>

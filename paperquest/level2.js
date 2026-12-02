@@ -39,22 +39,22 @@ const HOUSES = [  // x, z, yaw, colour, width, wall height, seed
 ];
 
 const config = {
-  town: 'Lanternmere', chapter: 'Глава II · Сумерки', mood: 'dusk', ground: L.quay, heroAt: [-7.5, 3.2],
+  town: 'Lanternmere', chapter: 'Chapter II · Dusk', mood: 'dusk', ground: L.quay, heroAt: [-7.5, 3.2],
   view: { pitch: 48, dist: 56, target: [-1, 1.5, -9] }, focus: [-2, 1.2, -6], bounds: { x0: -46, x1: 46, z0: -50, z1: 26 },
   walkArea: { x0: -18, x1: 19, z0: -23, z1: 5 }, camBox: { x0: -5, x1: 4, z0: -13, z1: -5 },
   moods: {},
   items: [
-    { id: 'lily', name: 'Лунная лилия', at: [-15.4, -2.5], hint: 'у воды за западным мостом', col: '#f4ead6' },
-    { id: 'compass', name: 'Медный компас', at: [10.2, -16.2], hint: 'у мельницы, на северо-востоке', col: '#d99a5a' },
-    { id: 'bottle', name: 'Звезда в бутылке', at: [5.6, -2.4], hint: 'на причале с лодками', col: '#9fd8d2' },
-    { id: 'tulip', name: 'Огненный тюльпан', at: [-12.5, -13.2], hint: 'в тюльпановом поле, на северо-западе', col: '#d4483a' },
-    { id: 'lamp', name: 'Фонарь лодочника', at: [9.5, -20.2], hint: 'за мельницей, у дальнего канала', col: '#f2c84a' },
-    { id: 'gear', name: 'Шестерня мельницы', at: MILL, hint: 'под мельницей — сложи книгу', col: '#c9b48e', hidden: true },
-    { id: 'note', name: 'Ноты для шлюза', at: [-9, -9.4], hint: 'под жёлтым домом у канала — сложи книгу', col: '#e8d6ff', hidden: true },
+    { id: 'lily', name: 'Moon Lily', at: [-15.4, -2.5], hint: 'by the water past the west bridge', col: '#f4ead6' },
+    { id: 'compass', name: 'Copper Compass', at: [10.2, -16.2], hint: 'by the windmill, to the north-east', col: '#d99a5a' },
+    { id: 'bottle', name: 'Star in a Bottle', at: [5.6, -2.4], hint: 'on the jetty by the boats', col: '#9fd8d2' },
+    { id: 'tulip', name: 'Fire Tulip', at: [-12.5, -13.2], hint: 'in the tulip field, to the north-west', col: '#d4483a' },
+    { id: 'lamp', name: "Boatman's Lantern", at: [9.5, -20.2], hint: 'behind the windmill, by the far canal', col: '#f2c84a' },
+    { id: 'gear', name: 'Mill Gear', at: MILL, hint: 'under the windmill — fold the book', col: '#c9b48e', hidden: true },
+    { id: 'note', name: 'Lock Song', at: [-9, -9.4], hint: 'under the yellow house by the canal — fold the book', col: '#e8d6ff', hidden: true },
   ],
-  npc: { at: [-3.2, 0.4], art: 'boatwoman', name: 'Лодочница Марта', where: 'Найди лодочницу у причала', yaw: 0.2, scale: 1.3, sparks: [MILL[0], 10, MILL[1]],
-    intro: 'Ох, юный маг! В Лантернмире погасли все фонари. Чтобы зажечь их снова, нужны семь вещей. Пять светятся по городу — через каналы ведут три моста. А две спрятаны: их видно, только если <b>сложить книгу</b>.',
-    finish: 'Всё нашёл! Смотри — <i>огни, домой!</i>', done: 'Фонари горят, мельница крутится! Но звёзды над городом гаснут одна за другой. Их собирает звездочёт в городе на скалах — иди к нему.', back: 'Всё собрано — к лодочнице!', goal: 'Огни зажжены!' },
+  npc: { at: [-3.2, 0.4], art: 'boatwoman', name: 'Marta the Boatwoman', where: 'Find the boatwoman on the jetty', yaw: 0.2, scale: 1.3, sparks: [MILL[0], 10, MILL[1]],
+    intro: "Oh, young wizard! Every lantern in Lanternmere has gone out, and I need seven things to light them again. Five are glowing around town, and three bridges cross the canals. Two are hidden, and you'll only see them if you <b>fold the book</b>.",
+    finish: 'You found them all! Look — <i>lights, come home!</i>', done: 'The lanterns are lit and the mill is turning! But the stars above are going out one by one. The astronomer in the town on the cliffs is gathering them. Go and help him.', back: 'All found — back to Marta!', goal: 'Lights back on!' },
 };
 
 const onPath = (x, z, m = 0) => CANAL.dist(x, z) < CW + 1.7 + m || BRANCH.dist(x, z) < BW + 1.7 + m || onBridge(x, z, 1.2 + m);

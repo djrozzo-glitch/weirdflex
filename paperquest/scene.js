@@ -47,24 +47,24 @@ const GREEN = { x: 0, z: -9, r: 5.2 };
 // the quest: the wizard by his tower wants five things for a star potion, hidden round the village
 const WIZARD_AT = [-6.8, -21.2];
 const ITEMS = [
-  { id: 'crystal', name: 'Лунный кристалл', at: [-14.8, -2.6], hint: 'на поляне кристаллов, на западе', col: '#e9e2a8' },
-  { id: 'starcap', name: 'Звёздная поганка', at: [-13.5, 1.5], hint: 'в ведьмином кольце у луга', col: '#4f8fb0' },
-  { id: 'pumpkin', name: 'Золотая тыква', at: [16.5, -1.2], hint: 'у огорода за сливовым домом, на востоке', col: '#f2b64a' },
-  { id: 'feather', name: 'Перо совы', at: [-15.4, -13.8], hint: 'у старой совы, за серым домом', col: '#c9a27a' },
-  { id: 'fruit', name: 'Фонарь-плод', at: [14.6, -20.6], hint: 'у дома-поганки, на северо-востоке', col: '#ffc65a' },
+  { id: 'crystal', name: 'Moon Crystal', at: [-14.8, -2.6], hint: 'in the crystal glade, to the west', col: '#e9e2a8' },
+  { id: 'starcap', name: 'Starcap Mushroom', at: [-13.5, 1.5], hint: 'in the fairy ring by the meadow', col: '#4f8fb0' },
+  { id: 'pumpkin', name: 'Golden Pumpkin', at: [16.5, -1.2], hint: 'by the garden behind the plum-roofed house, to the east', col: '#f2b64a' },
+  { id: 'feather', name: 'Owl Feather', at: [-15.4, -13.8], hint: 'by the old owl, behind the grey house', col: '#c9a27a' },
+  { id: 'fruit', name: 'Lantern Fruit', at: [14.6, -20.6], hint: 'by the toadstool house, to the north-east', col: '#ffc65a' },
   // hidden: they stand only while the book is folded flat, where a house or the tower stood
-  { id: 'key', name: 'Серебряный ключ', at: [-15.5, -21.5], hint: 'под башней — сложи книгу', col: '#cfd8ea', hidden: true },
-  { id: 'page', name: 'Страница заклинаний', at: [-7.5, -3.5], hint: 'под бирюзовым домиком — сложи книгу', col: '#e8d6ff', hidden: true },
-  { id: 'bell', name: 'Сонный колокольчик', at: [18.5, -18], hint: 'под домом-поганкой — сложи книгу', col: '#9fd8d2', hidden: true },
+  { id: 'key', name: 'Silver Key', at: [-15.5, -21.5], hint: 'under the tower — fold the book', col: '#cfd8ea', hidden: true },
+  { id: 'page', name: 'Spell Page', at: [-7.5, -3.5], hint: 'under the teal cottage — fold the book', col: '#e8d6ff', hidden: true },
+  { id: 'bell', name: 'Sleepy Bell', at: [18.5, -18], hint: 'under the toadstool house — fold the book', col: '#9fd8d2', hidden: true },
 ];
 const HERO_AT = (() => { const p = LANE.pts.reduce((a, b) => (Math.abs(b[1] + 0.5) < Math.abs(a[1] + 0.5) ? b : a)); return [p[0] + 0.3, p[1]]; })();
 const LVL = LVMOD ? LVMOD.config : {
-  town: 'Thimblewick', chapter: 'Глава I · Закат', mood: 'golden', ground: C.ground, heroAt: HERO_AT, items: ITEMS,
+  town: 'Thimblewick', chapter: 'Chapter I · Sunset', mood: 'golden', ground: C.ground, heroAt: HERO_AT, items: ITEMS,
   view: { pitch: 48, dist: 56, target: [-1, 1.5, -10] }, focus: [0, 1.2, -8], bounds: { x0: -46, x1: 46, z0: -50, z1: 26 },
   walkArea: { x0: -18, x1: 19, z0: -23, z1: 5 }, camBox: { x0: -5, x1: 4, z0: -14, z1: -6 },
-  npc: { at: WIZARD_AT, art: 'wizard', name: 'Волшебник Мелвин', where: 'Найди волшебника у башни', yaw: 0.3, scale: 1.35, sparks: [-15.5, 9, -21.5],
-    intro: 'Ах, путник! Я — волшебник Мелвин. Мне нужны восемь вещей для зелья. Пять светятся по деревне, а три спрятаны под домами — их видно, только если <b>сложить книгу</b>.',
-    finish: 'Всё здесь! Смотри — <i>звёзды, в котёл!</i>', done: 'Звёздное зелье готово! Оно открывает портал — за ним город на каналах, где погасли все фонари.', goal: 'Зелье сварено!' },
+  npc: { at: WIZARD_AT, art: 'wizard', name: 'Melvin the Wizard', where: 'Find the wizard by the tower', back: 'All found — back to the wizard!', yaw: 0.3, scale: 1.35, sparks: [-15.5, 9, -21.5],
+    intro: "Ah, a visitor! I'm Melvin. I need eight things for a star potion. Five are glowing around the village. Three are hidden under houses, and you'll only see them if you <b>fold the book</b>.",
+    finish: "That's everything! Watch — <i>stars, into the pot!</i>", done: 'The star potion is ready, and it opens a portal. On the other side is a canal town where every lantern has gone out.', goal: 'Potion brewed!' },
 };
 const moods = { ...MOODS, dusk: { ...MOODS.dusk, post: { ...MOODS.dusk.post, haze: '#9a88b6', shadowTint: '#2a1e4a' } },
   golden: { ...MOODS.golden, post: { ...MOODS.golden.post, haze: '#d8b48c' } } };
@@ -634,7 +634,7 @@ if (!flags.TEST) {
         if (best) { hp.x = best[0]; hp.z = best[1]; }
       }
     }
-    const b = document.getElementById('bookBtn'); if (b) b.textContent = open ? 'Сложить книгу' : 'Раскрыть книгу';
+    const b = document.getElementById('bookBtn'); if (b) b.textContent = open ? 'Fold the book' : 'Unfold the book';
   });
   document.getElementById('bookBtn')?.addEventListener('click', () => H.toggleBook());
   if (matchMedia('(pointer: coarse)').matches) H.tapToFold = false;   // on phones only the button folds the book: stray taps did
@@ -648,23 +648,23 @@ if (!flags.TEST) {
   const got = () => ITEMS.filter((i) => i.taken).length;
   const renderList = () => {
     ui.list.innerHTML = ITEMS.map((i) => `<li class="${i.taken ? 'got' : ''}"><i style="--c:${i.col}"></i>${i.name}</li>`).join('');
-    ui.goal.textContent = state.done ? NPC.goal : !state.met ? NPC.where : got() === ITEMS.length ? (NPC.back ?? 'Всё собрано — к волшебнику!') : `Собрано ${got()} из ${ITEMS.length}`;
+    ui.goal.textContent = state.done ? NPC.goal : !state.met ? NPC.where : got() === ITEMS.length ? NPC.back : `${got()} of ${ITEMS.length} found`;
   };
   let toastT = 0;
   const toast = (msg) => { if (!ui.toast) return; ui.toast.textContent = msg; ui.toast.classList.add('on'); toastT = 2.6; };
   const say = (html, btn, act) => { ui.text.innerHTML = html; ui.btn.textContent = btn; ui.btn.onclick = act; ui.dlg.hidden = false; };
   const close = () => { ui.dlg.hidden = true; state.dismissed = true; };
   const talk = () => {
-    if (state.done) return LEVEL < 3 ? say(NPC.done, `Глава ${['I', 'II', 'III'][LEVEL]} →`, () => goLevel(LEVEL + 1)) : say(NPC.done, 'Сыграть сначала', () => goLevel(1));
-    if (!state.met) { state.met = true; renderList(); return say(NPC.intro, 'Уже иду!', close); }
-    if (got() < ITEMS.length) { const left = ITEMS.filter((i) => !i.taken); return say(`Ещё ${left.length}. ` + left.slice(0, 2).map((i) => `<b>${i.name}</b> — ${i.hint}`).join('; ') + (left.length > 2 ? '; остальное — потом.' : '.'), 'Понял', close); }
+    if (state.done) return LEVEL < 3 ? say(NPC.done, `Chapter ${['I', 'II', 'III'][LEVEL]} →`, () => goLevel(LEVEL + 1)) : say(NPC.done, 'Play again', () => goLevel(1));
+    if (!state.met) { state.met = true; renderList(); return say(NPC.intro, 'On my way!', close); }
+    if (got() < ITEMS.length) { const left = ITEMS.filter((i) => !i.taken); return say(`${left.length} to go. ` + left.slice(0, 2).map((i) => `<b>${i.name}</b>: ${i.hint}`).join('; ') + (left.length > 2 ? '; more after that.' : '.'), 'Got it', close); }
     state.done = true; renderList();
-    say(NPC.finish, 'Ура!', close);
+    say(NPC.finish, 'Hooray!', close);
     state.fireworks = 7; HERO.doll?.userData.cheer();
     if (LVMOD?.finale) LVMOD.finale({ ...CTX, life, fx }); else { H.mixMood('dusk'); life.setNight(0.6); }
   };
   document.title = `${LVL.town} — ${LVL.chapter}`; $('town').textContent = LVL.town; $('dlgName').textContent = NPC.name;
-  $('chapters').innerHTML = ['Закат', 'Сумерки', 'Ночь'].map((n, i) => `<button data-l="${i + 1}" ${i + 1 === LEVEL ? 'aria-pressed="true"' : ''} ${i + 1 > UNLOCKED ? 'disabled title="Ещё закрыто"' : ''}>${['I', 'II', 'III'][i]} · ${n}</button>`).join('');
+  $('chapters').innerHTML = ['Sunset', 'Dusk', 'Night'].map((n, i) => `<button data-l="${i + 1}" ${i + 1 === LEVEL ? 'aria-pressed="true"' : ''} ${i + 1 > UNLOCKED ? 'disabled title="Locked"' : ''}>${['I', 'II', 'III'][i]} · ${n}</button>`).join('');
   for (const b of $('chapters').querySelectorAll('button')) b.addEventListener('click', () => { if (+b.dataset.l !== LEVEL) goLevel(+b.dataset.l); });
   ui.btn.onclick = close; renderList(); $('quest').hidden = false; if (innerWidth > 900 && !matchMedia('(pointer: coarse)').matches) $('quest').open = true;
 
@@ -702,4 +702,12 @@ if (!flags.TEST) {
 
 H.start();
 window.__H = H;
-document.getElementById('loading')?.remove();
+{ // the loading card: once the town is built it offers Play; pressing it unfolds the book in front of the player
+  const card = document.getElementById('loading'), play = document.getElementById('playBtn');
+  if (!card || !play || new URLSearchParams(location.search).has('capture')) card?.remove();
+  else {
+    document.getElementById('ldWait')?.remove(); play.hidden = false; play.focus();
+    const go = () => { card.classList.add('out'); window.__papercraft?.restart(); setTimeout(() => card.remove(), 600); };
+    play.addEventListener('click', go, { once: true });
+  }
+}

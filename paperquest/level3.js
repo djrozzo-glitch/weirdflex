@@ -24,22 +24,22 @@ const HOUSES = [[9.5, -4, L.teal, 351], [-8, -6, L.indigo, 353], [8.5, -17, L.pl
 const STARS = { lyra: '#9ec8ff', polar: '#fff4d0', draco: '#9fe0a8', orion: '#ff9a8a', cass: '#e0b8ff' };
 
 const config = {
-  town: 'Starhollow', chapter: 'Глава III · Ночь', mood: 'night', ground: L.slate, heroAt: [3.6, -0.8],
+  town: 'Starhollow', chapter: 'Chapter III · Night', mood: 'night', ground: L.slate, heroAt: [3.6, -0.8],
   view: { pitch: 48, dist: 56, target: [-1, 1.5, -10] }, focus: [0, 1.2, -8], bounds: { x0: -46, x1: 46, z0: -50, z1: 26 },
   walkArea: { x0: -18, x1: 19, z0: -23, z1: 5 }, camBox: { x0: -5, x1: 4, z0: -14, z1: -6 },
   moods: {},
   items: [
-    { id: 'lyra', name: 'Звезда Лиры', at: [-14.2, -2.4], hint: 'у скал на западе', col: STARS.lyra },
-    { id: 'polar', name: 'Полярная звезда', at: [15.6, -6.4], hint: 'за синим домом на востоке', col: STARS.polar },
-    { id: 'draco', name: 'Звезда Дракона', at: [-2.4, -22.4], hint: 'у самого края плато, на севере', col: STARS.draco },
-    { id: 'orion', name: 'Звезда Ориона', at: [-6.4, 2.6], hint: 'на лугу у начала дороги', col: STARS.orion },
-    { id: 'cass', name: 'Звезда Кассиопеи', at: [13.2, -20.2], hint: 'за сливовым домом, на северо-востоке', col: STARS.cass },
-    { id: 'lens', name: 'Хрустальная линза', at: OBS, hint: 'под обсерваторией — сложи книгу', col: '#cfeeea', hidden: true },
-    { id: 'map', name: 'Карта созвездий', at: [8.5, -17], hint: 'под сливовым домом — сложи книгу', col: '#f2c25a', hidden: true },
+    { id: 'lyra', name: 'Lyra Star', at: [-14.2, -2.4], hint: 'by the rocks, to the west', col: STARS.lyra },
+    { id: 'polar', name: 'Pole Star', at: [15.6, -6.4], hint: 'behind the blue house, to the east', col: STARS.polar },
+    { id: 'draco', name: 'Draco Star', at: [-2.4, -22.4], hint: 'at the far edge of the plateau, to the north', col: STARS.draco },
+    { id: 'orion', name: 'Orion Star', at: [-6.4, 2.6], hint: 'in the meadow where the road begins', col: STARS.orion },
+    { id: 'cass', name: 'Cassiopeia Star', at: [13.2, -20.2], hint: 'behind the plum house, to the north-east', col: STARS.cass },
+    { id: 'lens', name: 'Crystal Lens', at: OBS, hint: 'under the observatory — fold the book', col: '#cfeeea', hidden: true },
+    { id: 'map', name: 'Star Chart', at: [8.5, -17], hint: 'under the plum house — fold the book', col: '#f2c25a', hidden: true },
   ],
-  npc: { at: [-8.6, -15.4], art: 'astronomer', name: 'Звездочёт Орион', where: 'Найди звездочёта у обсерватории', yaw: 0.25, scale: 1.3, sparks: [OBS[0], 11, OBS[1]],
-    intro: 'Тише, юный маг… Звёзды упали с неба и раскатились по Стархоллоу. Пять горят на улицах, а линза и карта, без которых их не вернуть, спрятаны — их видно, только если <b>сложить книгу</b>.',
-    finish: 'Все здесь! Отпускаю их — <i>смотри вверх!</i>', done: 'Звёзды вернулись на небо. Ты зажёг Thimblewick, Lanternmere и Starhollow. Спасибо, юный маг! <b>Конец.</b>', back: 'Всё собрано — к звездочёту!', goal: 'Звёзды на небе!' },
+  npc: { at: [-8.6, -15.4], art: 'astronomer', name: 'Orion the Astronomer', where: 'Find the astronomer by the observatory', yaw: 0.25, scale: 1.3, sparks: [OBS[0], 11, OBS[1]],
+    intro: "Hush, young wizard… The stars have fallen and rolled all over Starhollow. Five are shining in the streets. The lens and the chart I need to send them home are hidden, and you'll only see them if you <b>fold the book</b>.",
+    finish: "They're all here! I'm letting them go — <i>look up!</i>", done: "The stars are back in the sky. You've lit Thimblewick, Lanternmere and Starhollow. Thank you, young wizard! <b>The End.</b>", back: 'All found — back to Orion!', goal: 'Stars back in the sky!' },
 };
 
 const onPath = (x, z, m = 0) => ROAD.dist(x, z) < 1.9 + m || Math.hypot(x - PLAZA.x, (z - PLAZA.z) / 0.82) < PLAZA.r + 0.6 + m;
