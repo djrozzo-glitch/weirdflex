@@ -278,7 +278,8 @@ function songDetails(reading) {
   return details;
 }
 function renderSongs() {
-  $('readings').replaceChildren(...afterLightingReadings.map(songDetails));
+  const songs = $('songs');
+  if (!songs.childElementCount) songs.append(...afterLightingReadings.map(songDetails));
 }
 function paintCandles(index, session, enabled, showLastLit = false) {
   const lit = session?.lit ?? 0;
@@ -374,6 +375,7 @@ function render(now = Date.now()) {
   $('sunset-value').textContent = timeLabel(night.sunset);
   $('time-label').textContent = night.onSaturday ? t('After Shabbat') : t('Candle lighting');
   $('readings').hidden = true;
+  $('after-lighting').hidden = step !== 'done';
   $('primary').disabled = false;
   $('primary').hidden = false;
   $('secondary').hidden = !practicing;
@@ -425,7 +427,6 @@ function render(now = Date.now()) {
     title = practicing ? t('Practice complete') : t('Let the lights shine');
     copy = t('Return the shamash to its holder. Traditionally, the lights are set aside to look at and enjoy. Read Hanerot Halalu or sing Maoz Tzur.');
     renderSongs();
-    $('readings').hidden = false;
     $('primary').hidden = true;
   }
   $('ritual-title').textContent = title;

@@ -143,11 +143,11 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 
 .experience {
   display: grid;
-  grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr);
+  grid-template-columns: minmax(0, .88fr) minmax(0, 1.12fr);
   grid-template-areas: 'intro stage' 'ritual stage';
   grid-template-rows: auto 1fr;
-  gap: 0 clamp(28px, 4vw, 65px);
-  padding: clamp(24px, 2.6vw, 42px) 0 27px;
+  gap: 0 clamp(24px, 3.2vw, 48px);
+  padding: clamp(20px, 2.2vw, 34px) 0 22px;
 }
 
 .intro { grid-area: intro; min-width: 0; align-self: start; }
@@ -172,8 +172,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 }
 
 .intro h1 {
-  margin: 14px 0 18px;
-  font: 400 clamp(4.05rem, 7vw, 6.85rem)/.98 var(--display);
+  margin: 10px 0 16px;
+  font: 400 clamp(3.2rem, 5.7vw, 5.45rem)/.98 var(--display);
   letter-spacing: -.07em;
 }
 
@@ -184,12 +184,18 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   letter-spacing: -.073em;
 }
 
-:lang(ru) .intro h1 { font-size: clamp(3rem, 5.7vw, 6.1rem); letter-spacing: -.055em; }
+:lang(ru) .intro h1 { font-size: clamp(2.85rem, 4.95vw, 5.1rem); letter-spacing: -.055em; }
 
 .stage {
   grid-area: stage;
+  align-self: start;
   min-width: 0;
-  min-height: clamp(520px, 44vw, 650px);
+}
+
+.postcard {
+  min-height: 0;
+  aspect-ratio: 3 / 2;
+  container-type: inline-size;
   position: relative;
   overflow: hidden;
   isolation: isolate;
@@ -204,11 +210,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   display: block;
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  object-position: 50% 52%;
+  object-fit: contain;
 }
 
-.stage::before {
+.postcard::before {
   content: '';
   position: absolute;
   z-index: -3;
@@ -224,7 +229,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   pointer-events: none;
 }
 
-.stage-caption, .stage-note {
+.stage-caption {
   position: absolute;
   z-index: 1;
   left: 50%;
@@ -235,9 +240,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   color: var(--cream);
   background: #101f43;
   text-align: center;
-}
-
-.stage-caption {
   top: 11px;
   display: flex;
   align-items: center;
@@ -251,8 +253,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .caption-line { width: 15px; height: 1px; background: #e9b875; }
 
 .stage-note {
-  bottom: 11px;
-  padding: 7px 14px;
+  margin: 0;
+  padding: 6px 10px 0;
+  color: var(--muted);
+  text-align: center;
   font-size: .875rem;
   letter-spacing: .035em;
 }
@@ -260,10 +264,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .hanukkiah {
   position: absolute;
   left: 50%;
-  top: 54%;
-  width: 76%;
-  max-width: 510px;
-  height: clamp(244px, 29vw, 320px);
+  top: 55%;
+  width: 70%;
+  max-width: 490px;
+  height: 66%;
   transform: translate(-50%, -50%);
 }
 
@@ -352,6 +356,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .candle {
   --wax-light: #f8dab1;
   --wax-shadow: #9c6f54;
+  --wax-height: clamp(27px, 10.8cqw, 72px);
   position: absolute;
   left: var(--x);
   top: 46%;
@@ -366,7 +371,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 
 .candle:nth-child(3n + 1) { --wax-light: #edac97; --wax-shadow: #8e4945; }
 .candle:nth-child(3n + 2) { --wax-light: #f9d993; --wax-shadow: #ad7646; }
-.candle.helper { --wax-light: #f4e3ba; --wax-shadow: #9c784f; top: 35%; }
+.candle.helper { --wax-light: #f4e3ba; --wax-shadow: #9c784f; --wax-height: clamp(23px, 8.8cqw, 60px); top: 35%; }
 
 .cup {
   position: absolute;
@@ -382,13 +387,12 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   left: 22%;
   bottom: 83%;
   width: 56%;
-  height: clamp(48px, 7vw, 77px);
+  height: var(--wax-height);
   border-radius: 38% 38% 4px 4px / 6% 6% 2px 2px;
   background: linear-gradient(90deg, var(--wax-shadow), var(--wax-light) 36%, var(--wax-light) 65%, var(--wax-shadow));
   box-shadow: 0 0 12px #23193b43;
 }
 
-.helper .wax { height: clamp(41px, 6vw, 63px); }
 .candle.has-wax .wax { display: block; }
 
 .wick {
@@ -403,8 +407,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .flame {
   position: absolute;
   display: none;
-  width: 20px;
-  height: 34px;
+  width: clamp(13px, 4cqw, 20px);
+  height: clamp(22px, 6.5cqw, 34px);
   bottom: calc(100% + 2px);
   left: 50%;
   background: url('art/flame-stamp.png') center bottom / contain no-repeat;
@@ -421,7 +425,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .candle.next::after {
   content: '';
   position: absolute;
-  inset: -86px -7px -12px;
+  inset: calc(0px - var(--wax-height) - 7px) -7px -12px;
   border: 1px dashed #ffe3afcc;
   border-radius: 9px;
   background: #fbc07414;
@@ -439,11 +443,11 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .ritual {
   grid-area: ritual;
   min-width: 0;
-  align-self: stretch;
+  align-self: start;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  padding: clamp(16px, 2vw, 25px) 0 0;
+  padding: clamp(13px, 1.5vw, 20px) 0 0;
   border-top: 1px solid var(--rule);
 }
 
@@ -462,6 +466,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   font: 400 clamp(1.95rem, 3.15vw, 2.85rem)/1.07 var(--display);
   letter-spacing: -.05em;
 }
+.ritual h2 { font-size: clamp(1.75rem, 2.8vw, 2.45rem); }
 
 .timing {
   display: grid;
@@ -531,8 +536,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .reading-hebrew { text-align: right; font-size: 1.28rem; line-height: 1.6; margin: 0 0 8px; }
 .reading-pronunciation { margin: 0 0 8px; color: var(--rust); }
 .reading-translation { margin: 0 0 6px; color: #46495a; }
-.readings details + details { border-top: 1px solid var(--rule); margin-top: 7px; padding-top: 7px; }
-.readings summary, .about summary, .timing-options summary { cursor: pointer; color: var(--blue); font-weight: 640; }
+.songs summary, .about summary, .timing-options summary { cursor: pointer; color: var(--blue); font-weight: 640; }
 .reading-versions { margin: 8px 0 0; }
 .reading-versions dt { color: var(--muted); font-size: .875rem; font-weight: 650; }
 .reading-versions dd { margin: 3px 0 10px; }
@@ -541,9 +545,15 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .first-time { display: flex; align-items: baseline; gap: 7px; font-size: .9rem; }
 .first-time input { accent-color: var(--blue); }
 
+.after-lighting { border-top: 1px solid var(--rule); padding: 14px 0 18px; }
+.songs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
+.songs details { min-width: 0; border: 1px solid var(--rule); padding: 0 clamp(12px, 1.75vw, 22px); background: #fffaef88; }
+.songs summary { padding: 10px 0; }
+
 .calendar { border-top: 1px solid var(--rule); padding: 16px 0 0; }
 .calendar-header { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 12px; }
-.calendar h2 { margin: 0; font: 400 1.99rem/1.1 var(--display); letter-spacing: -.045em; }
+.calendar h2, .after-lighting h2 { margin: 0; font: 400 1.99rem/1.1 var(--display); letter-spacing: -.045em; }
+.after-lighting h2 { margin-bottom: 10px; }
 
 .night-list {
   display: grid;
@@ -612,25 +622,24 @@ footer > p { margin: 0; }
 @media (max-width: 1050px) {
   .wrap { width: calc(100% - 60px); }
   .experience { gap: 0 26px; }
-  .stage { min-height: 530px; }
-  .hanukkiah { width: 80%; }
 }
 
 @media (max-width: 820px) {
   .wrap { width: calc(100% - 36px); }
   .top { min-height: 62px; }
-  .experience { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'intro' 'stage' 'ritual'; grid-template-rows: auto; gap: 16px; padding: 21px 0 24px; }
+  .experience { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'intro' 'stage' 'ritual'; grid-template-rows: auto; gap: 14px; padding: 18px 0 20px; }
   .intro h1 { margin: 10px 0 1px; font-size: clamp(3.2rem, 9.5vw, 5.25rem); line-height: 1; }
   :lang(ru) .intro h1 { font-size: clamp(2.55rem, 8.3vw, 4.9rem); }
   .intro h1 em { display: inline; }
-  .stage { min-height: 0; height: clamp(330px, 89vw, 475px); }
-  .stage-art { object-position: 50% 50%; }
-  .hanukkiah { width: 80%; height: clamp(224px, 54vw, 280px); top: 56%; }
   .ritual { padding-top: 15px; }
   .ritual-copy { max-width: 52ch; }
   .night-list { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .night:nth-child(4n) { border-right: 0; }
   .night:nth-child(-n+4) { border-bottom: 1px solid var(--rule); }
+}
+
+@media (max-width: 600px) {
+  .songs { grid-template-columns: minmax(0, 1fr); gap: 8px; }
 }
 
 @media (max-width: 390px) {
@@ -641,7 +650,8 @@ footer > p { margin: 0; }
   .location { padding-inline: 8px; gap: 7px; }
   .intro h1 { font-size: clamp(2.37rem, 8.7vw, 3.3rem); }
   :lang(ru) .intro h1 { font-size: clamp(2.15rem, 8.2vw, 2.65rem); }
-  .stage-caption, .stage-note { padding-inline: 8px; }
+  .stage-caption { padding: 4px 8px; }
+  .hanukkiah { top: 60%; }
   footer { flex-direction: column; gap: 7px; }
   .about { text-align: left; }
 }

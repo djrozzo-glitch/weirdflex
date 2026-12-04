@@ -7,8 +7,8 @@
   <meta name="description" content="A digital Hanukkiah with local candle-lighting times and a guided ritual for all eight nights of Hanukkah 2026.">
   <title>Eight Lights · A Digital Hanukkiah</title>
   <link rel="icon" type="image/png" href="art/flame-stamp.png">
-  <link rel="stylesheet" href="style.css?v=20261204-readings">
-  <script src="app.js?v=20261204-readings" defer></script>
+  <link rel="stylesheet" href="style.css?v=20261204-postcard">
+  <script src="app.js?v=20261204-postcard" defer></script>
 </head>
 <body>
   <header class="top wrap">
@@ -33,21 +33,23 @@
         <h1 id="page-title">Eight nights <em>of light.</em></h1>
       </section>
       <section class="stage" aria-label="Digital Hanukkiah">
-        <img class="stage-art" src="art/canal-at-blue-hour.jpg" width="1440" height="960" alt="" fetchpriority="high">
-        <div class="print-frame" aria-hidden="true"></div>
-        <div class="stage-caption">
-          <span id="stage-night">NIGHT ONE</span>
-          <span class="caption-line" aria-hidden="true"></span>
-          <span id="stage-date">DECEMBER 4</span>
-        </div>
-        <div class="hanukkiah" aria-describedby="candle-description">
-          <div class="halo" aria-hidden="true"></div>
-          <div class="metal" aria-hidden="true">
-            <div class="arm arm-outer"></div><div class="arm arm-wide"></div>
-            <div class="arm arm-mid"></div><div class="arm arm-inner"></div>
-            <div class="stem"></div><div class="base-neck"></div><div class="base"></div><div class="feet"></div>
+        <div class="postcard">
+          <img class="stage-art" src="art/canal-at-blue-hour.jpg" width="1440" height="960" alt="" fetchpriority="high">
+          <div class="print-frame" aria-hidden="true"></div>
+          <div class="stage-caption">
+            <span id="stage-night">NIGHT ONE</span>
+            <span class="caption-line" aria-hidden="true"></span>
+            <span id="stage-date">DECEMBER 4</span>
           </div>
-          <div id="candles" class="candles"></div>
+          <div class="hanukkiah" aria-describedby="candle-description">
+            <div class="halo" aria-hidden="true"></div>
+            <div class="metal" aria-hidden="true">
+              <div class="arm arm-outer"></div><div class="arm arm-wide"></div>
+              <div class="arm arm-mid"></div><div class="arm arm-inner"></div>
+              <div class="stem"></div><div class="base-neck"></div><div class="base"></div><div class="feet"></div>
+            </div>
+            <div id="candles" class="candles"></div>
+          </div>
         </div>
         <p id="candle-description" class="stage-note">One candle and the shamash</p>
       </section>
@@ -68,6 +70,10 @@
         <p class="sr-only" role="status" id="announcement"></p>
       </section>
     </div>
+    <section class="after-lighting" id="after-lighting" aria-labelledby="after-lighting-title" hidden>
+      <h2 id="after-lighting-title">After lighting</h2>
+      <div class="songs" id="songs"></div>
+    </section>
     <section class="calendar" aria-labelledby="calendar-title">
       <div class="calendar-header">
         <h2 id="calendar-title">The eight nights</h2>
