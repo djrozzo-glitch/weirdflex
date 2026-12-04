@@ -526,6 +526,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .night {
   position: relative;
   display: grid;
+  align-content: start;
   gap: 2px;
   justify-items: start;
   padding: 10px clamp(8px, 1.2vw, 18px) 12px;
@@ -543,9 +544,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .night[aria-pressed='true'] { background: var(--blue); color: #fff4e0; }
 .night-title, .night-date, .night-time { white-space: nowrap; }
 .night-title { font: 400 1.14rem/1.1 var(--display); }
-.night-date, .night-time { color: var(--muted); font-size: .875rem; }
-.night[aria-pressed='true'] .night-date, .night[aria-pressed='true'] .night-time { color: #ffe4bd; }
+.night-date, .night-time, .night-timing-note { color: var(--muted); font-size: .875rem; }
+.night[aria-pressed='true'] :is(.night-date, .night-time, .night-timing-note) { color: #ffe4bd; }
 .night-time { font-variant-numeric: tabular-nums; }
+.night-timing-note { line-height: 1.25; }
 .night-date { display: flex; gap: 6px; align-items: center; }
 .saved-dot { width: 10px; height: 13px; background: var(--rust); mask: url('art/flame-stamp.png') center / contain no-repeat; }
 .night[aria-pressed='true'] .saved-dot { background: #ffd08b; }

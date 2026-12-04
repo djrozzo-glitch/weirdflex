@@ -280,7 +280,7 @@ function renderCalendar(index, now) {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'night';
-    button.innerHTML = `<span class="night-title">Night ${i + 1}</span><span class="night-date">Dec ${date.getUTCDate()} <i class="saved-dot" hidden aria-hidden="true"></i></span><span class="night-time"></span>`;
+    button.innerHTML = `<span class="night-title">Night ${i + 1}</span><span class="night-date">Dec ${date.getUTCDate()} <i class="saved-dot" hidden aria-hidden="true"></i></span><span class="night-time"></span><span class="night-timing-note" hidden></span>`;
     button.addEventListener('click', () => {
       if (practice?.index !== i) practice = null;
       selected = i;
@@ -289,11 +289,17 @@ function renderCalendar(index, now) {
     list.append(button);
   });
   [...list.children].forEach((button, i) => {
+    const {opening, onFriday, onSaturday} = schedule[i];
+    const time = timeLabel(opening);
+    const timingNote = onSaturday ? 'After Shabbat' : onFriday ? 'Before Shabbat' : '';
+    const note = button.querySelector('.night-timing-note');
     const done = sessions[i]?.step === 'done';
     button.setAttribute('aria-pressed', String(i === index));
     button.querySelector('.saved-dot').hidden = !done;
-    button.querySelector('.night-time').textContent = schedule[i].opening === null ? '—' : timeLabel(schedule[i].opening);
-    button.setAttribute('aria-label', `Night ${i + 1}, December ${dates[i].getUTCDate()}, ${timeLabel(schedule[i].opening)}${done ? ', lit' : ''}`);
+    button.querySelector('.night-time').textContent = opening === null ? '—' : time;
+    note.textContent = timingNote;
+    note.hidden = !timingNote;
+    button.setAttribute('aria-label', [`Night ${i + 1}`, `December ${dates[i].getUTCDate()}`, time, timingNote, done && 'lit'].filter(Boolean).join(', '));
     if (i === todayIndex(now)) button.setAttribute('aria-current', 'date');
     else button.removeAttribute('aria-current');
   });
