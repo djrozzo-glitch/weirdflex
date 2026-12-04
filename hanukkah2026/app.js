@@ -16,6 +16,7 @@ const cities = {
   "Bangkok": [13.75398, 100.50144, "Asia/Bangkok"],
   "Barcelona": [41.38879, 2.15899, "Europe/Madrid"],
   "Beijing": [39.9075, 116.39723, "Asia/Shanghai"],
+  "Belgrade": [44.80401, 20.46513, "Europe/Belgrade"],
   "Berlin": [52.52, 13.405, "Europe/Berlin"],
   "Boston": [42.35843, -71.05977, "America/New_York"],
   "Brisbane": [-27.46794, 153.02809, "Australia/Brisbane"],
