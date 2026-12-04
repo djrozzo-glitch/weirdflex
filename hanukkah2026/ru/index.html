@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f1e2">
+  <meta name="description" content="Цифровая ханукия с местным временем зажигания, благословениями и свечами на все восемь вечеров Хануки 2026.">
+  <title>Восемь огней · Ханукия</title>
+  <link rel="icon" type="image/png" href="../art/flame-stamp.png">
+  <link rel="stylesheet" href="../style.css?v=20261204-russian">
+  <script src="copy.js?v=20261204-russian" defer></script>
+  <script src="../app.js?v=20261204-russian" defer></script>
+</head>
+<body>
+  <header class="top wrap">
+    <a class="brand" href="./"><span class="brand-flame" aria-hidden="true"></span><span>Восемь огней</span></a>
+    <div class="top-actions">
+      <button class="music-toggle" id="music-toggle" type="button" aria-label="Фоновая музыка" aria-pressed="false" title="Включить музыку">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M9 17V6l11-2v11M9 10l11-2"/>
+          <ellipse cx="6" cy="17.5" rx="3" ry="2.5"/>
+          <ellipse cx="17" cy="15.5" rx="3" ry="2.5"/>
+          <path class="music-slash" d="m3 3 18 18"/>
+        </svg>
+      </button>
+      <p class="sr-only" id="music-status" role="status"></p>
+      <button class="location" id="location-open" type="button"><span class="pin" aria-hidden="true"></span><span id="location-name">Амстердам</span><span class="chevron" aria-hidden="true"></span></button>
+    </div>
+  </header>
+  <main class="wrap">
+    <p class="music-hint" id="music-hint" hidden>Музыка включится при первом нажатии.</p>
+    <div class="experience">
+      <section class="intro" aria-labelledby="page-title">
+        <p class="eyebrow festival">Ханука <span aria-hidden="true"></span> 5787 / 2026</p>
+        <h1 id="page-title">Восемь ночей <em>света.</em></h1>
+      </section>
+      <section class="stage" aria-label="Цифровая ханукия">
+        <img class="stage-art" src="../art/canal-at-blue-hour.jpg" width="1440" height="960" alt="" fetchpriority="high">
+        <div class="print-frame" aria-hidden="true"></div>
+        <div class="stage-caption">
+          <span id="stage-night">ВЕЧЕР 1</span>
+          <span class="caption-line" aria-hidden="true"></span>
+          <span id="stage-date">4 ДЕКАБРЯ</span>
+        </div>
+        <div class="hanukkiah" aria-describedby="candle-description">
+          <div class="halo" aria-hidden="true"></div>
+          <div class="metal" aria-hidden="true">
+            <div class="arm arm-outer"></div><div class="arm arm-wide"></div>
+            <div class="arm arm-mid"></div><div class="arm arm-inner"></div>
+            <div class="stem"></div><div class="base-neck"></div><div class="base"></div><div class="feet"></div>
+          </div>
+          <div id="candles" class="candles"></div>
+        </div>
+        <p id="candle-description" class="stage-note">1 свеча и шамаш</p>
+      </section>
+      <section class="ritual" id="ritual" aria-labelledby="ritual-title">
+        <div class="ritual-header"><span class="eyebrow" id="ritual-kicker">СЕГОДНЯ</span><span id="mode" class="mode" hidden>Репетиция</span></div>
+        <h2 id="ritual-title" tabindex="-1">Зажгите первую свечу</h2>
+        <div class="timing" id="timing">
+          <div><span class="time-label" id="time-label">Время зажигания</span><strong id="time-value">—</strong></div>
+          <div><span class="time-label">Местный закат</span><strong id="sunset-value">—</strong></div>
+        </div>
+        <p class="ritual-copy" id="ritual-copy"></p>
+        <p id="countdown" class="countdown" hidden></p>
+        <div id="readings" class="readings" hidden></div>
+        <div class="actions">
+          <button type="button" class="primary" id="primary">Начать зажигание</button>
+          <button type="button" class="secondary" id="secondary" hidden>Попробовать зажигание</button>
+        </div>
+        <p class="sr-only" role="status" id="announcement"></p>
+      </section>
+    </div>
+    <section class="calendar" aria-labelledby="calendar-title">
+      <div class="calendar-header">
+        <h2 id="calendar-title">Восемь вечеров</h2>
+        <button class="secondary" id="follow-today" hidden>К сегодняшнему вечеру</button>
+      </div>
+      <div id="night-list" class="night-list"></div>
+    </section>
+    <footer><p>Светлой Хануки всей семье! <a class="language-link" href="../" lang="en" hreflang="en">English</a></p><details class="about"><summary>Традиция и время зажигания</summary><p>Для исполнения заповеди зажигают настоящие свечи. Здесь можно прочитать и выучить благословения. В Шаббат следуйте обычаям своей общины при зажигании свечей и использовании устройств.</p><p>Закат рассчитывается для выбранного города или вашего местоположения. В пятницу учитывается выбранный интервал до заката, а в субботу — правило наступления ночи. В некоторых общинах свечи зажигают с наступлением ночи и в другие дни. При необходимости сверьтесь с местным календарём.</p><p><a href="https://www.chabad.org/holidays/chanukah/article_cdo/aid/103868/jewish/How-to-Light-the-Menorah.htm">Как зажигать свечи</a> <span>·</span> <a href="https://www.chabad.org/holidays/chanukah/article_cdo/aid/103929/jewish/Hanukkah-2026-Calendar.htm">Календарь на 2026 год</a> <span>·</span> <a href="https://gml.noaa.gov/grad/solcalc/calcdetails.html">Как рассчитывается закат</a></p><p>Данные о городах взяты из <a href="https://www.geonames.org/">GeoNames</a> по лицензии <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p></details></footer>
+  </main>
+  <dialog id="location-dialog" aria-labelledby="location-title">
+    <form id="location-form">
+      <div class="dialog-header"><h2 id="location-title">Выберите местоположение</h2><button type="button" class="close" id="location-close" aria-label="Закрыть настройки местоположения">×</button></div>
+      <label for="city">Город</label>
+      <p id="city-help" class="city-help">Города сгруппированы по смещению от UTC во время Хануки. Время заката у каждого города своё.</p>
+      <select id="city" aria-describedby="city-help"></select>
+      <button type="button" id="use-device" class="secondary geo">Определить моё местоположение</button>
+      <details class="timing-options"><summary>Настройки времени зажигания</summary>
+        <label for="weekday-rule">С воскресенья по четверг</label><select id="weekday-rule"><option value="sunset">На закате</option><option value="nightfall">С наступлением ночи</option></select>
+        <label for="friday-lead">Пятница · минут до заката</label><input id="friday-lead" type="number" min="1" max="90" required>
+        <label for="nightfall-rule">Наступление ночи</label><select id="nightfall-rule"><option value="angle">Солнце на 8,5° ниже горизонта</option><option value="42">Через 42 минуты после заката</option><option value="50">Через 50 минут после заката</option><option value="72">Через 72 минуты после заката</option></select>
+      </details>
+      <p class="form-status" id="form-status" role="status"></p>
+      <button class="primary" id="save-location" type="submit">Сохранить местоположение</button>
+    </form>
+  </dialog>
+</body>
+</html>

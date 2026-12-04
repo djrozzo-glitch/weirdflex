@@ -1,11 +1,25 @@
 'use strict';
 
 const $ = (id) => document.getElementById(id);
+const isRussian = document.documentElement.lang === 'ru';
+const localized = isRussian && typeof russianCopy !== 'undefined' ? russianCopy : {};
+const locale = isRussian ? 'ru' : 'en';
+function t(template, values = {}) {
+  const message = localized[template] ?? template;
+  return message.replace(/\{(\w+)\}/g, (placeholder, key) => values[key] ?? placeholder);
+}
 const DAY = 86_400_000;
 const MINUTE = 60_000;
 const dates = Array.from({length: 8}, (_, i) => new Date(Date.UTC(2026, 11, 4 + i)));
 const numbers = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'];
-const ordinals = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth'];
+const ordinals = isRussian
+  ? ['первую', 'вторую', 'третью', 'четвёртую', 'пятую', 'шестую', 'седьмую', 'восьмую']
+  : ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth'];
+function candleCount(count) {
+  if (!isRussian) return count === 1 ? 'One candle' : `${count} candles`;
+  const unit = count === 1 ? 'свеча' : count < 5 ? 'свечи' : 'свечей';
+  return `${count} ${unit}`;
+}
 // Additional city centers and time zones are sourced from GeoNames (CC BY 4.0).
 const cities = {
   "Abu Dhabi": [24.45118, 54.39696, "Asia/Dubai"],
@@ -180,7 +194,7 @@ function makeSchedule(location) {
   });
 }
 function timeLabel(value) {
-  if (value === null) return 'Unavailable';
+  if (value === null) return t('Unavailable');
   return new Intl.DateTimeFormat('en-GB', {timeZone: settings.tz, hour: '2-digit', minute: '2-digit'}).format(value);
 }
 function ritualDay(now) {
@@ -202,9 +216,9 @@ function displayedNight(index, today, available) {
 }
 function lightInstruction(index) {
   const night = schedule[index];
-  if (night.onFriday) return 'Light the Hanukkah candles before the Shabbat candles and before sunset.';
-  if (night.onSaturday) return 'Light after Shabbat has ended. At home, many communities make Havdalah first. Follow your custom.';
-  return night.useNightfall ? 'Your chosen lighting time is nightfall.' : 'Your chosen lighting time is sunset. Some communities light at nightfall.';
+  if (night.onFriday) return t('Light the Hanukkah candles before the Shabbat candles and before sunset.');
+  if (night.onSaturday) return t('Light after Shabbat has ended. At home, many communities make Havdalah first. Follow your custom.');
+  return night.useNightfall ? t('Your chosen lighting time is nightfall.') : t('Your chosen lighting time is sunset. Some communities light at nightfall.');
 }
 function createCandles() {
   for (let position = 0; position < 9; position++) {
@@ -226,10 +240,10 @@ function ritualReading(reading) {
   hebrew.textContent = reading.hebrew;
   const pronunciation = document.createElement('p');
   pronunciation.className = 'reading-pronunciation';
-  pronunciation.textContent = reading.words;
+  pronunciation.textContent = t(reading.words);
   const translation = document.createElement('p');
   translation.className = 'reading-translation';
-  translation.textContent = reading.english;
+  translation.textContent = t(reading.english);
   $('readings').replaceChildren(hebrew, pronunciation, translation);
 }
 function addDetails(title, content) {
@@ -246,8 +260,8 @@ function paragraph(text) {
 }
 function renderSongs() {
   $('readings').replaceChildren();
-  addDetails('Hanerot Halalu', [paragraph('We kindle these lights for the rescues, miracles, and wonders You worked for our ancestors in those days at this season, through Your holy priests. Throughout the eight days of Hanukkah, these lights are sacred. We may only look at them, so that we may thank and praise Your great name for Your miracles, wonders, and rescues.')]);
-  addDetails('Maoz Tzur', [paragraph('Ma’oz tzur yeshu’ati, l’kha na’eh l’shabe’ach. Tikon beit t’filati, v’sham todah n’zabe’ach. L’et takhin matbe’ach mi-tzar ha-m’nabe’ach. Az egmor b’shir mizmor, hanukat ha-mizbe’ach.'), paragraph('Rock of my deliverance, You are worthy of praise. Restore my house of prayer, where we will offer thanks. When the oppressor has fallen, I will sing a song of dedication for the altar.')]);
+  addDetails(t('Hanerot Halalu'), [paragraph(t('We kindle these lights for the rescues, miracles, and wonders You worked for our ancestors in those days at this season, through Your holy priests. Throughout the eight days of Hanukkah, these lights are sacred. We may only look at them, so that we may thank and praise Your great name for Your miracles, wonders, and rescues.'))]);
+  addDetails(t('Maoz Tzur'), [paragraph(t('Ma’oz tzur yeshu’ati, l’kha na’eh l’shabe’ach. Tikon beit t’filati, v’sham todah n’zabe’ach. L’et takhin matbe’ach mi-tzar ha-m’nabe’ach. Az egmor b’shir mizmor, hanukat ha-mizbe’ach.')), paragraph(t('Rock of my deliverance, You are worthy of praise. Restore my house of prayer, where we will offer thanks. When the oppressor has fallen, I will sing a song of dedication for the altar.'))]);
 }
 function paintCandles(index, session, enabled, showLastLit = false) {
   const lit = session?.lit ?? 0;
@@ -265,14 +279,15 @@ function paintCandles(index, session, enabled, showLastLit = false) {
     button.classList.toggle('next', next);
     button.disabled = !next;
     button.setAttribute('aria-hidden', String(!next));
-    button.setAttribute('aria-label', helper ? 'Light the shamash' : `Light Hanukkah candle ${lit + 1} of ${index + 1}`);
+    button.setAttribute('aria-label', helper ? t('Light the shamash') : t('Light Hanukkah candle {number} of {count}', {number: lit + 1, count: index + 1}));
   });
   document.querySelector('.stage').classList.toggle('has-flame', shamashLit);
   const count = index + 1;
-  const description = lit === count ? `${count === 1 ? 'One candle' : `${count} candles`} lit, plus the shamash`
-    : lit > 0 ? `${lit} of ${count} candles lit, plus the shamash`
-    : `${count === 1 ? 'One candle' : `${count} candles`} and the shamash${shamashLit ? ' • shamash lit' : ''}`;
-  $('candle-description').textContent = showLastLit ? `Last lit · ${description}` : description;
+  const candles = candleCount(count);
+  const description = lit === count ? t('{candles} lit, plus the shamash', {candles})
+    : lit > 0 ? t('{lit} of {count} candles lit, plus the shamash', {lit, count})
+    : t('{candles} and the shamash', {candles}) + (shamashLit ? ` · ${t('shamash lit')}` : '');
+  $('candle-description').textContent = showLastLit ? t('Last lit · {description}', {description}) : description;
 }
 function renderCalendar(index, now) {
   const list = $('night-list');
@@ -280,7 +295,7 @@ function renderCalendar(index, now) {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'night';
-    button.innerHTML = `<span class="night-title">Night ${i + 1}</span><span class="night-date">Dec ${date.getUTCDate()} <i class="saved-dot" hidden aria-hidden="true"></i></span><span class="night-time"></span><span class="night-timing-note" hidden></span>`;
+    button.innerHTML = `<span class="night-title">${t('Night {night}', {night: i + 1})}</span><span class="night-date">${t('Dec {day}', {day: date.getUTCDate()})} <i class="saved-dot" hidden aria-hidden="true"></i></span><span class="night-time"></span><span class="night-timing-note" hidden></span>`;
     button.addEventListener('click', () => {
       if (practice?.index !== i) practice = null;
       selected = i;
@@ -291,7 +306,7 @@ function renderCalendar(index, now) {
   [...list.children].forEach((button, i) => {
     const {opening, onFriday, onSaturday} = schedule[i];
     const time = timeLabel(opening);
-    const timingNote = onSaturday ? 'After Shabbat' : onFriday ? 'Before Shabbat' : '';
+    const timingNote = onSaturday ? t('After Shabbat') : onFriday ? t('Before Shabbat') : '';
     const note = button.querySelector('.night-timing-note');
     const done = sessions[i]?.step === 'done';
     button.setAttribute('aria-pressed', String(i === index));
@@ -299,7 +314,7 @@ function renderCalendar(index, now) {
     button.querySelector('.night-time').textContent = opening === null ? '—' : time;
     note.textContent = timingNote;
     note.hidden = !timingNote;
-    button.setAttribute('aria-label', [`Night ${i + 1}`, `December ${dates[i].getUTCDate()}`, time, timingNote, done && 'lit'].filter(Boolean).join(', '));
+    button.setAttribute('aria-label', [t('Night {night}', {night: i + 1}), t('December {day}', {day: dates[i].getUTCDate()}), time, timingNote, done && t('lit')].filter(Boolean).join(', '));
     if (i === todayIndex(now)) button.setAttribute('aria-current', 'date');
     else button.removeAttribute('aria-current');
   });
@@ -309,7 +324,7 @@ function displayCountdown(milliseconds) {
   const days = Math.floor(seconds / 86400);
   const hours = Math.floor(seconds / 3600) % 24;
   const minutes = Math.floor(seconds / 60) % 60;
-  return [days && `${days}d`, hours && `${hours}h`, `${minutes}m`, `${seconds % 60}s`].filter(Boolean).join(' ');
+  return [days && t('{value}d', {value: days}), hours && t('{value}h', {value: hours}), t('{value}m', {value: minutes}), t('{value}s', {value: seconds % 60})].filter(Boolean).join(' ');
 }
 function render(now = Date.now()) {
   const index = currentIndex(now);
@@ -330,35 +345,35 @@ function render(now = Date.now()) {
   previousView = view;
   paintCandles(stageIndex, showLastLit ? sessions[stageIndex] : session, interactive && !showLastLit, showLastLit);
   renderCalendar(index, now);
-  $('location-name').textContent = settings.name;
-  $('stage-night').textContent = `NIGHT ${numbers[stageIndex].toUpperCase()}`;
-  $('stage-date').textContent = `DECEMBER ${dates[stageIndex].getUTCDate()}`;
+  $('location-name').textContent = t(settings.name);
+  $('stage-night').textContent = t('NIGHT {word}', {word: numbers[stageIndex].toUpperCase(), night: stageIndex + 1});
+  $('stage-date').textContent = t('DECEMBER {day}', {day: dates[stageIndex].getUTCDate()});
   $('follow-today').hidden = selected === null;
   $('mode').hidden = !practicing;
   $('ritual').dataset.step = step;
-  $('ritual-kicker').textContent = step === 'idle' ? today === index ? 'TONIGHT' : `NIGHT ${index + 1}` : `NIGHT ${index + 1} OF 8`;
+  $('ritual-kicker').textContent = step === 'idle' ? today === index ? t('TONIGHT') : t('NIGHT {night}', {night: index + 1}) : t('NIGHT {night} OF 8', {night: index + 1});
   $('timing').hidden = step !== 'idle';
   $('time-value').textContent = timeLabel(night.opening);
   $('sunset-value').textContent = timeLabel(night.sunset);
-  $('time-label').textContent = night.onSaturday ? 'After Shabbat' : 'Candle lighting';
+  $('time-label').textContent = night.onSaturday ? t('After Shabbat') : t('Candle lighting');
   $('readings').hidden = true;
   $('primary').disabled = false;
   $('primary').hidden = false;
   $('secondary').hidden = !practicing;
-  $('secondary').textContent = practicing ? 'Exit practice' : 'Practice this night';
-  let title = `Light the ${ordinals[index]} candle`;
+  $('secondary').textContent = practicing ? t('Exit practice') : t('Practice this night');
+  let title = t('Light the {ordinal} candle', {ordinal: ordinals[index]});
   let copy = lightInstruction(index);
-  let action = session ? 'Continue lighting' : 'Begin lighting';
+  let action = session ? t('Continue lighting') : t('Begin lighting');
   if (step === 'idle') {
     $('primary').hidden = !available;
     $('secondary').hidden = available;
     if (available && night.onFriday && now >= night.sunset) {
-      copy = 'The traditional Friday lighting was before sunset and before the Shabbat candles. You can follow the digital ritual here.';
+      copy = t('The traditional Friday lighting was before sunset and before the Shabbat candles. You can follow the digital ritual here.');
     }
   } else if (step === 'setup') {
-    title = index === 0 ? 'Set the first candle' : `Set ${numbers[index]} candles`;
-    copy = index === 0 ? 'Place the first candle at the far right. The raised candle in the middle is the shamash, the helper candle.' : `Fill ${numbers[index]} holders starting at the far right. Add the newest candle to the left of the others. The raised shamash lights them all.`;
-    action = 'Candles are ready';
+    title = index === 0 ? t('Set the first candle') : t('Set {count} candles', {count: numbers[index], candles: candleCount(index + 1)});
+    copy = index === 0 ? t('Place the first candle at the far right. The raised candle in the middle is the shamash, the helper candle.') : t('Fill {count} holders starting at the far right. Add the newest candle to the left of the others. The raised shamash lights them all.', {count: numbers[index], candles: candleCount(index + 1)});
+    action = t('Candles are ready');
     if (index > 0) {
       const checkbox = document.createElement('input');
       checkbox.type = 'checkbox';
@@ -369,29 +384,29 @@ function render(now = Date.now()) {
       });
       const label = document.createElement('label');
       label.className = 'first-time';
-      label.append(checkbox, ' This is my first lighting this Hanukkah');
+      label.append(checkbox, t(' This is my first lighting this Hanukkah'));
       $('readings').replaceChildren(label);
       $('readings').hidden = false;
     }
   } else if (step === 'shamash') {
-    title = 'Light the shamash';
-    copy = 'Kindle the raised helper candle first. You can tap it on the Hanukkiah or use the button below.';
-    action = 'Light the shamash';
+    title = t('Light the shamash');
+    copy = t('Kindle the raised helper candle first. You can tap it on the Hanukkiah or use the button below.');
+    action = t('Light the shamash');
   } else if (step.startsWith('blessing-')) {
     const i = Number(step.at(-1));
-    title = blessings[i].title;
+    title = t(blessings[i].title);
     const total = index === 0 || session.includeThird ? 3 : 2;
-    copy = `Blessing ${i + 1} of ${total}. ${practicing ? 'Read along to learn the words.' : 'Follow along while holding the lit shamash.'}`;
-    action = i + 1 === total ? 'Continue to the candles' : 'Next blessing';
+    copy = t('Blessing {number} of {total}.', {number: i + 1, total}) + ' ' + (practicing ? t('Read along to learn the words.') : t('Follow along while holding the lit shamash.'));
+    action = i + 1 === total ? t('Continue to the candles') : t('Next blessing');
     ritualReading(blessings[i]);
     $('readings').hidden = false;
   } else if (step === 'light') {
-    title = session.lit === 0 ? 'Light the newest candle' : 'Light the next candle';
-    copy = session.lit === 0 ? 'Use the shamash to kindle the highlighted candle. Start with the leftmost candle you set out.' : 'Keep moving to the right, using the shamash for each candle.';
-    action = `Light candle ${session.lit + 1} of ${index + 1}`;
+    title = session.lit === 0 ? t('Light the newest candle') : t('Light the next candle');
+    copy = session.lit === 0 ? t('Use the shamash to kindle the highlighted candle. Start with the leftmost candle you set out.') : t('Keep moving to the right, using the shamash for each candle.');
+    action = t('Light candle {number} of {count}', {number: session.lit + 1, count: index + 1});
   } else if (step === 'done') {
-    title = practicing ? 'Practice complete' : 'Let the lights shine';
-    copy = 'Return the shamash to its holder. Traditionally, the lights are set aside to look at and enjoy. Read Hanerot Halalu or sing Maoz Tzur.';
+    title = practicing ? t('Practice complete') : t('Let the lights shine');
+    copy = t('Return the shamash to its holder. Traditionally, the lights are set aside to look at and enjoy. Read Hanerot Halalu or sing Maoz Tzur.');
     renderSongs();
     $('readings').hidden = false;
     $('primary').hidden = true;
@@ -405,13 +420,13 @@ function updateClock(now, index, available, session, practicing, step) {
   const opening = schedule[index].opening;
   let label = '';
   if (step === 'idle' && !available) {
-    if (opening === null) label = 'Local lighting time is unavailable.';
-    else if (now < opening) label = `Lighting opens in ${displayCountdown(opening - now)}`;
-    else label = 'The lighting window for this night has ended.';
+    if (opening === null) label = t('Local lighting time is unavailable.');
+    else if (now < opening) label = t('Lighting opens in {time}', {time: displayCountdown(opening - now)});
+    else label = t('The lighting window for this night has ended.');
   }
   if (step === 'done' && !practicing) {
     const remaining = session.until - now;
-    label = remaining > 0 ? `Time with the lights · ${displayCountdown(remaining)}` : 'Your lighting is saved on this device.';
+    label = remaining > 0 ? t('Time with the lights · {time}', {time: displayCountdown(remaining)}) : t('Your lighting is saved on this device.');
   }
   $('countdown').hidden = !label;
   $('countdown').textContent = label;
@@ -472,14 +487,14 @@ function populateCities() {
   for (const [offset, names] of [...groups].sort(([a], [b]) => a - b)) {
     const group = document.createElement('optgroup');
     group.label = offsetLabel(offset);
-    for (const name of names) group.append(new Option(name, name));
+    for (const name of names.sort((a, b) => t(a).localeCompare(t(b), locale))) group.append(new Option(t(name), name));
     citySelect.append(group);
   }
 }
 function showDeviceLocation(location) {
   draftDevice = location;
   if (location) {
-    deviceOption.text = location.name;
+    deviceOption.text = t(location.name);
     citySelect.prepend(deviceOption);
     citySelect.value = deviceOption.value;
   } else {
@@ -516,21 +531,21 @@ citySelect.addEventListener('change', () => {
   $('friday-lead').value = choice.friday;
 });
 $('use-device').addEventListener('click', () => {
-  if (!navigator.geolocation) { locationStatus('Device location is unavailable. Choose a city.'); return; }
+  if (!navigator.geolocation) { locationStatus(t('Device location is unavailable. Choose a city.')); return; }
   const request = ++pendingGeo;
   setGeolocationPending(true);
-  locationStatus('Finding your location…');
+  locationStatus(t('Finding your location…'));
   navigator.geolocation.getCurrentPosition(({coords}) => {
     if (request !== pendingGeo || !dialog.open) return;
     setGeolocationPending(false);
     const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
     showDeviceLocation({name: 'My device location', lat: coords.latitude, lon: coords.longitude, tz, friday: 18});
     $('friday-lead').value = draftDevice.friday;
-    locationStatus(`Location found. Times use your device’s time zone (${offsetLabel(utcOffset(tz))}).`);
+    locationStatus(t('Location found. Times use your device’s time zone ({offset}).', {offset: offsetLabel(utcOffset(tz))}));
   }, () => {
     if (request !== pendingGeo || !dialog.open) return;
     setGeolocationPending(false);
-    locationStatus('Location access was unavailable. Choose a city.');
+    locationStatus(t('Location access was unavailable. Choose a city.'));
   }, {timeout: 10000, maximumAge: 300000});
 });
 $('location-form').addEventListener('submit', (event) => {
@@ -560,10 +575,12 @@ $('follow-today').addEventListener('click', () => {
 });
 
 const musicButton = $('music-toggle');
-const musicPreference = 'eight-lights:music';
+const musicHint = $('music-hint');
+const musicFile = new URL('audio/dreidl.mp3', document.currentScript.src);
+const musicPreference = isRussian ? 'eight-lights:music:ru' : 'eight-lights:music';
 // Skip the near-silent pre-roll in the untagged MP3, including at the loop seam.
 const dreidlLoopStart = 0.058;
-let resumeMusicOnInteraction = load(musicPreference, false) === true;
+let resumeMusicOnInteraction = load(musicPreference, isRussian) === true;
 let musicContext;
 let musicBuffer;
 let musicSource;
@@ -572,11 +589,17 @@ let musicRequest;
 function showMusicState(state, message = '') {
   musicButton.setAttribute('aria-pressed', String(state === 'playing'));
   musicButton.setAttribute('aria-busy', String(state === 'loading'));
-  musicButton.title = state === 'playing' ? 'Turn music off' : state === 'loading' ? 'Cancel loading music' : 'Turn music on';
+  musicButton.title = t(state === 'playing' ? 'Turn music off' : state === 'loading' ? 'Cancel loading music' : 'Turn music on');
+  if (musicHint) musicHint.hidden = state !== 'waiting';
   $('music-status').textContent = message;
 }
+function getMusicContext() {
+  const AudioEngine = window.AudioContext || window.webkitAudioContext;
+  musicContext ??= new AudioEngine();
+  return musicContext;
+}
 function loadMusic() {
-  musicBuffer ??= fetch('audio/dreidl.mp3').then((response) => {
+  musicBuffer ??= fetch(musicFile).then((response) => {
     if (!response.ok) throw new Error('Dreidl audio could not be loaded');
     return response.arrayBuffer();
   }).then((data) => musicContext.decodeAudioData(data)).catch((error) => {
@@ -589,16 +612,15 @@ async function startMusic() {
   resumeMusicOnInteraction = false;
   const request = {};
   musicRequest = request;
-  showMusicState('loading', 'Loading background music.');
+  showMusicState('loading', t('Loading background music.'));
   try {
-    const AudioEngine = window.AudioContext || window.webkitAudioContext;
-    musicContext ??= new AudioEngine();
-    const [, buffer] = await Promise.all([musicContext.resume(), loadMusic()]);
+    const context = getMusicContext();
+    const [, buffer] = await Promise.all([context.resume(), loadMusic()]);
     if (musicRequest !== request) return;
-    const source = musicContext.createBufferSource();
-    const volume = musicContext.createGain();
+    const source = context.createBufferSource();
+    const volume = context.createGain();
     volume.gain.value = 0.28;
-    volume.connect(musicContext.destination);
+    volume.connect(context.destination);
     source.buffer = buffer;
     source.loop = true;
     source.loopStart = dreidlLoopStart;
@@ -609,7 +631,7 @@ async function startMusic() {
     showMusicState('playing');
     save(musicPreference, true);
   } catch {
-    if (musicRequest === request) showMusicState('off', 'Background music could not start. Tap the music button to try again.');
+    if (musicRequest === request) showMusicState('off', t('Background music could not start. Tap the music button to try again.'));
   } finally {
     if (musicRequest === request) musicRequest = null;
   }
@@ -628,6 +650,20 @@ musicButton.addEventListener('click', () => {
 document.addEventListener('click', (event) => {
   if (resumeMusicOnInteraction && !musicButton.contains(event.target)) void startMusic();
 });
+if (isRussian && resumeMusicOnInteraction) {
+  try {
+    const context = getMusicContext();
+    const startWhenAllowed = () => {
+      if (resumeMusicOnInteraction && context.state === 'running') void startMusic();
+    };
+    showMusicState('waiting');
+    context.addEventListener('statechange', startWhenAllowed);
+    startWhenAllowed();
+  } catch {
+    resumeMusicOnInteraction = false;
+    showMusicState('off', t('Background music could not start. Tap the music button to try again.'));
+  }
+}
 
 window.addEventListener('storage', (event) => {
   if (event.key === 'eight-lights:2026:sessions') {

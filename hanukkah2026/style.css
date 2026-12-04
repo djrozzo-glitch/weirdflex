@@ -93,6 +93,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .music-toggle[aria-pressed='true'] { background: var(--blue); border-color: var(--blue); color: #fff4e0; }
 .music-toggle[aria-pressed='true'] .music-slash { display: none; }
 .music-toggle[aria-busy='true'] { border-color: var(--rust); }
+.music-hint { margin: 8px 0 -12px; color: var(--muted); font-size: .875rem; text-align: right; }
 
 .location {
   display: inline-flex;
@@ -182,6 +183,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   color: var(--rust);
   letter-spacing: -.073em;
 }
+
+:lang(ru) .intro h1 { font-size: clamp(3rem, 5.7vw, 6.1rem); letter-spacing: -.055em; }
 
 .stage {
   grid-area: stage;
@@ -585,6 +588,7 @@ footer {
 }
 
 footer > p { margin: 0; }
+.language-link { margin-inline-start: .65em; color: var(--blue); text-underline-offset: 3px; }
 .about { max-width: 610px; text-align: right; }
 .about[open] { text-align: left; }
 .about a { color: var(--blue); text-underline-offset: 3px; }
@@ -614,6 +618,7 @@ footer > p { margin: 0; }
   .top { min-height: 62px; }
   .experience { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'intro' 'stage' 'ritual'; grid-template-rows: auto; gap: 16px; padding: 21px 0 24px; }
   .intro h1 { margin: 10px 0 1px; font-size: clamp(3.2rem, 9.5vw, 5.25rem); line-height: 1; }
+  :lang(ru) .intro h1 { font-size: clamp(2.55rem, 8.3vw, 4.9rem); }
   .intro h1 em { display: inline; }
   .stage { min-height: 0; height: clamp(330px, 89vw, 475px); }
   .stage-art { object-position: 50% 50%; }
@@ -632,6 +637,7 @@ footer > p { margin: 0; }
   .brand-flame { width: 17px; }
   .location { padding-inline: 8px; gap: 7px; }
   .intro h1 { font-size: clamp(2.37rem, 8.7vw, 3.3rem); }
+  :lang(ru) .intro h1 { font-size: clamp(2.15rem, 8.2vw, 2.65rem); }
   .stage-caption, .stage-note { padding-inline: 8px; }
   footer { flex-direction: column; gap: 7px; }
   .about { text-align: left; }
