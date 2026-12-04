@@ -6,12 +6,83 @@ const MINUTE = 60_000;
 const dates = Array.from({length: 8}, (_, i) => new Date(Date.UTC(2026, 11, 4 + i)));
 const numbers = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'];
 const ordinals = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth'];
+// Additional city centers and time zones are sourced from GeoNames (CC BY 4.0).
 const cities = {
-  Amsterdam: [52.3676, 4.9041, 'Europe/Amsterdam', 18], London: [51.5074, -0.1278, 'Europe/London', 18],
-  Paris: [48.8566, 2.3522, 'Europe/Paris', 18], Berlin: [52.52, 13.405, 'Europe/Berlin', 18],
-  'New York': [40.7128, -74.006, 'America/New_York', 18], Toronto: [43.6532, -79.3832, 'America/Toronto', 18],
-  'Los Angeles': [34.0522, -118.2437, 'America/Los_Angeles', 18], Jerusalem: [31.7683, 35.2137, 'Asia/Jerusalem', 40],
-  'Tel Aviv': [32.0853, 34.7818, 'Asia/Jerusalem', 18], Sydney: [-33.8688, 151.2093, 'Australia/Sydney', 18]
+  "Abu Dhabi": [24.45118, 54.39696, "Asia/Dubai"],
+  "Adelaide": [-34.92866, 138.59863, "Australia/Adelaide"],
+  "Amsterdam": [52.3676, 4.9041, "Europe/Amsterdam"],
+  "Athens": [37.98376, 23.72784, "Europe/Athens"],
+  "Auckland": [-36.84853, 174.76349, "Pacific/Auckland"],
+  "Bangkok": [13.75398, 100.50144, "Asia/Bangkok"],
+  "Barcelona": [41.38879, 2.15899, "Europe/Madrid"],
+  "Beijing": [39.9075, 116.39723, "Asia/Shanghai"],
+  "Berlin": [52.52, 13.405, "Europe/Berlin"],
+  "Boston": [42.35843, -71.05977, "America/New_York"],
+  "Brisbane": [-27.46794, 153.02809, "Australia/Brisbane"],
+  "Brussels": [50.85045, 4.34878, "Europe/Brussels"],
+  "Budapest": [47.49835, 19.04045, "Europe/Budapest"],
+  "Buenos Aires": [-34.61315, -58.37723, "America/Argentina/Buenos_Aires"],
+  "Cairo": [30.06263, 31.24967, "Africa/Cairo"],
+  "Cape Town": [-33.92584, 18.42322, "Africa/Johannesburg"],
+  "Casablanca": [33.58831, -7.61138, "Africa/Casablanca"],
+  "Chicago": [41.85003, -87.65005, "America/Chicago"],
+  "Copenhagen": [55.67594, 12.56553, "Europe/Copenhagen"],
+  "Denver": [39.73915, -104.9847, "America/Denver"],
+  "Doha": [25.28545, 51.53096, "Asia/Qatar"],
+  "Dubai": [25.20472, 55.27083, "Asia/Dubai"],
+  "Dublin": [53.33306, -6.24889, "Europe/Dublin"],
+  "Edinburgh": [55.95206, -3.19648, "Europe/London"],
+  "Frankfurt am Main": [50.11552, 8.68417, "Europe/Berlin"],
+  "Geneva": [46.20222, 6.14569, "Europe/Zurich"],
+  "Haifa": [32.81303, 34.99928, "Asia/Jerusalem"],
+  "Helsinki": [60.16952, 24.93545, "Europe/Helsinki"],
+  "Hong Kong": [22.27832, 114.17469, "Asia/Hong_Kong"],
+  "Honolulu": [21.30694, -157.85833, "Pacific/Honolulu"],
+  "Istanbul": [41.01384, 28.94966, "Europe/Istanbul"],
+  "Jerusalem": [31.7683, 35.2137, "Asia/Jerusalem", 40],
+  "Kyiv": [50.45466, 30.5238, "Europe/Kyiv"],
+  "Lisbon": [38.72509, -9.1498, "Europe/Lisbon"],
+  "London": [51.5074, -0.1278, "Europe/London"],
+  "Los Angeles": [34.0522, -118.2437, "America/Los_Angeles"],
+  "Madrid": [40.4165, -3.70256, "Europe/Madrid"],
+  "Melbourne": [-37.814, 144.96332, "Australia/Melbourne"],
+  "Mexico City": [19.42847, -99.12766, "America/Mexico_City"],
+  "Miami": [25.77427, -80.19366, "America/New_York"],
+  "Milan": [45.46427, 9.18951, "Europe/Rome"],
+  "Montréal": [45.50884, -73.58781, "America/Toronto"],
+  "Moscow": [55.75204, 37.61781, "Europe/Moscow"],
+  "Mumbai": [19.07283, 72.88261, "Asia/Kolkata"],
+  "Munich": [48.13743, 11.57549, "Europe/Berlin"],
+  "Muscat": [23.58413, 58.40778, "Asia/Muscat"],
+  "New Delhi": [28.62137, 77.2148, "Asia/Kolkata"],
+  "New York": [40.7128, -74.006, "America/New_York"],
+  "Oslo": [59.91273, 10.74609, "Europe/Oslo"],
+  "Paris": [48.8566, 2.3522, "Europe/Paris"],
+  "Perth": [-31.95224, 115.8614, "Australia/Perth"],
+  "Prague": [50.08804, 14.42076, "Europe/Prague"],
+  "Reykjavík": [64.13548, -21.89541, "Atlantic/Reykjavik"],
+  "Riyadh": [24.68773, 46.72185, "Asia/Riyadh"],
+  "Rome": [41.89193, 12.51133, "Europe/Rome"],
+  "Rotterdam": [51.9225, 4.47917, "Europe/Amsterdam"],
+  "San Francisco": [37.77493, -122.41942, "America/Los_Angeles"],
+  "Santiago": [-33.45694, -70.64827, "America/Santiago"],
+  "Seattle": [47.60621, -122.33207, "America/Los_Angeles"],
+  "Seoul": [37.566, 126.9784, "Asia/Seoul"],
+  "Shanghai": [31.22222, 121.45806, "Asia/Shanghai"],
+  "Singapore": [1.28967, 103.85007, "Asia/Singapore"],
+  "Stockholm": [59.32938, 18.06871, "Europe/Stockholm"],
+  "Sydney": [-33.8688, 151.2093, "Australia/Sydney"],
+  "São Paulo": [-23.5475, -46.63611, "America/Sao_Paulo"],
+  "Tbilisi": [41.69143, 44.83412, "Asia/Tbilisi"],
+  "Tel Aviv": [32.0853, 34.7818, "Asia/Jerusalem"],
+  "The Hague": [52.07667, 4.29861, "Europe/Amsterdam"],
+  "Tokyo": [35.6895, 139.69171, "Asia/Tokyo"],
+  "Toronto": [43.6532, -79.3832, "America/Toronto"],
+  "Utrecht": [52.09083, 5.12222, "Europe/Amsterdam"],
+  "Vancouver": [49.24966, -123.11934, "America/Vancouver"],
+  "Vienna": [48.20849, 16.37208, "Europe/Vienna"],
+  "Warsaw": [52.22977, 21.01178, "Europe/Warsaw"],
+  "Zürich": [47.36667, 8.55, "Europe/Zurich"],
 };
 const blessings = [
   {title: 'Blessing over the candles', hebrew: 'בָּרוּךְ אַתָּה אֲדֹנָי אֱלֹהֵינוּ מֶלֶךְ הָעוֹלָם אֲשֶׁר קִדְּשָׁנוּ בְּמִצְוֹתָיו וְצִוָּנוּ לְהַדְלִיק נֵר שֶׁל חֲנֻכָּה׃', words: 'Barukh atah Adonai, Eloheinu melekh ha-olam, asher kid’shanu b’mitzvotav v’tzivanu l’hadlik ner shel Hanukkah.', english: 'Blessed are You, our God, Sovereign of the universe, who made us holy through Your commandments and instructed us to kindle the Hanukkah light.'},
@@ -26,10 +97,11 @@ function save(key, value) {
   try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* Continue in memory when storage is disabled. */ }
 }
 function citySettings(name) {
-  const [lat, lon, tz, friday] = cities[name];
+  const [lat, lon, tz, friday = 18] = cities[name];
   return {name, lat, lon, tz, friday, weekday: 'sunset', nightfall: 'angle'};
 }
 let settings = load('eight-lights:location', citySettings('Amsterdam'));
+if (settings.name === 'Custom location') settings = {...settings, name: 'Saved location'};
 let sessions = load('eight-lights:2026:sessions', {});
 let schedule;
 let selected = null;
@@ -367,66 +439,96 @@ function advance(event) {
 }
 
 const dialog = $('location-dialog');
-for (const name of [...Object.keys(cities), 'Custom location']) $('city').add(new Option(name, name));
-function footerInfo(message = '') { $('form-status').textContent = message; }
-function setCoordinates() {
-  const custom = $('city').value === 'Custom location';
-  $('coordinates').hidden = !custom;
-  ['latitude', 'longitude', 'timezone'].forEach((id) => { $(id).disabled = !custom; $(id).required = custom; });
+const citySelect = $('city');
+const deviceOption = new Option('My device location', 'device');
+let draftDevice = null;
+
+function utcOffset(timeZone) {
+  const parts = new Intl.DateTimeFormat('en-GB', {timeZone, timeZoneName: 'longOffset'}).formatToParts(dates[0]);
+  const zone = parts.find(({type}) => type === 'timeZoneName').value;
+  const [, sign, hours, minutes] = /^GMT([+-])(\d{2}):(\d{2})$/.exec(zone) ?? [];
+  return sign ? (sign === '-' ? -1 : 1) * (Number(hours) * 60 + Number(minutes)) : 0;
 }
+function offsetLabel(offset) {
+  const minutes = Math.abs(offset);
+  const hoursText = String(Math.floor(minutes / 60)).padStart(2, '0');
+  const minutesText = String(minutes % 60).padStart(2, '0');
+  return `UTC${offset < 0 ? '−' : '+'}${hoursText}:${minutesText}`;
+}
+function populateCities() {
+  const groups = new Map();
+  for (const name of Object.keys(cities)) {
+    const offset = utcOffset(citySettings(name).tz);
+    if (!groups.has(offset)) groups.set(offset, []);
+    groups.get(offset).push(name);
+  }
+  for (const [offset, names] of [...groups].sort(([a], [b]) => a - b)) {
+    const group = document.createElement('optgroup');
+    group.label = offsetLabel(offset);
+    for (const name of names) group.append(new Option(name, name));
+    citySelect.append(group);
+  }
+}
+function showDeviceLocation(location) {
+  draftDevice = location;
+  if (location) {
+    deviceOption.text = location.name;
+    citySelect.prepend(deviceOption);
+    citySelect.value = deviceOption.value;
+  } else {
+    deviceOption.remove();
+  }
+}
+function locationStatus(message = '') { $('form-status').textContent = message; }
+function setGeolocationPending(pending) {
+  $('use-device').disabled = pending;
+  $('save-location').disabled = pending;
+}
+
+populateCities();
 $('location-open').addEventListener('click', () => {
-  $('city').value = Object.hasOwn(cities, settings.name) ? settings.name : 'Custom location';
-  $('latitude').value = settings.lat;
-  $('longitude').value = settings.lon;
-  $('timezone').value = settings.tz;
+  const preset = Object.hasOwn(cities, settings.name);
+  showDeviceLocation(preset ? null : settings);
+  if (preset) citySelect.value = settings.name;
   $('friday-lead').value = settings.friday;
   $('weekday-rule').value = settings.weekday;
   $('nightfall-rule').value = settings.nightfall;
-  footerInfo();
-  setCoordinates();
+  locationStatus();
   dialog.showModal();
 });
 $('location-close').addEventListener('click', () => dialog.close());
-dialog.addEventListener('close', () => { pendingGeo++; $('use-device').disabled = false; });
-$('city').addEventListener('change', () => {
+dialog.addEventListener('close', () => {
   pendingGeo++;
-  $('use-device').disabled = false;
-  footerInfo();
-  if (Object.hasOwn(cities, $('city').value)) $('friday-lead').value = cities[$('city').value][3];
-  setCoordinates();
+  setGeolocationPending(false);
+});
+citySelect.addEventListener('change', () => {
+  pendingGeo++;
+  setGeolocationPending(false);
+  locationStatus();
+  const choice = citySelect.value === deviceOption.value ? draftDevice : citySettings(citySelect.value);
+  $('friday-lead').value = choice.friday;
 });
 $('use-device').addEventListener('click', () => {
-  if (!navigator.geolocation) { footerInfo('Device location is unavailable. Choose a city or enter coordinates.'); return; }
+  if (!navigator.geolocation) { locationStatus('Device location is unavailable. Choose a city.'); return; }
   const request = ++pendingGeo;
-  $('use-device').disabled = true;
-  footerInfo('Finding your location…');
+  setGeolocationPending(true);
+  locationStatus('Finding your location…');
   navigator.geolocation.getCurrentPosition(({coords}) => {
     if (request !== pendingGeo || !dialog.open) return;
-    $('use-device').disabled = false;
-    $('city').value = 'Custom location';
-    $('latitude').value = coords.latitude.toFixed(5);
-    $('longitude').value = coords.longitude.toFixed(5);
-    $('timezone').value = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    $('friday-lead').value = 18;
-    setCoordinates();
-    footerInfo('Location found. Check the device time zone and save.');
+    setGeolocationPending(false);
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+    showDeviceLocation({name: 'My device location', lat: coords.latitude, lon: coords.longitude, tz, friday: 18});
+    $('friday-lead').value = draftDevice.friday;
+    locationStatus(`Location found. Times use your device’s time zone (${offsetLabel(utcOffset(tz))}).`);
   }, () => {
     if (request !== pendingGeo || !dialog.open) return;
-    $('use-device').disabled = false;
-    footerInfo('Location access was unavailable. Choose a city or enter coordinates.');
+    setGeolocationPending(false);
+    locationStatus('Location access was unavailable. Choose a city.');
   }, {timeout: 10000, maximumAge: 300000});
 });
 $('location-form').addEventListener('submit', (event) => {
   event.preventDefault();
-  const name = $('city').value;
-  const choice = name !== 'Custom location' ? citySettings(name) : {
-    name, lat: $('latitude').valueAsNumber, lon: $('longitude').valueAsNumber, tz: $('timezone').value.trim()
-  };
-  try { new Intl.DateTimeFormat('en', {timeZone: choice.tz}); } catch {
-    footerInfo('Enter a time zone like Europe/Amsterdam or America/New_York.');
-    $('timezone').focus();
-    return;
-  }
+  const choice = citySelect.value === deviceOption.value ? draftDevice : citySettings(citySelect.value);
   settings = {...choice, friday: $('friday-lead').valueAsNumber, weekday: $('weekday-rule').value, nightfall: $('nightfall-rule').value};
   schedule = makeSchedule(settings);
   save('eight-lights:location', settings);
