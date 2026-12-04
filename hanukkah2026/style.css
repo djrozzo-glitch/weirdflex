@@ -533,7 +533,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .reading-translation { margin: 0 0 6px; color: #46495a; }
 .readings details + details { border-top: 1px solid var(--rule); margin-top: 7px; padding-top: 7px; }
 .readings summary, .about summary, .timing-options summary { cursor: pointer; color: var(--blue); font-weight: 640; }
-.readings details p { margin: 5px 0; color: #41465a; }
+.reading-versions { margin: 8px 0 0; }
+.reading-versions dt { color: var(--muted); font-size: .875rem; font-weight: 650; }
+.reading-versions dd { margin: 3px 0 10px; }
+.reading-versions p { margin: 0; white-space: pre-line; }
 
 .first-time { display: flex; align-items: baseline; gap: 7px; font-size: .9rem; }
 .first-time input { accent-color: var(--blue); }

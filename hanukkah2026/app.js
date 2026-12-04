@@ -104,6 +104,20 @@ const blessings = [
   {title: 'Blessing for the miracles', hebrew: 'בָּרוּךְ אַתָּה אֲדֹנָי אֱלֹהֵינוּ מֶלֶךְ הָעוֹלָם שֶׁעָשָׂה נִסִּים לַאֲבוֹתֵינוּ בַּיָּמִים הָהֵם בַּזְּמַן הַזֶּה׃', words: 'Barukh atah Adonai, Eloheinu melekh ha-olam, she-asah nissim la-avoteinu ba-yamim ha-hem ba-zman ha-zeh.', english: 'Blessed are You, our God, Sovereign of the universe, who worked miracles for our ancestors in those days at this season.'},
   {title: 'Shehecheyanu', hebrew: 'בָּרוּךְ אַתָּה אֲדֹנָי אֱלֹהֵינוּ מֶלֶךְ הָעוֹלָם שֶׁהֶחֱיָנוּ וְקִיְּמָנוּ וְהִגִּיעָנוּ לַזְּמַן הַזֶּה׃', words: 'Barukh atah Adonai, Eloheinu melekh ha-olam, shehecheyanu v’kiy’manu v’higi’anu la-zman ha-zeh.', english: 'Blessed are You, our God, Sovereign of the universe, who gave us life, sustained us, and brought us to this season.'}
 ];
+const afterLightingReadings = [
+  {
+    title: 'Hanerot Halalu',
+    hebrew: 'הַנֵּרוֹת הַלָּלוּ אָנוּ מַדְלִיקִין עַל הַתְּשׁוּעוֹת וְעַל הַנִּסִּים וְעַל הַנִּפְלָאוֹת, שֶׁעָשִׂיתָ לַאֲבוֹתֵינוּ בַּיָּמִים הָהֵם בַּזְּמַן הַזֶּה, עַל יְדֵי כֹּהֲנֶיךָ הַקְּדוֹשִׁים.\nוְכָל שְׁמוֹנַת יְמֵי חֲנֻכָּה, הַנֵּרוֹת הַלָּלוּ קֹדֶשׁ הֵם, וְאֵין לָנוּ רְשׁוּת לְהִשְׁתַּמֵּשׁ בָּהֶם, אֶלָּא לִרְאוֹתָם בִּלְבָד, כְּדֵי לְהוֹדוֹת וּלְהַלֵּל לְשִׁמְךָ הַגָּדוֹל עַל נִסֶּיךָ וְעַל נִפְלְאוֹתֶיךָ וְעַל יְשׁוּעֹתֶיךָ.',
+    words: 'Ha-nerot halalu anu madlikin al ha-teshuot ve-al ha-nissim ve-al ha-niflaot, she-asita la-avoteinu ba-yamim ha-hem ba-zman ha-zeh, al yedei kohanekha ha-kedoshim.\nVe-khol shemonat yemei Hanukkah, ha-nerot halalu kodesh hem, ve-ein lanu reshut le-hishtamesh bahem, ela lirotam bilvad, kedei le-hodot u-lehalel le-shimkha ha-gadol al nissekha ve-al nifleotekha ve-al yeshuotekha.',
+    english: 'We kindle these lights for the rescues, miracles, and wonders You worked for our ancestors in those days at this season, through Your holy priests. Throughout the eight days of Hanukkah, these lights are sacred. We may only look at them, so that we may thank and praise Your great name for Your miracles, wonders, and rescues.'
+  },
+  {
+    title: 'Maoz Tzur',
+    hebrew: 'מָעוֹז צוּר יְשׁוּעָתִי, לְךָ נָאֶה לְשַׁבֵּחַ.\nתִּכּוֹן בֵּית תְּפִלָּתִי, וְשָׁם תּוֹדָה נְזַבֵּחַ.\nלְעֵת תָּכִין מַטְבֵּחַ, מִצָּר הַמְנַבֵּחַ.\nאָז אֶגְמֹר בְּשִׁיר מִזְמוֹר, חֲנֻכַּת הַמִּזְבֵּחַ.',
+    words: 'Ma’oz tzur yeshu’ati, l’kha na’eh l’shabe’ach. Tikon beit t’filati, v’sham todah n’zabe’ach. L’et takhin matbe’ach mi-tzar ha-m’nabe’ach. Az egmor b’shir mizmor, hanukat ha-mizbe’ach.',
+    english: 'Rock of my deliverance, You are worthy of praise. Restore my house of prayer, where we will offer thanks. When the oppressor has fallen, I will sing a song of dedication for the altar.'
+  }
+];
 
 function load(key, fallback) {
   try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; }
@@ -232,7 +246,7 @@ function createCandles() {
   }
 
 }
-function ritualReading(reading) {
+function readingParagraphs(reading) {
   const hebrew = document.createElement('p');
   hebrew.className = 'reading-hebrew';
   hebrew.lang = 'he';
@@ -244,24 +258,27 @@ function ritualReading(reading) {
   const translation = document.createElement('p');
   translation.className = 'reading-translation';
   translation.textContent = t(reading.english);
-  $('readings').replaceChildren(hebrew, pronunciation, translation);
+  return [hebrew, pronunciation, translation];
 }
-function addDetails(title, content) {
+function songDetails(reading) {
   const details = document.createElement('details');
   const summary = document.createElement('summary');
-  summary.textContent = title;
-  details.append(summary, ...content);
-  $('readings').append(details);
-}
-function paragraph(text) {
-  const element = document.createElement('p');
-  element.textContent = text;
-  return element;
+  summary.textContent = t(reading.title);
+  const versions = document.createElement('dl');
+  versions.className = 'reading-versions';
+  const labels = ['Hebrew', 'Pronunciation', 'Translation'];
+  readingParagraphs(reading).forEach((paragraph, index) => {
+    const label = document.createElement('dt');
+    label.textContent = t(labels[index]);
+    const version = document.createElement('dd');
+    version.append(paragraph);
+    versions.append(label, version);
+  });
+  details.append(summary, versions);
+  return details;
 }
 function renderSongs() {
-  $('readings').replaceChildren();
-  addDetails(t('Hanerot Halalu'), [paragraph(t('We kindle these lights for the rescues, miracles, and wonders You worked for our ancestors in those days at this season, through Your holy priests. Throughout the eight days of Hanukkah, these lights are sacred. We may only look at them, so that we may thank and praise Your great name for Your miracles, wonders, and rescues.'))]);
-  addDetails(t('Maoz Tzur'), [paragraph(t('Ma’oz tzur yeshu’ati, l’kha na’eh l’shabe’ach. Tikon beit t’filati, v’sham todah n’zabe’ach. L’et takhin matbe’ach mi-tzar ha-m’nabe’ach. Az egmor b’shir mizmor, hanukat ha-mizbe’ach.')), paragraph(t('Rock of my deliverance, You are worthy of praise. Restore my house of prayer, where we will offer thanks. When the oppressor has fallen, I will sing a song of dedication for the altar.'))]);
+  $('readings').replaceChildren(...afterLightingReadings.map(songDetails));
 }
 function paintCandles(index, session, enabled, showLastLit = false) {
   const lit = session?.lit ?? 0;
@@ -398,7 +415,7 @@ function render(now = Date.now()) {
     const total = index === 0 || session.includeThird ? 3 : 2;
     copy = t('Blessing {number} of {total}.', {number: i + 1, total}) + ' ' + (practicing ? t('Read along to learn the words.') : t('Follow along while holding the lit shamash.'));
     action = i + 1 === total ? t('Continue to the candles') : t('Next blessing');
-    ritualReading(blessings[i]);
+    $('readings').replaceChildren(...readingParagraphs(blessings[i]));
     $('readings').hidden = false;
   } else if (step === 'light') {
     title = session.lit === 0 ? t('Light the newest candle') : t('Light the next candle');
