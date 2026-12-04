@@ -558,6 +558,77 @@ $('follow-today').addEventListener('click', () => {
   render();
   $('ritual-title').focus();
 });
+
+const musicButton = $('music-toggle');
+const musicPreference = 'eight-lights:music';
+// Skip the near-silent pre-roll in the untagged MP3, including at the loop seam.
+const dreidlLoopStart = 0.058;
+let resumeMusicOnInteraction = load(musicPreference, false) === true;
+let musicContext;
+let musicBuffer;
+let musicSource;
+let musicRequest;
+
+function showMusicState(state, message = '') {
+  musicButton.setAttribute('aria-pressed', String(state === 'playing'));
+  musicButton.setAttribute('aria-busy', String(state === 'loading'));
+  musicButton.title = state === 'playing' ? 'Turn music off' : state === 'loading' ? 'Cancel loading music' : 'Turn music on';
+  $('music-status').textContent = message;
+}
+function loadMusic() {
+  musicBuffer ??= fetch('audio/dreidl.mp3').then((response) => {
+    if (!response.ok) throw new Error('Dreidl audio could not be loaded');
+    return response.arrayBuffer();
+  }).then((data) => musicContext.decodeAudioData(data)).catch((error) => {
+    musicBuffer = null;
+    throw error;
+  });
+  return musicBuffer;
+}
+async function startMusic() {
+  resumeMusicOnInteraction = false;
+  const request = {};
+  musicRequest = request;
+  showMusicState('loading', 'Loading background music.');
+  try {
+    const AudioEngine = window.AudioContext || window.webkitAudioContext;
+    musicContext ??= new AudioEngine();
+    const [, buffer] = await Promise.all([musicContext.resume(), loadMusic()]);
+    if (musicRequest !== request) return;
+    const source = musicContext.createBufferSource();
+    const volume = musicContext.createGain();
+    volume.gain.value = 0.28;
+    volume.connect(musicContext.destination);
+    source.buffer = buffer;
+    source.loop = true;
+    source.loopStart = dreidlLoopStart;
+    source.connect(volume);
+    source.addEventListener('ended', () => volume.disconnect(), {once: true});
+    source.start(0, source.loopStart);
+    musicSource = source;
+    showMusicState('playing');
+    save(musicPreference, true);
+  } catch {
+    if (musicRequest === request) showMusicState('off', 'Background music could not start. Tap the music button to try again.');
+  } finally {
+    if (musicRequest === request) musicRequest = null;
+  }
+}
+musicButton.addEventListener('click', () => {
+  if (!musicSource && !musicRequest) {
+    void startMusic();
+    return;
+  }
+  musicRequest = null;
+  musicSource?.stop();
+  musicSource = null;
+  showMusicState('off');
+  save(musicPreference, false);
+});
+document.addEventListener('click', (event) => {
+  if (resumeMusicOnInteraction && !musicButton.contains(event.target)) void startMusic();
+});
+
 window.addEventListener('storage', (event) => {
   if (event.key === 'eight-lights:2026:sessions') {
     sessions = load(event.key, {});

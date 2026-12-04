@@ -60,6 +60,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 
 .brand {
   display: inline-flex;
+  flex: 0 0 auto;
   align-items: center;
   gap: 11px;
   text-decoration: none;
@@ -75,11 +76,30 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   mask: url('art/flame-stamp.png') center / contain no-repeat;
 }
 
+.top-actions { display: flex; align-items: center; gap: 8px; min-width: 0; }
+
+.music-toggle {
+  display: grid;
+  place-items: center;
+  flex: 0 0 42px;
+  height: 42px;
+  padding: 0;
+  border: 1px solid var(--rule);
+  background: transparent;
+  color: var(--ink);
+}
+
+.music-toggle:hover { background: #eae0cb; }
+.music-toggle[aria-pressed='true'] { background: var(--blue); border-color: var(--blue); color: #fff4e0; }
+.music-toggle[aria-pressed='true'] .music-slash { display: none; }
+.music-toggle[aria-busy='true'] { border-color: var(--rust); }
+
 .location {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 10px;
+  min-width: 0;
   min-height: 42px;
   padding: 5px 13px;
   border: 1px solid var(--rule);
@@ -90,6 +110,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 }
 
 .location:hover, .close:hover { background: #eae0cb; }
+#location-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .pin {
   position: relative;
@@ -111,6 +132,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 
 .chevron {
   width: 7px;
+  flex: 0 0 7px;
   height: 7px;
   border: solid var(--blue);
   border-width: 0 1px 1px 0;
@@ -605,7 +627,8 @@ footer > p { margin: 0; }
 
 @media (max-width: 390px) {
   .wrap { width: calc(100% - 26px); }
-  .brand { letter-spacing: .12em; gap: 7px; }
+  .top, .top-actions { gap: 6px; }
+  .brand { font-size: .82rem; letter-spacing: .12em; gap: 7px; }
   .brand-flame { width: 17px; }
   .location { padding-inline: 8px; gap: 7px; }
   .intro h1 { font-size: clamp(2.37rem, 8.7vw, 3.3rem); }

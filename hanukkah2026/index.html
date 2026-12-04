@@ -7,13 +7,24 @@
   <meta name="description" content="A digital Hanukkiah with local candle-lighting times and a guided ritual for all eight nights of Hanukkah 2026.">
   <title>Eight Lights · A Digital Hanukkiah</title>
   <link rel="icon" type="image/png" href="art/flame-stamp.png">
-  <link rel="stylesheet" href="style.css?v=20261204-shabbat">
-  <script src="app.js?v=20261204-shabbat" defer></script>
+  <link rel="stylesheet" href="style.css?v=20261204-dreidl">
+  <script src="app.js?v=20261204-dreidl" defer></script>
 </head>
 <body>
   <header class="top wrap">
     <a class="brand" href="./"><span class="brand-flame" aria-hidden="true"></span><span>Eight Lights</span></a>
-    <button class="location" id="location-open" type="button"><span class="pin" aria-hidden="true"></span><span id="location-name">Amsterdam</span><span class="chevron" aria-hidden="true"></span></button>
+    <div class="top-actions">
+      <button class="music-toggle" id="music-toggle" type="button" aria-label="Background music" aria-pressed="false" title="Turn music on">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M9 17V6l11-2v11M9 10l11-2"/>
+          <ellipse cx="6" cy="17.5" rx="3" ry="2.5"/>
+          <ellipse cx="17" cy="15.5" rx="3" ry="2.5"/>
+          <path class="music-slash" d="m3 3 18 18"/>
+        </svg>
+      </button>
+      <p class="sr-only" id="music-status" role="status"></p>
+      <button class="location" id="location-open" type="button"><span class="pin" aria-hidden="true"></span><span id="location-name">Amsterdam</span><span class="chevron" aria-hidden="true"></span></button>
+    </div>
   </header>
   <main class="wrap">
     <div class="experience">
