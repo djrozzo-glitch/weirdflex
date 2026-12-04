@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f1e2">
+  <meta name="description" content="A digital Hanukkiah with local candle-lighting times and a guided ritual for all eight nights of Hanukkah 2026.">
+  <title>Eight Lights · A Digital Hanukkiah</title>
+  <link rel="icon" type="image/png" href="art/flame-stamp.png">
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="top wrap">
+    <a class="brand" href="./"><span class="brand-flame" aria-hidden="true"></span><span>Eight Lights</span></a>
+    <button class="location" id="location-open" type="button"><span class="pin" aria-hidden="true"></span><span id="location-name">Amsterdam</span><span class="chevron" aria-hidden="true"></span></button>
+  </header>
+  <main class="wrap">
+    <div class="experience">
+      <section class="intro" aria-labelledby="page-title">
+        <p class="eyebrow festival">Hanukkah <span aria-hidden="true"></span> 5787 / 2026</p>
+        <h1 id="page-title">Eight nights <em>of light.</em></h1>
+      </section>
+      <section class="stage" aria-label="Digital Hanukkiah">
+        <img class="stage-art" src="art/canal-at-blue-hour.jpg" width="1440" height="960" alt="" fetchpriority="high">
+        <div class="print-frame" aria-hidden="true"></div>
+        <div class="stage-caption">
+          <span id="stage-night">NIGHT ONE</span>
+          <span class="caption-line" aria-hidden="true"></span>
+          <span id="stage-date">DECEMBER 4</span>
+        </div>
+        <div class="hanukkiah" aria-describedby="candle-description">
+          <div class="halo" aria-hidden="true"></div>
+          <div class="metal" aria-hidden="true">
+            <div class="arm arm-outer"></div><div class="arm arm-wide"></div>
+            <div class="arm arm-mid"></div><div class="arm arm-inner"></div>
+            <div class="stem"></div><div class="base-neck"></div><div class="base"></div><div class="feet"></div>
+          </div>
+          <div id="candles" class="candles"></div>
+        </div>
+        <p id="candle-description" class="stage-note">One candle and the shamash</p>
+      </section>
+      <section class="ritual" id="ritual" aria-labelledby="ritual-title">
+        <div class="ritual-header"><span class="eyebrow" id="ritual-kicker">TONIGHT</span><span id="mode" class="mode" hidden>Practice</span></div>
+        <h2 id="ritual-title" tabindex="-1">Light the first candle</h2>
+        <div class="timing" id="timing">
+          <div><span class="time-label" id="time-label">Candle lighting</span><strong id="time-value">—</strong></div>
+          <div><span class="time-label">Local sunset</span><strong id="sunset-value">—</strong></div>
+        </div>
+        <p class="ritual-copy" id="ritual-copy"></p>
+        <p id="countdown" class="countdown" hidden></p>
+        <div id="readings" class="readings" hidden></div>
+        <div class="actions">
+          <button type="button" class="primary" id="primary">Begin lighting</button>
+          <button type="button" class="secondary" id="secondary" hidden>Practice this night</button>
+        </div>
+        <p class="sr-only" role="status" id="announcement"></p>
+      </section>
+    </div>
+    <section class="calendar" aria-labelledby="calendar-title">
+      <div class="calendar-header">
+        <h2 id="calendar-title">The eight nights</h2>
+        <button class="secondary" id="follow-today" hidden>Back to today</button>
+      </div>
+      <div id="night-list" class="night-list"></div>
+    </section>
+    <footer><p>A digital Hanukkiah for 5787.</p><details class="about"><summary>Tradition &amp; timing</summary><p>The traditional mitzvah uses real flames. The blessings are included here for following along or learning. During Shabbat, follow your community’s practice for lighting and device use.</p><p>Sunset is calculated for the selected coordinates. Friday uses the selected lead time. Saturday uses the selected nightfall rule. Some communities light at nightfall on other nights as well. If a local time is unavailable or your community uses a different rule, follow your local calendar.</p><p><a href="https://www.chabad.org/holidays/chanukah/article_cdo/aid/103868/jewish/How-to-Light-the-Menorah.htm">Candle-lighting guide</a> <span>·</span> <a href="https://www.chabad.org/holidays/chanukah/article_cdo/aid/103929/jewish/Hanukkah-2026-Calendar.htm">2026 calendar</a> <span>·</span> <a href="https://gml.noaa.gov/grad/solcalc/calcdetails.html">Solar calculations</a></p></details></footer>
+  </main>
+  <dialog id="location-dialog" aria-labelledby="location-title">
+    <form id="location-form">
+      <div class="dialog-header"><h2 id="location-title">Set your location</h2><button type="button" class="close" id="location-close" aria-label="Close location settings">×</button></div>
+      <p>Lighting times use the location and time zone you choose.</p>
+      <label for="city">Location</label><select id="city"></select>
+      <button type="button" id="use-device" class="secondary geo">Use my device location</button>
+      <div id="coordinates" hidden>
+        <div class="field-row"><label>Latitude<input id="latitude" type="number" step="any" min="-90" max="90"></label><label>Longitude<input id="longitude" type="number" step="any" min="-180" max="180"></label></div>
+        <label for="timezone">Time zone</label><input id="timezone" placeholder="Europe/Amsterdam" spellcheck="false">
+      </div>
+      <details class="timing-options"><summary>Lighting time preferences</summary>
+        <label for="weekday-rule">Sunday–Thursday</label><select id="weekday-rule"><option value="sunset">At sunset</option><option value="nightfall">At nightfall</option></select>
+        <label for="friday-lead">Friday · minutes before sunset</label><input id="friday-lead" type="number" min="1" max="90" required>
+        <label for="nightfall-rule">Nightfall</label><select id="nightfall-rule"><option value="angle">Sun 8.5° below the horizon</option><option value="42">42 minutes after sunset</option><option value="50">50 minutes after sunset</option><option value="72">72 minutes after sunset</option></select>
+      </details>
+      <p class="form-status" id="form-status" role="status"></p>
+      <button class="primary" type="submit">Save location</button>
+    </form>
+  </dialog>
+</body>
+</html>
