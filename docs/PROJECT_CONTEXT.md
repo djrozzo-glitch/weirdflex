@@ -14,7 +14,7 @@ Personalization starts at **€299** for a proven browser game. This covers agre
 | --- | --- |
 | Hero | Introduce the offer and starting price. Give visitors a choice between exploring games and making contact. |
 | Pick your play | Explain mini-games for small businesses, playable releases, interactive experiences, and original development. |
-| Choose your game | Offer five demos and a customization CTA for each in a looping cylindrical carousel with arrows, keyboard controls, and horizontal drag. |
+| Choose your game | Offer six demos and a customization CTA for each in a looping cylindrical carousel with arrows, keyboard controls, and horizontal drag. |
 | Simple by design | Combine the process carousel and the ShibaRun-to-Kombucha case study in one section. The case shows how a runner became a branded Christmas promotion with a caribou, bottle collectibles, and seasonal scenery. |
 | Play before you buy | Show playable work in a second cylindrical carousel with consistent artwork and actions. |
 | Good questions | Cover scope, price, mobile play, hosting, and optional features. End with a contact CTA. |
@@ -47,6 +47,7 @@ The visual identity uses a warm off-white background, near-black type, terracott
 | Gull and the City | [/gullcity/](https://weirdflex.online/gullcity/) | One-button flying game. |
 | Kollegium | [kollegium.online/en/](https://kollegium.online/en/) | External fantasy adventure and mystery project. |
 | High Fidelity | [/highfidelity/](https://weirdflex.online/highfidelity/) | Record shop arcade with lo-fi hip-hop by nerdy turtle and the catalog’s Tower Stacker demo. Both cards use a crop of the game’s `assets/bg-01-shop.webp`. [Source](https://github.com/djrozzo-glitch/high-fidelity) |
+| Paper Quest | [/paperquest/](https://weirdflex.online/paperquest/) | Pop-up book adventure and the catalog’s Storybook Quest demo. Players fold the book to uncover hidden objects and restore light to three paper towns. |
 
 ## Ozzy
 
