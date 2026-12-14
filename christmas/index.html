@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#102e28" />
+  <meta name="description" content="Find Christmas episodes of your favorite TV shows, save what you've watched, and build your perfect festive watchlist." />
+  <meta property="og:title" content="Christmas Episodes — Find your holiday comfort watch" />
+  <meta property="og:description" content="Every Christmas episode, all in one cozy place." />
+  <title>Christmas Episodes — Your holiday watchlist</title>
+  <link rel="preconnect" href="https://image.tmdb.org" crossorigin />
+  <link rel="stylesheet" href="styles.css" />
+  <script src="data.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div class="snow" id="snow" aria-hidden="true"></div>
+  <header class="topbar wrap">
+    <a class="brand" href="#home" aria-label="Christmas Episodes — home"><span class="brand-icon">✳</span> CHRISTMAS<span>EPISODES</span><span class="brand-dot">.</span></a>
+    <div class="header-right"><span class="edition">THE HOLIDAY WATCH GUIDE</span><button class="icon-button" id="shareButton" type="button" title="Share this site" aria-label="Share this site">↗</button></div>
+  </header>
+  <main id="home" class="wrap">
+    <section class="hero" aria-labelledby="pageTitle"><div class="hero-eyebrow"><span class="star">✳</span> YOUR COZIEST BINGE STARTS HERE <span class="star">✳</span></div><h1 id="pageTitle">It’s beginning to look<br/>a lot like <em>sitcoms.</em></h1><p>All the Christmas episodes of your favorite shows.<br/>One delightful little place to find them.</p><div class="search-shell"><span class="search-icon" aria-hidden="true">⌕</span><input id="searchInput" type="search" placeholder="Find a show... Friends, The Office, anything" autocomplete="off" aria-label="Search TV shows"/><kbd>⌘ K</kbd></div><div class="hero-meta"><span><i></i><strong id="showCount">0</strong> SHOWS TO UNWRAP</span><span>✦</span><span><strong id="episodeCount">0</strong> HOLIDAY EPISODES</span></div></section>
+    <section class="catalog" id="catalog"><div class="section-heading"><div><div class="micro-title">01 / THE COLLECTION</div><h2>Pick your comfort show<span class="red-period">.</span></h2></div><div class="filters"><button data-filter="all" class="filter active" type="button">All shows</button><button data-filter="favorites" class="filter" type="button">♡ My list <span id="favoriteCount"></span></button></div></div><div id="showGrid" class="show-grid" aria-live="polite"></div><div id="emptyState" class="empty-state" hidden>No shows found. Try a different search. ❄</div></section>
+    <section class="bottom-message"><span>✳</span><p>Made for warm blankets, bad sweaters,<br/>and just one more episode.</p><span>✳</span></section>
+  </main>
+  <div class="modal-backdrop" id="modalBackdrop" hidden><section class="episode-modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" tabindex="-1"><button class="modal-close" id="modalClose" aria-label="Close episode list" type="button">×</button><div class="modal-head"><div class="modal-poster-wrap"><img id="modalPoster" alt=""/></div><div class="modal-heading"><span class="micro-title">YOUR FESTIVE EPISODE GUIDE</span><h2 id="modalTitle"></h2><p id="modalSubtitle"></p><button id="favoriteButton" class="favorite-toggle" type="button"></button></div></div><div class="modal-controls"><div><strong id="modalTotal"></strong><span>Check off episodes as you watch</span></div><button id="randomEpisode" type="button">✳ Surprise me</button></div><div id="episodesList" class="episodes-list"></div><div class="modal-footnote">Episode numbering follows original broadcast order; streaming services may group specials differently.</div></section></div>
+  <footer class="footer wrap"><span>© <span id="currentYear"></span> CHRISTMAS EPISODES · MADE WITH ♥ & HOT COCOA</span><span>Poster images and show details courtesy of <a href="https://www.themoviedb.org/" target="_blank" rel="noopener">TMDB</a>. Not endorsed or certified by TMDB. Unofficial fan guide.</span></footer>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
