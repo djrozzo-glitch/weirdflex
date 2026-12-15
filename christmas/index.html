@@ -10,9 +10,9 @@
   <title>Christmas Episodes — Your holiday watchlist</title>
   <link rel="preconnect" href="https://image.tmdb.org" crossorigin />
   <link rel="icon" type="image/svg+xml" href="snowflake.svg" />
-  <link rel="stylesheet" href="styles.css?v=stream1" />
+  <link rel="stylesheet" href="styles.css?v=guide3" />
   <script src="data.js?v=animation1" defer></script>
-  <script src="app.js?v=stream2" defer></script>
+  <script src="app.js?v=guide3" defer></script>
 </head>
 <body>
   <div class="snow" id="snow" aria-hidden="true"></div>
@@ -25,7 +25,7 @@
     <section class="catalog" id="catalog"><div class="section-heading"><div><div class="micro-title">01 / THE COLLECTION</div><h2>Pick your comfort show<span class="red-period">.</span></h2></div><div class="filters"><button data-filter="all" class="filter active" type="button">All shows</button><button data-filter="animation" class="filter" type="button">Animation</button><button data-filter="favorites" class="filter" type="button">♡ My list <span id="favoriteCount"></span></button></div></div><div id="showGrid" class="show-grid" aria-live="polite"></div><div id="emptyState" class="empty-state" hidden>No shows found. Try a different search. ❄</div></section>
     <section class="bottom-message"><span>✳</span><p>Made for warm blankets, bad sweaters,<br/>and just one more episode.</p><span>✳</span></section>
   </main>
-  <div class="modal-backdrop" id="modalBackdrop" hidden><section class="episode-modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" tabindex="-1"><button class="modal-close" id="modalClose" aria-label="Close episode list" type="button">×</button><div class="modal-head"><div class="modal-poster-wrap"><img id="modalPoster" alt=""/></div><div class="modal-heading"><span class="micro-title">YOUR FESTIVE EPISODE GUIDE</span><h2 id="modalTitle"></h2><p id="modalSubtitle"></p><button id="favoriteButton" class="favorite-toggle" type="button"></button></div></div><div class="stream-region"><label for="streamRegion">Where to watch</label><select id="streamRegion"><option value="NL">Netherlands</option><option value="GB">United Kingdom</option><option value="US">United States</option></select><span id="streamStatus" aria-live="polite"></span><a href="https://www.watchmode.com/" target="_blank" rel="noopener">Watchmode</a></div><div class="modal-controls"><div><strong id="modalTotal"></strong><span>Check off episodes as you watch</span></div><button id="randomEpisode" type="button">✳ Surprise me</button></div><div id="episodesList" class="episodes-list"></div><div class="modal-footnote">Episode numbering follows original broadcast order; streaming services may group specials differently.</div></section></div>
+  <div class="modal-backdrop" id="modalBackdrop" hidden><section class="episode-modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" tabindex="-1"><button class="modal-close" id="modalClose" aria-label="Close episode list" type="button">×</button><div class="modal-head"><div class="modal-poster-wrap"><img id="modalPoster" alt=""/></div><div class="modal-heading"><span class="micro-title">YOUR FESTIVE EPISODE GUIDE</span><h2 id="modalTitle"></h2><p id="modalSubtitle"></p><button id="favoriteButton" class="favorite-toggle" type="button"></button></div></div><div class="modal-controls"><div><strong id="modalTotal"></strong><span>Check off episodes as you watch</span></div><button id="randomEpisode" type="button">✳ Surprise me</button></div><div id="episodesList" class="episodes-list"></div><div class="modal-footnote">Episode numbering follows original broadcast order; streaming services may group specials differently.</div></section></div>
   <footer class="footer wrap"><span>© <span id="currentYear"></span> CHRISTMAS EPISODES · MADE WITH ♥ & HOT COCOA</span><span>Poster images and show details courtesy of <a href="https://www.themoviedb.org/" target="_blank" rel="noopener">TMDB</a>. Not endorsed or certified by TMDB. Unofficial fan guide.</span></footer>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </body>
