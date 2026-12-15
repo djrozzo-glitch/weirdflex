@@ -22,3 +22,77 @@ window.SHOWS = [
  {id:'scrubs',title:'Scrubs',year:2001,description:'Christmas at Sacred Heart.',episodes:[[1,11,'My Own Personal Jesus'],[4,12,'My Best Moment']]},
  {id:'frasier',title:'Frasier',year:1993,description:'High-brow festive disaster.',episodes:[[1,12,'Miracle on Third or Fourth Street'],[3,9,'Perspectives on Christmas'],[6,10,'Merry Christmas, Mrs. Moskowitz'],[7,11,'The Fight Before Christmas'],[8,8,'Mary Christmas'],[10,10,'We Two Kings'],[11,11,'High Holidays']]}
 ];
+window.SHOWS.push(...[
+  {
+    "id": "lilo-stitch",
+    "title": "Lilo & Stitch: The Series",
+    "year": 2003,
+    "description": "A Hawaiian Christmas experiment.",
+    "episodes": [
+      [
+        1,
+        21,
+        "Topper"
+      ]
+    ]
+  },
+  {
+    "id": "kim-possible",
+    "title": "Kim Possible",
+    "year": 2002,
+    "description": "Saving Christmas.",
+    "episodes": [
+      [
+        2,
+        16,
+        "A Very Possible Christmas",
+        "Disney+ numbering may differ (S2 E13)."
+      ]
+    ]
+  },
+  {
+    "id": "phineas-ferb",
+    "title": "Phineas and Ferb",
+    "year": 2007,
+    "description": "Holiday inventions.",
+    "episodes": [
+      [
+        2,
+        22,
+        "Phineas and Ferb Christmas Vacation",
+        "Streaming numbering may vary."
+      ],
+      [
+        3,
+        17,
+        "A Phineas and Ferb Family Christmas"
+      ]
+    ]
+  },
+  {
+    "id": "ducktales",
+    "title": "DuckTales",
+    "year": 2017,
+    "description": "Christmas adventures in Duckburg.",
+    "episodes": [
+      [
+        2,
+        6,
+        "Last Christmas!"
+      ]
+    ]
+  },
+  {
+    "id": "big-hero-6",
+    "title": "Big Hero 6: The Series",
+    "year": 2017,
+    "description": "A festive adventure in San Fransokyo.",
+    "episodes": [
+      [
+        2,
+        18,
+        "The Present"
+      ]
+    ]
+  }
+]);
