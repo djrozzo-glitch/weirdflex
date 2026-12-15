@@ -5,15 +5,17 @@ export async function onRequestGet({request,env,waitUntil}){
  if(!Object.hasOwn(catalog,id)||!['NL','GB','US'].includes(region))return reply({error:'Invalid selection'},400);
  if(!env.WATCHMODE_API_KEY)return reply({error:'Streaming service not configured'},503);
  const cache=caches.default,key=new Request(u.origin+'/api/christmas-streaming?show='+id+'&region='+region);
- const hit=await cache.match(key);if(hit)return hit;
- const api=async(path,params)=>{const url=new URL('https://api.watchmode.com/v1/'+path);url.search=new URLSearchParams({...params,apiKey:env.WATCHMODE_API_KEY});const r=await fetch(url);if(!r.ok)throw Error('Provider '+r.status);return r.json()};
+ const hit=await cache.match(new Request(key.url+'&v=2'));if(hit)return hit;
+ const api=async(path,params)=>{const url=new URL('https://api.watchmode.com/v1/'+path);url.search=new URLSearchParams(params);const r=await fetch(url,{headers:{'X-API-Key':env.WATCHMODE_API_KEY}});if(!r.ok)throw Error('Watchmode HTTP '+r.status);return r.json()};
  try{
  const s=catalog[id],found=await api('search/',{search_field:'name',search_value:s.title,types:'tv_series,tv_miniseries'});
  const norm=x=>String(x||'').toLowerCase().replace(/[^a-z0-9]/g,'');
  const match=(found.title_results||[]).find(x=>norm(x.name)===norm(s.title)&&Number(x.year)===s.year);
  if(!match)return reply({episodes:[],message:'No matching series'});
- const raw=await api('title/'+match.id+'/episodes/',{regions:region});
+ const titleRaw=await api('title/'+match.id+'/sources/',{regions:region});
+ const titleSources=(Array.isArray(titleRaw)?titleRaw:[]).filter(x=>!x.region||x.region===region).map(x=>({name:x.name,type:x.type,url:x.web_url,source:x.source_id})).filter(x=>typeof x.url==='string'&&x.url.startsWith('https://'));
+ const raw=await api('title/'+match.id+'/episodes/',{regions:region}).catch(()=>[]);
  const episodes=(Array.isArray(raw)?raw:raw.episodes||[]).map(e=>({season:e.season_number,episode:e.episode_number,title:e.title||e.name,sources:(e.sources||[]).filter(x=>!x.region||x.region===region).map(x=>({name:x.name,type:x.type,url:x.web_url,source:x.source_id})).filter(x=>typeof x.url==='string'&&x.url.startsWith('https://'))}));
- const response=Response.json({episodes},{headers:{'Cache-Control':'public, max-age=86400'}});waitUntil(cache.put(key,response.clone()));return response;
- }catch(e){return reply({error:'Streaming availability temporarily unavailable'},502)}
+ const response=Response.json({episodes,titleSources},{headers:{'Cache-Control':'public, max-age=86400'}});waitUntil(cache.put(new Request(key.url+'&v=2'),response.clone()));return response;
+ }catch(e){return reply({error:/^Watchmode HTTP \d+$/.test(e.message)?e.message:'Streaming availability temporarily unavailable'},502)}
 }
