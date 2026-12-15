@@ -96,3 +96,325 @@ window.SHOWS.push(...[
     ]
   }
 ]);
+
+window.SHOWS.push(...[
+  {
+    "id": "toradora",
+    "title": "Toradora!",
+    "year": 2008,
+    "description": "A bittersweet school Christmas.",
+    "episodes": [
+      [
+        1,
+        17,
+        "Mercury Retrogrades at Christmas"
+      ],
+      [
+        1,
+        18,
+        "Under the Fir Tree"
+      ],
+      [
+        1,
+        19,
+        "Christmas Eve Festival"
+      ]
+    ],
+    "category": "anime"
+  },
+  {
+    "id": "k-on",
+    "title": "K-On!",
+    "year": 2009,
+    "description": "A holiday with the light music club.",
+    "episodes": [
+      [
+        1,
+        7,
+        "Christmas!"
+      ]
+    ],
+    "category": "anime"
+  },
+  {
+    "id": "mha",
+    "title": "My Hero Academia",
+    "year": 2016,
+    "description": "Christmas at U.A.",
+    "episodes": [
+      [
+        5,
+        13,
+        "Have a Merry Christmas!",
+        "Overall episode 101."
+      ]
+    ],
+    "category": "anime"
+  },
+  {
+    "id": "sao",
+    "title": "Sword Art Online",
+    "year": 2012,
+    "description": "A Christmas quest in Aincrad.",
+    "episodes": [
+      [
+        1,
+        3,
+        "The Red-Nosed Reindeer"
+      ]
+    ],
+    "category": "anime"
+  },
+  {
+    "id": "cardcaptor",
+    "title": "Cardcaptor Sakura",
+    "year": 1998,
+    "description": "A magical Christmas.",
+    "episodes": [
+      [
+        1,
+        35,
+        "Sakura's Wonderful Christmas",
+        "Overall episode 35."
+      ]
+    ],
+    "category": "anime"
+  },
+  {
+    "id": "komi",
+    "title": "Komi Can't Communicate",
+    "year": 2021,
+    "description": "A festive gathering with friends.",
+    "episodes": [
+      [
+        2,
+        4,
+        "It's Just a Merry Christmas",
+        "Overall episode 16."
+      ]
+    ],
+    "category": "anime"
+  },
+  {
+    "id": "dragon-maid",
+    "title": "Miss Kobayashi's Dragon Maid",
+    "year": 2017,
+    "description": "A festive performance.",
+    "episodes": [
+      [
+        1,
+        10,
+        "Troupe Dragon, On Stage! (They Had a Troupe Name, Huh)"
+      ]
+    ],
+    "category": "anime"
+  },
+  {
+    "id": "laid-back-camp",
+    "title": "Laid-Back Camp",
+    "year": 2018,
+    "description": "Christmas camping.",
+    "episodes": [
+      [
+        1,
+        11,
+        "Christmas Camp!"
+      ],
+      [
+        1,
+        12,
+        "Mount Fuji and the Laid-Back Camp Girls"
+      ]
+    ],
+    "category": "anime"
+  },
+  {
+    "id": "lucky-star",
+    "title": "Lucky Star",
+    "year": 2007,
+    "description": "Different ways to celebrate.",
+    "episodes": [
+      [
+        1,
+        11,
+        "Various Ways to Spend Christmas Eve"
+      ]
+    ],
+    "category": "anime"
+  },
+  {
+    "id": "azumanga",
+    "title": "Azumanga Daioh",
+    "year": 2002,
+    "description": "School friends at Christmas.",
+    "episodes": [
+      [
+        1,
+        17,
+        "Christmas"
+      ]
+    ],
+    "category": "anime"
+  },
+  {
+    "id": "aggretsuko",
+    "title": "Aggretsuko",
+    "year": 2018,
+    "description": "A heavy-metal holiday.",
+    "episodes": [
+      [
+        1,
+        0,
+        "We Wish You a Metal Christmas",
+        "2018 standalone special."
+      ]
+    ],
+    "category": "anime"
+  },
+  {
+    "id": "pokemon",
+    "title": "Pokémon",
+    "year": 1997,
+    "description": "Pokémon holiday adventures.",
+    "episodes": [
+      [
+        1,
+        0,
+        "Holiday Hi-Jynx",
+        "Original series special; numbering varies."
+      ],
+      [
+        1,
+        0,
+        "Christmas Night",
+        "Pikachu's Winter Vacation short."
+      ],
+      [
+        3,
+        0,
+        "Stantler's Little Helpers",
+        "Johto holiday episode; numbering varies."
+      ]
+    ],
+    "category": "anime"
+  },
+  {
+    "id": "fairy-tail",
+    "title": "Fairy Tail",
+    "year": 2009,
+    "description": "A guild Christmas party.",
+    "episodes": [
+      [
+        1,
+        0,
+        "Fairies' Christmas",
+        "2016 OVA, often listed as OVA 9."
+      ]
+    ],
+    "category": "anime"
+  },
+  {
+    "id": "gintama",
+    "title": "Gintama",
+    "year": 2006,
+    "description": "Santa chaos in Edo.",
+    "episodes": [
+      [
+        1,
+        37,
+        "People Who Say That Santa Doesn't Really Exist Actually Want to Believe in Him",
+        "Overall episode 37."
+      ]
+    ],
+    "category": "anime"
+  },
+  {
+    "id": "digimon",
+    "title": "Digimon Adventure 02",
+    "year": 2000,
+    "description": "A Christmas reunion.",
+    "episodes": [
+      [
+        1,
+        38,
+        "A Very Digi-Christmas"
+      ]
+    ],
+    "category": "anime"
+  },
+  {
+    "id": "kimi-ni-todoke",
+    "title": "Kimi ni Todoke: From Me to You",
+    "year": 2009,
+    "description": "A Christmas with classmates.",
+    "episodes": [
+      [
+        1,
+        22,
+        "Christmas"
+      ]
+    ],
+    "category": "anime"
+  },
+  {
+    "id": "umaru",
+    "title": "Himouto! Umaru-chan",
+    "year": 2015,
+    "description": "Holiday life at home.",
+    "episodes": [
+      [
+        1,
+        8,
+        "Umaru and Christmas and New Year's"
+      ]
+    ],
+    "category": "anime"
+  },
+  {
+    "id": "rent-a-girlfriend",
+    "title": "Rent-a-Girlfriend",
+    "year": 2020,
+    "description": "A complicated Christmas date.",
+    "episodes": [
+      [
+        1,
+        8,
+        "Christmas and Girlfriend"
+      ]
+    ],
+    "category": "anime"
+  },
+  {
+    "id": "buddy-daddies",
+    "title": "Buddy Daddies",
+    "year": 2023,
+    "description": "An unexpected Christmas encounter.",
+    "episodes": [
+      [
+        1,
+        1,
+        "Piece of Cake"
+      ]
+    ],
+    "category": "anime"
+  },
+  {
+    "id": "ghost-hunt",
+    "title": "Ghost Hunt",
+    "year": 2006,
+    "description": "A supernatural Christmas mystery.",
+    "episodes": [
+      [
+        1,
+        11,
+        "Silent Christmas, Part 1"
+      ],
+      [
+        1,
+        12,
+        "Silent Christmas, Part 2"
+      ]
+    ],
+    "category": "anime"
+  }
+]);
