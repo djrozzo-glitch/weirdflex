@@ -688,7 +688,7 @@ function ClubLive({canvas,frame}){
   const beat=power>.003?ClubRoom.position(main,time)*(Tracks[main.track]?.bpm||120)/60:time*.00025
   return {beat,power,pulse:power*Math.pow(.5+.5*cos(beat*2*PI),4)}
  }
- const crowd=Berlin.guests
+ const crowd=Berlin.guests,outings=clubOutings(Berlin)
  function scene(t){
   requestAnimationFrame(scene)
   if(document.hidden||t-lastFrame<(active?16:33))return
@@ -730,9 +730,13 @@ function ClubLive({canvas,frame}){
    figures.push({id:0,preview:true,x:narrow?0:.89,y:narrow?-5.72:-4.8,z:0,yaw:(narrow?PI:3.48)+.18*sin(s),style,dance:1,beat})
    {cam[0]=3.56;cam[1]=-2.81;figures[0].x+=3.56;figures[0].y+=4.39}
   }else cam=Berlin.lobby(s,innerWidth/innerHeight)
+  const service=[]
   for(let i=0;i<crowd.length;i++){
-   const [startX,startY,z,heading,still]=crowd[i]
-   const walker=Berlin.walkers[i]?Berlin.walkGuest(i,s,active?self:null):null
+   const [startX,startY,startZ,heading,still]=crowd[i]
+   const walker=outings.trips.has(i)?outings.sample(i,s):
+    Berlin.walkers[i]?outings.local(i,s,active?self:null):null
+   const z=walker?.z??startZ
+   if(walker?.server!=null)service[walker.server]=walker.serve
    const x=walker?.x??startX,y=walker?.y??startY
    if(mode==='setup'&&(Math.hypot(x-3.56,y)<4||z<0))continue
    const floorZ=z
@@ -743,7 +747,7 @@ function ClubLive({canvas,frame}){
   }
   for(const [i,[bar,x,y,z,style]] of Berlin.barStaff.entries()){
    const yaw=bar==='Klobar'||bar==='Garten'?PI:-PI/2
-   figures.push({id:-300-i,x,y,z,style,yaw,npc:true,staff:true,beat:beats?.[z===4?1:0]??beat})
+   figures.push({id:-300-i,x,y,z,style,yaw,npc:true,staff:true,handoff:service[i],beat:beats?.[z===4?1:0]??beat})
   }
   if(!active||(!stages[0]?.dj))
    figures.push({...ClubRoom.booth,id:-207,dj:true,npc:true,style:1,beat:beats?.[0]??beat})

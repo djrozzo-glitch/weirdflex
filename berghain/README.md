@@ -3,6 +3,8 @@
 [Berghain](https://weirdflex.online/berghain/)
 
 ## A night in Berghain
+Seven dancers take turns visiting the five bars. Guests crossing between Berghain and Panorama Bar dance in the other hall before returning. The regular walking under the stairs also orders at Säule. Routes and handoffs in `outings.js` use the shared room clock.
+
 
 This unofficial 3D reconstruction combines visitors’ recollections from different years. The scale, lighting and some routes are artistic interpretations. Use the map for the game only.
 

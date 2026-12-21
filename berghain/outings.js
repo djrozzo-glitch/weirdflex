@@ -1,0 +1,119 @@
+// Plan a round trip for an existing dancer. Times are seconds on the room
+// clock, so a late join needs neither a replay nor per-frame NPC packets.
+function clubOutings(venue){
+ const {guests,barStaff,drinks,ground}=venue
+ const {PI,hypot,atan2,cos,sin}=Math
+ const trips=new Map()
+ const ease=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)}
+ const turn=(a,b,t)=>a+atan2(sin(b-a),cos(b-a))*ease(t)
+ function plan(home,server,waypoints,offset,period,speed){
+  // Choose the closest unassigned dancer on this floor.
+  let i=-1,best=Infinity
+  guests.forEach(([x,y,z,,still],j)=>{
+   const d=hypot(x-home[0],y-home[1])
+   if(!still&&z===home[2]&&!trips.has(j)&&d<best){i=j;best=d}
+  })
+  if(i<0)return
+  const [x,y,z,yaw]=guests[i]
+  const [bar,bx,by]=barStaff[server]
+  const path=[[x,y,z],...waypoints]
+  const [X,Y]=path.at(-1),face=atan2(bx-X,by-Y)
+  let time=0,distance=0
+  const steps=[]
+  function add(action,duration,from,to,angle,dist=0){
+   steps.push({action,start:time,duration,from,to,angle,distance,dist})
+   time+=duration;distance+=dist
+  }
+  function travel(a,b){
+   const dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2]
+   const length=hypot(dx,dy,dz)
+   add('walk',length/(dz?speed*.79:speed),a,b,atan2(dx,dy),length)
+  }
+  for(let n=1;n<path.length;n++)travel(path[n-1],path[n])
+  const counter=path.at(-1)
+  const pickup=time+2.6
+  add('order',5.6,counter,counter,face)
+  for(let n=path.length-1;n>0;n--){
+   travel(path[n],path[n-1])
+   const stop=path[n-1]
+   if(stop[3])add('visit',stop[3],stop,stop,0)
+  }
+  add('dance',period-time,path[0],path[0],yaw)
+  trips.set(i,{steps,period,offset,server,bar,pickup})
+ }
+ // Separate lanes to and from Panorama. The fourth coordinate is a dance
+ // break in the other hall on the way back from the counter.
+ plan([-3.5,.69,0],5,[
+  [-3.34,-.88,0],[-3.34,-8.12,0],[-9.14,-8.12,0],[-9.14,1.14,4],
+  [-14.14,1.14,4],[-14.36,.42,4,18],[-14.47,-2.58,4]
+ ],8,96,1.31)
+ plan([-15.76,1.85,4],2,[
+  [-13.84,2.1,4],[-10.09,2.1,4],[-10.09,-8.94,0],[-2.8,-8.94,0],
+  [-2.8,-.69,0],[4.92,-.69,0],[5.49,.53,0,17],[6.02,-1.98,0],
+  [9.18,-2.02,0],[12.96,-2.14,0]
+ ],43,120,1.36)
+ plan([4.8,3.7,0],3,[[6.1,4.46,0],[8.46,4.48,0],[12,4.49,0],[12.97,3.54,0]],4,40,1.18)
+ plan([-16.39,-4.12,4],4,[[-15.72,-5.7,4],[-14.49,-6.48,4]],15,32,1.08)
+ plan([.73,.61,0],0,[[.88,-.65,0],[.88,-10.51,-5],[4.82,-10.51,-5],[6,-8.47,-5],[8.27,-8,-5]],29,80,1.24)
+ plan([-4.61,1.3,0],6,[[-5.63,.32,0],[-5.85,-1.94,0],[-7.96,-2.21,0],[-7.96,-8.49,0],[-9.55,-8.77,0],[-9.55,-11.99,0],[-6.3,-13.45,0],[-3.94,-13.31,0]],6,80,1.13)
+ plan([29.01,-3.87,-5],7,[[28.85,-2.04,-5],[29.87,-1.26,-5]],1,40,1.02)
+
+ function sample(i,clock){
+  const {steps,period,offset,server,pickup}=trips.get(i)
+  const cycle=Math.floor((clock+offset)/period)
+  const t=clock+offset-cycle*period
+  const n=steps.findIndex(s=>t<s.start+s.duration)
+  const {action,start,duration,from,to,angle,distance,dist}=steps[n]
+  const u=t-start,f=u/duration,prev=steps[(n+steps.length-1)%steps.length]
+  const x=from[0]+(to[0]-from[0])*f,y=from[1]+(to[1]-from[1])*f
+  const z=ground(x,y,from[2]+(to[2]-from[2])*f)
+  const yaw=turn(prev.angle,angle,u/Math.min(.38,duration))
+  const kind=(cycle+i)%drinks.length,walk=action==='walk',order=action==='order'
+  const h={x,y,z,yaw,walk,stride:(distance+dist*f)*4.2,dance:walk||order?0:1+(cycle+i)%5}
+  if(order)orderAt(h,server,u)
+  if(t>=pickup){
+   let left=3
+   if(action==='dance'){
+    for(const at of [.17,.46,.74]){
+     const dt=u-at*duration
+     if(dt>=0&&dt<1.6)h.sip=sin(PI*dt/1.6)**2
+     if(dt>=1.6)left--
+    }
+   }
+   if(left)h.cup={kind,left}
+  }
+  return h
+ }
+ function orderAt(h,server,u){
+   const {x,y,z}=h
+   h.server=server
+   h.signal=ease(u/.55)*(1-ease((u-1.15)/.6))
+   h.reach=ease((u-3.3)/.72)*(1-ease((u-4.45)/.7))
+   h.serve=ease((u-1.9)/1.1)*(1-ease((u-3.76)/.72))
+   if(u>=2.6&&u<4.55){
+    const [,bx,by]=barStaff[server],p=.36+.31*ease((u-2.6)/1.55)
+    h.counter=[bx+(x-bx)*p,by+(y-by)*p,z+1.24]
+    h.take=ease((u-4.1)/.45)
+   }
+  }
+
+ // The lower-floor regular stops at the second Säule bartender.
+ function local(i,time,visitor){
+  const h=venue.walkGuest(i,time,visitor)
+  const {server,duration,leg,offset}=venue.walkers[i]
+  if(server==null)return h
+  h.z=guests[i][2]
+  const t=(time+offset)%(leg*2),rest=t-leg-duration
+  if(t>=duration&&t<leg){
+   h.social=false
+   orderAt(h,server,t-duration)
+  }
+  if(t>=duration+2.6&&rest<1.6){
+   h.cup={kind:Math.floor((time+offset)/(leg*2))%drinks.length,left:rest>=0?1:3}
+   if(rest>=0)h.sip=sin(PI*rest/1.6)**2
+  }
+  return h
+ }
+ return {trips,sample,local}
+}
+if(typeof module!=='undefined')module.exports=clubOutings

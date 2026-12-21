@@ -165,7 +165,11 @@ function clubPeople(g,program,bytes){
     ready=true
    }
    const b=a.bones,j=11*16
-   const palm=k=>b[j+12+k]+.16*b[j+k]+.747*b[j+8+k]
+   const palm=k=>{
+    const hand=b[j+12+k]+.16*b[j+k]+.747*b[j+8+k]
+    const {counter,take}=a.person
+    return counter?counter[k]+(hand-counter[k])*take:hand
+   }
    g.uniform3f(cupLoc[0],palm(0),palm(1),palm(2))
    g.uniform3f(cupLoc[2],...palette[held.kind])
    g.uniform1f(cupLoc[3],held.left*.3)

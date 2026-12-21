@@ -261,15 +261,15 @@ const Berlin=(()=>{
  // Small groups face each other at the pipes and the bar.
  add(-8.38,-7.07,-5,.91*Math.PI,true)
  add(-8.14,-8.19,-5,-.21,true)
- add(7.99,-7.98,-5,.44,true)
- add(8.06,-6.84,-5,2.85,true)
+ add(7.76,-6.61,-5,.44,true)
+ add(8.06,-5.52,-5,2.85,true)
  for(let j=0;j<7;j++)for(let i=0;i<10;i++){
   const x=(i-4.5)*1.02+.22*Math.cos(i*13.8+j*4.6)
-  const y=.38+j*1.03+Math.sin(j*3.51+8*i)*.31
+  const y=.38+j*1.03+Math.sin(j*3.51+8*i)*(j===0||j===3?.1:.31)
   if((i*7+j)%9&&Math.abs(x)>.56)add(x,y,0,.69*Math.sin(i+j*3)-x*.074)
  }
  for(let i=0;i<25;i++)add(-21.7+(i*3.69%6.84),-4.75+(i*4.718%10.8),4,Math.sin(i*37))
- add(12.72,-2.14,0,1.53,true)
+ add(12.72,-3.96,0,1.53,true)
  add(12.56,1.1,0,.24,true)
  add(12.79,2.32,0,-2.92,true)
  for(let i=0;i<14;i+=3)add(27.5+i*2.39%5,-12.7+i*3.47%11.2,-5,i*4.32)
@@ -279,19 +279,19 @@ const Berlin=(()=>{
  // Paths are clear, straight stretches. Use the room clock so late arrivals
  // see the same movement without sending NPC updates over the network.
  const walkers=[]
- function stroll(x,y,X,Y,speed,pause,offset,drink){
+ function stroll(x,y,X,Y,speed,pause,offset,server){
   const z=-5,heading=Math.atan2(X-x,Y-y),length=Math.hypot(X-x,Y-y)
   const duration=length/speed,leg=duration+pause
   const i=guests.length
   guests.push([x,y,z,heading,true])
-  walkers[i]={x,y,X,Y,duration,leg,offset,heading,length,drink}
+  walkers[i]={x,y,X,Y,duration,leg,offset,heading,length,server}
  }
  stroll(-8.52,-4.21,8.04,-4.21,1.17,5.7,3,1)
  stroll(-5.84,-5.95,-5.84,-12.21,1.02,6.1,8)
- stroll(5.96,-13.21,5.96,-8.43,1.25,3.8,1.5)
- stroll(30.42,-12.1,30.42,-1.64,1.08,4.7,6,0)
+ stroll(6.63,-13.21,6.63,-9.65,1.25,3.8,1.5)
+ stroll(30.72,-12.1,30.72,-5.7,1.08,4.7,6)
  function walkGuest(i,time,visitor){
-  const {x,y,X,Y,duration,leg,heading,offset,length,drink}=walkers[i]
+  const {x,y,X,Y,duration,leg,heading,offset,length,server}=walkers[i]
   const cycle=(time+offset)%(leg*2),back=cycle>=leg,t=cycle%leg
   const u=Math.min(1,t/duration),f=back?1-u:u
   const turn=Math.min(1,Math.max(0,(t-leg+.85)/.85))
@@ -303,11 +303,11 @@ const Berlin=(()=>{
   if(visitor&&Y===y&&visitor.z===-5){
    const gap=Math.abs(visitor.x-px)
    const ease=Math.min(1,Math.max(0,(2.3-gap)/1.6))
-   const shift=1.04*ease*ease*(3-2*ease)
+   const shift=1.04*ease*ease*(3-2*ease)*Math.min(1,(1-f)*length)
    if(visitor.y>py-.52&&visitor.y<py+1&&walkable(px,py,px,py-shift,-5))py-=shift
   }
   return {x:px,y:py,yaw,walk:t<duration,
-   stride:u*length*4.2,cup:back&&drink!==undefined?{kind:drink,left:3}:null}
+   stride:u*length*4.2}
  }
  const places={
   sofa_02:[[-12.4,6.63,4,0,-1]],
