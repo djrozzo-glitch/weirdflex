@@ -12,7 +12,7 @@ Walk straight past Sven at the entrance. Bartenders work behind the counters at 
 
 ### Find your way
 
-Walk past coat check to Säule on the right, between the columns. The steel stairs ahead lead to the main dance floor. Eisbar is on the right. Follow the left edge of the stairwell to the back wall and turn left past the columns. Take the stairs and turn left again for Panorama Bar. The corridor opposite coat check leads to Garten.
+Walk past coat check to Säule on the right, between the columns. The steel stairs ahead lead to the main dance floor. Cross underneath the high end of the stairs to walk between the bar and the seating alcoves. Eisbar is on the right. Follow the left edge of the stairwell to the back wall and turn left past the columns. Take the stairs and turn left again for Panorama Bar. The corridor opposite coat check leads to Garten.
 
 Press **G** or tap the floor name to open the map. It shows both sets and the music changes smoothly as you walk between floors. End your set or leave the DJ queue before jumping to another floor.
 

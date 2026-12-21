@@ -114,6 +114,10 @@ const Berlin=(()=>{
    if(Math.hypot(x-door.x,y-door.y)<.58||inside(u,y,2.4,-19.66,.08,.08))return NaN
    return -5
   }
+  // Two surfaces share the same XY. At the side beams, reserve 2 m of
+  // headroom, 0.35 m of steel and the player's 0.24 m footprint.
+  // Only a visitor already on the lower slab can enter from the side.
+  if(level< -4.9&&u<2.53&&y>=-5.45&&y<=-1.32)return -5
   // 30 risers and the guard rails around the opening on the main level.
   if(y>=-10&&y< -1&&u<2.53){
    if(u>1.92)return NaN
@@ -185,7 +189,7 @@ const Berlin=(()=>{
   if(z>=0&&link(x,y))return z>=2?8:7
   if(x>11.33&&z< -2.5)return 6
   if(y< -18)return 0
-  if(z<-.01)return y< -10||Math.abs(x)<2.53?1:2
+  if(z<-.01)return y< -10||(z> -4.9&&Math.abs(x)<2.53)?1:2
   if(x< -8&&z>0)return 5
   return x>11?4:3
  }
@@ -248,24 +252,63 @@ const Berlin=(()=>{
  const add=(x,y,z,yaw,still=false)=>{
   if(ground(x,y,z)===z)guests.push([x,y,z,yaw,still])
  }
- for(let i=0;i<26;i++){
-  add(1.87+.34*Math.cos(11*i),-21.6-.773*i,-5,.56*Math.sin(6.7*i),true)
-  if(i%3)add(2.62+.13*Math.cos(i),-22.1-.773*i,-5,-.4,true)
-  if(i%2)add(-2.39+.29*Math.sin(i),-21.53-.773*i,-5,.32,true)
+ // Keep the approach to the entrance and the centre of Säule clear.
+ for(let i=0;i<12;i++){
+  add(2.03+.21*Math.cos(11*i),-21.75-1.12*i,-5,.43*Math.sin(6.7*i),true)
+  if(i%3===1)add(-2.31,-22.1-1.12*i,-5,.52,true)
  }
  add(1.42,-20.4,-5,-1.4,true)
- for(let i=0;i<21;i++){
-  const side=i%2?-1:1
-  add(side*(3.46+(i*.728%3.78)),-12.45+(i*3.13%10),-5,side*1.1,true)
- }
+ // Small groups face each other at the pipes and the bar.
+ add(-8.38,-7.07,-5,.91*Math.PI,true)
+ add(-8.14,-8.19,-5,-.21,true)
+ add(7.99,-7.98,-5,.44,true)
+ add(8.06,-6.84,-5,2.85,true)
  for(let j=0;j<7;j++)for(let i=0;i<10;i++){
   const x=(i-4.5)*1.02+.22*Math.cos(i*13.8+j*4.6)
   const y=.38+j*1.03+Math.sin(j*3.51+8*i)*.31
   if((i*7+j)%9&&Math.abs(x)>.56)add(x,y,0,.69*Math.sin(i+j*3)-x*.074)
  }
  for(let i=0;i<25;i++)add(-21.7+(i*3.69%6.84),-4.75+(i*4.718%10.8),4,Math.sin(i*37))
- for(let i=0;i<6;i++)add(12.69,-3.54+i*1.5,0,1.53,true)
- for(let i=0;i<14;i++)add(27.5+i*2.39%5,-12.7+i*3.47%11.2,-5,i*4.32,i%3!==0)
+ add(12.72,-2.14,0,1.53,true)
+ add(12.56,1.1,0,.24,true)
+ add(12.79,2.32,0,-2.92,true)
+ for(let i=0;i<14;i+=3)add(27.5+i*2.39%5,-12.7+i*3.47%11.2,-5,i*4.32)
+ add(31.52,-10.07,-5,.21,true)
+ add(31.74,-8.91,-5,-2.97,true)
+
+ // Paths are clear, straight stretches. Use the room clock so late arrivals
+ // see the same movement without sending NPC updates over the network.
+ const walkers=[]
+ function stroll(x,y,X,Y,speed,pause,offset,drink){
+  const z=-5,heading=Math.atan2(X-x,Y-y),length=Math.hypot(X-x,Y-y)
+  const duration=length/speed,leg=duration+pause
+  const i=guests.length
+  guests.push([x,y,z,heading,true])
+  walkers[i]={x,y,X,Y,duration,leg,offset,heading,length,drink}
+ }
+ stroll(-8.52,-4.21,8.04,-4.21,1.17,5.7,3,1)
+ stroll(-5.84,-5.95,-5.84,-12.21,1.02,6.1,8)
+ stroll(5.96,-13.21,5.96,-8.43,1.25,3.8,1.5)
+ stroll(30.42,-12.1,30.42,-1.64,1.08,4.7,6,0)
+ function walkGuest(i,time,visitor){
+  const {x,y,X,Y,duration,leg,heading,offset,length,drink}=walkers[i]
+  const cycle=(time+offset)%(leg*2),back=cycle>=leg,t=cycle%leg
+  const u=Math.min(1,t/duration),f=back?1-u:u
+  const turn=Math.min(1,Math.max(0,(t-leg+.85)/.85))
+  const yaw=heading+Math.PI*((back?1:0)+turn*turn*(3-2*turn))
+  const px=x+(X-x)*f
+  let py=y+(Y-y)*f
+  // Leave the central lane to the visitor. The strip between the two
+  // rows of columns has room for a sidestep on the low side.
+  if(visitor&&Y===y&&visitor.z===-5){
+   const gap=Math.abs(visitor.x-px)
+   const ease=Math.min(1,Math.max(0,(2.3-gap)/1.6))
+   const shift=1.04*ease*ease*(3-2*ease)
+   if(visitor.y>py-.52&&visitor.y<py+1&&walkable(px,py,px,py-shift,-5))py-=shift
+  }
+  return {x:px,y:py,yaw,walk:t<duration,
+   stride:u*length*4.2,cup:back&&drink!==undefined?{kind:drink,left:3}:null}
+ }
  const places={
   sofa_02:[[-12.4,6.63,4,0,-1]],
   coffee_table_round_01:[[-14,6.6,4,1,0]],
@@ -295,6 +338,6 @@ const Berlin=(()=>{
   return null
  }
  Object.assign(ground,{spawn,wall,hallAt,wc,barAt,drinks})
- return {door,wc,blend,hallAt,spawn,ground,walk,walkable,zone,stops,wall,acoustics,barAt,drinks,barStaff,guests,props,lobby}
+ return {door,wc,blend,hallAt,spawn,ground,walk,walkable,zone,stops,wall,acoustics,barAt,drinks,barStaff,guests,walkers,walkGuest,props,lobby}
 })()
 if(typeof module!=='undefined')module.exports=Berlin

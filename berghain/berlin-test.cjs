@@ -76,3 +76,23 @@ for(const {model,first,count,places} of b.props(Haven)){
  }
 }
 assert.equal(props.length,end*14)
+
+// Cross the high end of the main stairs from both sides, beneath the rails.
+for(const y of [-5.4,-4.75,-4.12,-2.36,-1.45]){
+ route([[4.79,-9.6,-5],[4.79,y,-5],[0,y,-5],[-5.21,y,-5]])
+ assert.equal(b.zone(0,y,-5),2)
+ assert.equal(b.ground(2.26,y,-5),-5)
+ assert.ok(!Number.isFinite(b.ground(2.26,y,0)))
+}
+assert.ok(b.walk(4,-6,-5,-6,0)[0]>2.5)
+assert.ok(b.walk(0,-4,-5,0,-4)[1]>=-5.45)
+assert.ok(b.walk(0,-4,-5,0,4)[1]<=-1.32)
+const levels=room.authority(tracks,b.ground)
+let poses
+levels.join({},msg=>{if(msg.t==='poses')poses=msg.people})
+levels.join({},()=>{})
+const stairZ=b.ground(0,-4.75,0)
+for(const [id,z] of [[1,-5],[2,stairZ]])levels.recv(id,{t:'move',x:0,y:-4.75,z,yaw:0})
+levels.tick()
+assert.deepEqual(poses.map(p=>p.z),[-5,stairZ])
+console.log('PASS lower crossing, headroom, railings and simultaneous guests above and below')

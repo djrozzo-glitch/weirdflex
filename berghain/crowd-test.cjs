@@ -44,3 +44,31 @@ renderer.draw(2,1280,720)
 assert.equal(draws,225)
 assert.deepEqual(batches,[112,112,1])
 console.log('Crowd view, shadow batches and bar staff OK')
+
+const lower=B.guests.filter(([x,y,z])=>z===-5&&y>=-18&&x<11)
+assert.ok(lower.length<=8)
+assert.equal(B.guests.filter(g=>g[2]===4&&!g[4]).length,25)
+assert.equal(dancers.length,54)
+assert.ok(B.walkers.some(w=>w.x<0&&w.X>0))
+B.walkers.forEach((w,i)=>{
+ for(let t=0;t<2*w.leg;t+=.1){
+  const guest=B.walkGuest(i,t)
+  const {x,y,yaw,stride}=guest
+  assert.ok([x,y,yaw,stride].every(Number.isFinite))
+  assert.equal(B.ground(x,y,-5),-5)
+  B.guests.forEach(([a,b,z],j)=>{
+   if(i===j||z!==-5)return
+   if(B.walkers[j])({x:a,y:b}=B.walkGuest(j,t))
+   assert.ok(Math.hypot(a-x,b-y)>.7,'Guest overlap on route '+i)
+  })
+ }
+})
+console.log('PASS dance floor density and four walkable NPC routes')
+const crossing=B.walkers.findIndex(w=>w&&w.x<0&&w.X>0)
+const path=B.walkers[crossing]
+const mid=path.duration/2-path.offset
+const guest=B.walkGuest(crossing,mid)
+const passing=B.walkGuest(crossing,mid,{...guest,z:-5})
+assert.ok(Math.abs(guest.y-passing.y)>.9)
+assert.equal(B.ground(passing.x,passing.y,-5),-5)
+assert.deepEqual(B.walkGuest(crossing,mid,{...guest,z:-2}),guest)

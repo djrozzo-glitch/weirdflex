@@ -114,6 +114,10 @@ const Berlin=(()=>{
    if(Math.hypot(x-door.x,y-door.y)<.58||inside(u,y,2.4,-19.66,.08,.08))return NaN
    return -5
   }
+  // Two surfaces share the same XY. At the side beams, reserve 2 m of
+  // headroom, 0.35 m of steel and the player's 0.24 m footprint.
+  // Only a visitor already on the lower slab can enter from the side.
+  if(level< -4.9&&u<2.53&&y>=-5.45&&y<=-1.32)return -5
   // 30 risers and the guard rails around the opening on the main level.
   if(y>=-10&&y< -1&&u<2.53){
    if(u>1.92)return NaN
@@ -185,7 +189,7 @@ const Berlin=(()=>{
   if(z>=0&&link(x,y))return z>=2?8:7
   if(x>11.33&&z< -2.5)return 6
   if(y< -18)return 0
-  if(z<-.01)return y< -10||Math.abs(x)<2.53?1:2
+  if(z<-.01)return y< -10||(z> -4.9&&Math.abs(x)<2.53)?1:2
   if(x< -8&&z>0)return 5
   return x>11?4:3
  }
@@ -248,24 +252,63 @@ const Berlin=(()=>{
  const add=(x,y,z,yaw,still=false)=>{
   if(ground(x,y,z)===z)guests.push([x,y,z,yaw,still])
  }
- for(let i=0;i<26;i++){
-  add(1.87+.34*Math.cos(11*i),-21.6-.773*i,-5,.56*Math.sin(6.7*i),true)
-  if(i%3)add(2.62+.13*Math.cos(i),-22.1-.773*i,-5,-.4,true)
-  if(i%2)add(-2.39+.29*Math.sin(i),-21.53-.773*i,-5,.32,true)
+ // Keep the approach to the entrance and the centre of Säule clear.
+ for(let i=0;i<12;i++){
+  add(2.03+.21*Math.cos(11*i),-21.75-1.12*i,-5,.43*Math.sin(6.7*i),true)
+  if(i%3===1)add(-2.31,-22.1-1.12*i,-5,.52,true)
  }
  add(1.42,-20.4,-5,-1.4,true)
- for(let i=0;i<21;i++){
-  const side=i%2?-1:1
-  add(side*(3.46+(i*.728%3.78)),-12.45+(i*3.13%10),-5,side*1.1,true)
- }
+ // Small groups face each other at the pipes and the bar.
+ add(-8.38,-7.07,-5,.91*Math.PI,true)
+ add(-8.14,-8.19,-5,-.21,true)
+ add(7.99,-7.98,-5,.44,true)
+ add(8.06,-6.84,-5,2.85,true)
  for(let j=0;j<7;j++)for(let i=0;i<10;i++){
   const x=(i-4.5)*1.02+.22*Math.cos(i*13.8+j*4.6)
   const y=.38+j*1.03+Math.sin(j*3.51+8*i)*.31
   if((i*7+j)%9&&Math.abs(x)>.56)add(x,y,0,.69*Math.sin(i+j*3)-x*.074)
  }
  for(let i=0;i<25;i++)add(-21.7+(i*3.69%6.84),-4.75+(i*4.718%10.8),4,Math.sin(i*37))
- for(let i=0;i<6;i++)add(12.69,-3.54+i*1.5,0,1.53,true)
- for(let i=0;i<14;i++)add(27.5+i*2.39%5,-12.7+i*3.47%11.2,-5,i*4.32,i%3!==0)
+ add(12.72,-2.14,0,1.53,true)
+ add(12.56,1.1,0,.24,true)
+ add(12.79,2.32,0,-2.92,true)
+ for(let i=0;i<14;i+=3)add(27.5+i*2.39%5,-12.7+i*3.47%11.2,-5,i*4.32)
+ add(31.52,-10.07,-5,.21,true)
+ add(31.74,-8.91,-5,-2.97,true)
+
+ // Paths are clear, straight stretches. Use the room clock so late arrivals
+ // see the same movement without sending NPC updates over the network.
+ const walkers=[]
+ function stroll(x,y,X,Y,speed,pause,offset,drink){
+  const z=-5,heading=Math.atan2(X-x,Y-y),length=Math.hypot(X-x,Y-y)
+  const duration=length/speed,leg=duration+pause
+  const i=guests.length
+  guests.push([x,y,z,heading,true])
+  walkers[i]={x,y,X,Y,duration,leg,offset,heading,length,drink}
+ }
+ stroll(-8.52,-4.21,8.04,-4.21,1.17,5.7,3,1)
+ stroll(-5.84,-5.95,-5.84,-12.21,1.02,6.1,8)
+ stroll(5.96,-13.21,5.96,-8.43,1.25,3.8,1.5)
+ stroll(30.42,-12.1,30.42,-1.64,1.08,4.7,6,0)
+ function walkGuest(i,time,visitor){
+  const {x,y,X,Y,duration,leg,heading,offset,length,drink}=walkers[i]
+  const cycle=(time+offset)%(leg*2),back=cycle>=leg,t=cycle%leg
+  const u=Math.min(1,t/duration),f=back?1-u:u
+  const turn=Math.min(1,Math.max(0,(t-leg+.85)/.85))
+  const yaw=heading+Math.PI*((back?1:0)+turn*turn*(3-2*turn))
+  const px=x+(X-x)*f
+  let py=y+(Y-y)*f
+  // Leave the central lane to the visitor. The strip between the two
+  // rows of columns has room for a sidestep on the low side.
+  if(visitor&&Y===y&&visitor.z===-5){
+   const gap=Math.abs(visitor.x-px)
+   const ease=Math.min(1,Math.max(0,(2.3-gap)/1.6))
+   const shift=1.04*ease*ease*(3-2*ease)
+   if(visitor.y>py-.52&&visitor.y<py+1&&walkable(px,py,px,py-shift,-5))py-=shift
+  }
+  return {x:px,y:py,yaw,walk:t<duration,
+   stride:u*length*4.2,cup:back&&drink!==undefined?{kind:drink,left:3}:null}
+ }
  const places={
   sofa_02:[[-12.4,6.63,4,0,-1]],
   coffee_table_round_01:[[-14,6.6,4,1,0]],
@@ -295,7 +338,7 @@ const Berlin=(()=>{
   return null
  }
  Object.assign(ground,{spawn,wall,hallAt,wc,barAt,drinks})
- return {door,wc,blend,hallAt,spawn,ground,walk,walkable,zone,stops,wall,acoustics,barAt,drinks,barStaff,guests,props,lobby}
+ return {door,wc,blend,hallAt,spawn,ground,walk,walkable,zone,stops,wall,acoustics,barAt,drinks,barStaff,guests,walkers,walkGuest,props,lobby}
 })()
 if(typeof module!=='undefined')module.exports=Berlin
 
@@ -1230,7 +1273,10 @@ const ClubRig=(()=>{
   const cycle=time*(1.15+.09*h.style)+h.id*2.39
   const serve=h.staff ? .5+.5*sin(cycle) : 0
   const wipe=h.staff ? serve*sin(3*cycle) : 0
-  const swing=.045*wipe+travel*u+walk*.025*cw+rest*.009*breath
+  // A short gesture, a nod, then a pause. Offset the rhythm per person.
+  const chat=h.social?Math.max(0,sin(time*.92+h.id*1.76))**2:0
+  const gesture=chat*(.82+.18*sin(5*time+h.id))
+  const swing=.024*gesture+.045*wipe+travel*u+walk*.025*cw+rest*.009*breath
   const z=.931-.04*walk+.031*walk*cw*cw-dance*(.028+.046*down)-.036*shuffle-.025*dj+rest*.003*breath
   const hip=[swing,-dance*.033-down*.018*groove,z]
   const pelvis=angles(-.017+.072*v*wave,-.047*u*dance,(.104*dance+.101*wave)*v+.126*walk*sw)
@@ -1249,12 +1295,12 @@ const ClubRig=(()=>{
   joint(0,pelvis,hip,[0,0,.94])
   const lean=-.105*serve-.016-.096*walk-.37*dj-.12*groove-.067*side-.105*shuffle+.117*wave*sin(t+.7)-.039*down*dance+.021*rest*breath
   const rock=.117*side*v+.08*groove*u+.122*wave*sin(t-.7)+.043*hands*u-.045*walk*cw+.037*dj*sin(t*.5)
-  const twist=.15*wipe-.19*groove*v-.13*hands*v-.22*side*v-.17*shuffle*v+.213*wave*u-.154*walk*sw+.107*dj*sin(t*.5)
+  const twist=.17*gesture+.15*wipe-.19*groove*v-.13*hands*v-.22*side*v-.17*shuffle*v+.213*wave*u-.154*walk*sw+.107*dj*sin(t*.5)
   const torso=angles(lean,rock,twist)
   const spine=plus(hip,rotate(pelvis,[0,0,.2]))
   const top=(x,z)=>plus(spine,rotate(torso,[x,0,z-1.14]))
   joint(1,torso,spine,[0,0,1.14])
-  const head=angles(-.15*serve+.41*lean-.11*down*dance-.222*dj+.041*breath,.53*rock-.056*v*dance,.46*twist+.145*sin(.5*t+phase)*dance+.105*rest*sin(time*.95+h.id))
+  const head=angles(.108*chat*sin(time*5)-.15*serve+.41*lean-.11*down*dance-.222*dj+.041*breath,.53*rock-.056*v*dance,.46*twist+.145*sin(.5*t+phase)*dance+.105*rest*sin(time*.95+h.id))
   joint(2,head,plus(top(0,1.495),rotate(torso,[0,.01,0])),[0,.01,1.495])
   for(const s of [-1,1]){
    const j=s<0?3:9,x=.2*s
@@ -1263,7 +1309,8 @@ const ClubRig=(()=>{
    const raise=(hands*(.91+.09*s*u)+groove*max(0,s*phase)*.93*max(0,sin(.25*t))**2)
    const fan=wave*(.51+.49*sin(t+s*.88))
    const serving=h.staff ? (s===(h.id%2?1:-1)?serve:1-serve)*.63+.37 : 0
-   const upper=1.13*serving+(-.073*rest+.465*walk*sw*s+.18*dance+1.26*dj+.193*groove*s*v+.19*shuffle*s*u-.24*raise)
+   const talk=s===(h.id%2?1:-1)?gesture:0
+   const upper=.52*talk+1.13*serving+(-.073*rest+.465*walk*sw*s+.18*dance+1.26*dj+.193*groove*s*v+.19*shuffle*s*u-.24*raise)
    const spread=.145+.042*rest+.031*walk+.11*dj+.26*dance+.162*side*s*u+.32*groove*bounce+1.86*raise+1.89*fan
    const turn=.29*wipe+s*(.17*dance+.125*walk+.01*dj-.41*raise-.26*fan)
    const carry=h.cup&&s===1&&!h.dj
@@ -1271,7 +1318,7 @@ const ClubRig=(()=>{
    const shoulder=top(x,1.415)
    joint(j,R,shoulder,[x,0,1.415])
    const elbow=plus(shoulder,rotate(R,[0,0,-.297]))
-   const flex=(h.staff?1.18-.32*serving:.24)*rest+.423*walk+(1.113+.09*sin(.5*t+s))*dj+groove*(1.15+.41*s*u)+side*(1.47+.4*s*v)+shuffle*(1.04+.39*s*v)+.225*hands+.24*wave
+   const flex=1.13*talk+(h.staff?1.18-.32*serving:.24)*rest+.423*walk+(1.113+.09*sin(.5*t+s))*dj+groove*(1.15+.41*s*u)+side*(1.47+.4*s*v)+shuffle*(1.04+.39*s*v)+.225*hands+.24*wave
    const reach=1.16*raise+.46*fan+wave*.51*sin(t+s*.88-.7)
    const lower=combine(R,carry?angles(1.38,0,.18):angles(flex,-s*reach,s*(.42*groove+.36*side+.06*dj+.11*rest+.18*shuffle)))
    joint(j+1,lower,elbow,[x,0,1.118])
@@ -2613,13 +2660,15 @@ function ClubLive({canvas,frame}){
    {cam[0]=3.56;cam[1]=-2.81;figures[0].x+=3.56;figures[0].y+=4.39}
   }else cam=Berlin.lobby(s,innerWidth/innerHeight)
   for(let i=0;i<crowd.length;i++){
-   const [x,y,z,heading,still]=crowd[i]
+   const [startX,startY,z,heading,still]=crowd[i]
+   const walker=Berlin.walkers[i]?Berlin.walkGuest(i,s,active?self:null):null
+   const x=walker?.x??startX,y=walker?.y??startY
    if(mode==='setup'&&(Math.hypot(x-3.56,y)<4||z<0))continue
    const floorZ=z
    if(active&&(Math.hypot(x-cam[0],y-cam[1])<.65&&Math.abs(floorZ+1-cam[2])<1.6||
       people.some(p=>Math.abs(p.z-floorZ)<1&&Math.hypot(x-p.x,y-p.y)<.57)))continue
    if(mode==='setup'&&y< -3.2)continue
-   figures.push({id:-(i+1),x,y,z:floorZ,style:(i*5+2+Math.floor(i/6))%6,npc:true,dance:still?0:1+(i+Math.floor(i/4)*2)%5,yaw:heading,beat:(beats?.[x< -11.2&&z>=4?1:0]??beat)*(i%4===0?.5:1)+(i%3)*2})
+   figures.push({id:-(i+1),x,y,z:floorZ,style:still?(i*5+2)%6:(i*5+2+Math.floor(i/6))%6,npc:true,social:still&&!walker?.walk,dance:still?0:1+(i+Math.floor(i/4)*2)%5,yaw:heading,...walker,beat:(beats?.[x< -11.2&&z>=4?1:0]??beat)*(i%4===0?.5:1)+(i%3)*2})
   }
   for(const [i,[bar,x,y,z,style]] of Berlin.barStaff.entries()){
    const yaw=bar==='Klobar'||bar==='Garten'?PI:-PI/2
