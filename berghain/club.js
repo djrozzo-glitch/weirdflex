@@ -1,0 +1,2966 @@
+// Coordinates are in Blender metres. In the overlap, level is the last supported foot height.
+const Berlin=(()=>{
+ const door=Object.freeze({x:-1.64,y:-19.36,z:-5,angle:.552,scale:1.035})
+ const spawn=i=>({x:[0,-.52,.52,-1.03,1.03][i%5],y:-30.5+Math.floor(i/5)*1.14,z:-5})
+ const inside=(x,y,a,b,w,d)=>Math.abs(x-a)<w/2+.24&&Math.abs(y-b)<d/2+.24
+ // Parsed by berlin.py as well. Local +depth goes in through each doorway.
+ const rooms=[{"name":"Berghain","x":-7.5,"y":-10,"z":0,"s":1,"n":5,"entry":-9.55},{"name":"Panorama","x":-19.75,"y":-10,"z":4,"s":1,"n":4,"entry":-18.54},{"name":"Säule","x":5.56,"y":-1,"z":-5,"s":-1,"n":3,"entry":5.56}]
+ const cubicles=[]
+ const bay=1.86,front=4.34
+ const steps={x:-13.24,start:1.55,run:4.2}
+ for(const [i,r] of rooms.entries()){
+  r.index=i;r.lo=r.x-r.n*bay/2;r.hi=r.x+r.n*bay/2
+  r.left=r.lo;r.right=i===1?-14.33:r.hi
+  r.first=cubicles.length
+  for(let k=0;k<r.n;k++)cubicles.push({
+   id:cubicles.length,room:i,x:r.x+r.s*((k-(r.n-1)/2)*bay+.275),
+   y:r.y-r.s*front,z:r.z,s:r.s,initial:k===0
+  })
+ }
+ const travel=new Float32Array(cubicles.map(c=>+c.initial))
+ const closing=cubicles.map(()=>false)
+ const depth=(r,y)=>r.s*(r.y-y)
+ const link=(x,y)=>x> -14.33&&x< -12.15&&y<=-10&&y>=-17.24
+ function washroom(x,y,z){
+  if(z< -2.5)return y> -1&&x>rooms[2].left&&x<rooms[2].right?rooms[2]:null
+  if(y> -10||y< -17.25)return null
+  const r=rooms[z>2?1:0]
+  return x>=r.left&&x<=r.right&&Math.abs(z-r.z)<.25?r:null
+ }
+ function bayAt(r,x){
+  const k=Math.floor((r.s*(x-r.x))/bay+r.n/2)
+  return k>=0&&k<r.n?cubicles[r.first+k]:null
+ }
+ function stall(p){
+  const r=washroom(p.x,p.y,p.z)
+  return r&&depth(r,p.y)>front+.08?bayAt(r,p.x)?.id??-1:-1
+ }
+ function nearDoor(p){
+  const r=washroom(p.x,p.y,p.z)
+  if(!r)return null
+  const c=bayAt(r,p.x)
+  return c&&Math.abs(p.y-c.y)<=2.38?c:null
+ }
+ function threshold(c,p){
+  return Math.abs(c.z-p.z)<.25&&Math.abs(c.y-p.y)<.39&&Math.abs(c.x-p.x)<.88
+ }
+ function landing(d,z){
+  return (z===0?d>.35&&d<1.38:d>5.99&&d<6.88)
+ }
+ function wcFloor(x,y,level,open){
+  const d=-10-y
+  if(level> -2.5&&d>=0&&x> -14.33&&x< -12.15){
+   if(d<.33||d>6.9)return NaN
+   const z=d<steps.start?0:Math.min(4,(1+Math.floor((d-steps.start)/.21))*.2)
+   if(x< -14.01&&!landing(d,4)||x> -12.47&&!landing(d,0))return NaN
+   return z
+  }
+  for(const r of rooms){
+   const a=depth(r,y)
+   if(Math.abs(level-r.z)>.26||a<-.4||x<r.left-.01||x>r.right+.01)continue
+   if(a<.37)return Math.abs(x-r.entry)<=.78?r.z:NaN
+   if(a>6.9)return NaN
+   if(x<r.left+.32&&!(r.index===0&&landing(a,0)))return NaN
+   if(x>r.right-.32&&!(r.index===1&&landing(a,4)))return NaN
+   const u=(x-r.x)*r.s
+   // Sink row, Klobar, bench and bin.
+   if(a<1.16&&x>r.entry+1.04&&x<r.right-.1)return NaN
+   if(r.index===0&&u>2.65&&a<3.09)return NaN
+   if(r.index===1&&x<r.entry-1.08&&a<.94)return NaN
+   if(r.index===2&&x<r.entry-1.08&&a<1.16)return NaN
+   if(r.index===0&&x<r.left+.91&&a>1.82&&a<3.86)return NaN
+   if(r.index===1&&x>=r.hi-.28&&x<r.hi+.28&&a>=front-.25)return NaN
+   if(a<front-.30)return r.z
+   const c=bayAt(r,x)
+   if(!c)return r.index===1?r.z:NaN
+   const off=r.s*(x-c.x)
+   if(Math.abs(off+.275)>.674)return NaN
+   // Two telescoping leaves slide behind the fixed return. Match the moving edge.
+   if(a<front+.33&&((open===travel&&closing[c.id])||off>.34||off<.84-1.18*open[c.id]))return NaN
+   if(a>6.56&&Math.abs(off+.275)<.637||a>6.08&&Math.abs(off+.275)<.493)return NaN
+   return r.z
+  }
+  return undefined
+ }
+ function hush(x,y,z){
+  const r=washroom(x,y,z)
+  if(!r)return link(x,y)&&z>=0?[720,.235]:null
+  const d=depth(r,y)
+  const c=bayAt(r,x)
+  const sealed=d>front&&c?1-travel[c.id]:0
+  const t=Math.min(1,Math.max(0,d/2.5))
+  const cutoff=[2200,14700,800][r.index],gain=[.457,.57,.31][r.index]
+  const low=[540,820,350][r.index]
+  const dark=[.21,.237,.147][r.index]
+  return [cutoff*Math.pow(low/cutoff,t)*(1-.56*sealed),(gain+(dark-gain)*t)*(1-.35*sealed)]
+ }
+ const wc={rooms,cubicles,travel,closing,nearDoor,threshold,stall,washroom,link}
+
+ function ground(x,y,level=0,open=travel){
+  const wet=wcFloor(x,y,level,open)
+  if(wet!==undefined)return wet
+  const u=Math.abs(x)
+  if(x>11.03&&level< -2.5){
+   if(x<24.43)return y> -15.44&&y< -12.56?-5:NaN
+   if(x>35.38||y< -16.42||y>.38||inside(x,y,30,-.06,5.83,1.29)||
+      inside(x,y,26.5,-5.7,2,2.92)||inside(x,y,33.6,-10.07,2,2.92))return NaN
+   for(const [a,b] of [[26.3,-9.41],[33.7,-5.21],[33.7,-14.5],[26.3,-1.5]])
+    if(Math.hypot(x-a,y-b)<1.76)return NaN
+   return -5
+  }
+  if(y< -42.6||y>11.05||x< -23||x>15.5)return NaN
+  if(y< -17.46){
+   if(u>(y< -21.54?3.12:y< -18.64?3.12:1.32))return NaN
+   if(Math.hypot(x-door.x,y-door.y)<.58||inside(u,y,2.4,-19.66,.08,.08))return NaN
+   return -5
+  }
+  // 30 risers and the guard rails around the opening on the main level.
+  if(y>=-10&&y< -1&&u<2.53){
+   if(u>1.92)return NaN
+   return -5+(1+Math.floor((y+10)/.30))/6
+  }
+  if(y< -10||level< -2.5){
+   if(u>11.03||y> -1.32)return NaN
+   if(inside(u,y,2.15,-15,.94,2)||inside(x,y,-7.3,-13.35,7.22,1.1)||
+      inside(x,y,-7.55,-16.88,7.2,.6)||inside(x,y,9.82,-6,2.45,7.1)||
+      inside(x,y,-10.22,-3.6,1.72,2.58)||inside(x,y,-10.22,-7.3,1.72,2.58))return NaN
+   for(const a of [3.68,7.36])for(const b of [-16,-11.4,-7.3,-3.3])if(inside(u,y,a,b,.75,.81))return NaN
+   return -5
+  }
+  if(x<=-8){
+   if(x< -11.65){
+    if(y< -9.61||y>9.6||inside(x,y,-13,-4.75,2.3,8.05)||inside(x,y,-15.53,-8.29,3.46,1)||
+       inside(x,y,-18.2,7.64,4.23,1.39)||inside(x,y,-22.22,-8.72,2.7,2.54)||
+       inside(x,y,-22.57,8.01,1.19,1.4)||inside(x,y,-13.93,8.01,1.19,1.4)||
+       inside(x,y,-12.4,6.63,1.25,3)||inside(x,y,-14,6.6,1.1,1.1))return NaN
+    return 4
+   }
+   if(x< -10.76)return y>.46&&y<2.96?4:NaN
+   if(y>=-7&&y<3.54){
+    if(x> -8.49||y>2.96)return NaN
+    return y>=.2?4:Math.min(4,(1+Math.floor((y+7)/.30))/6)
+   }
+  }
+  if(y< -9.67)return NaN
+  if(x>10.77){
+   if(x<11.68)return (y> -3.09&&y< -1.31)||(y>3.74&&y<5.43)?0:NaN
+   if(y< -6.13||y>7.12||inside(x,y,14.73,.54,2.92,9.92))return NaN
+  }
+  for(const a of [-6.87,-3.6,1.6,6])if(inside(u,y,7.12,a,.86,.94))return NaN
+  if(inside(u,y,5.42,-4.14,2.59,2.04)||inside(u,y,4.05,8.91,2.42,1.37)||
+     inside(x,y,0,9.21,4.61,1.15))return NaN
+  if(u<=6)return y>=8.1?.68:0
+  if(u>6.98&&u<7.38&&y>=8.6)return NaN
+  if(u>=7.17||y<8.71)return 0
+  return y<9.01?.17:y<9.31?.34:y<9.61?.51:.68
+ }
+ function walk(x,y,z,dx,dy){
+  const n=Math.max(1,Math.ceil(Math.hypot(dx,dy)/.067))
+  for(let i=0;i<n;i++){
+   const a=ground(x+dx/n,y,z)
+   if(Math.abs(a-z)<.23){x+=dx/n;z=a}
+   const b=ground(x,y+dy/n,z)
+   if(Math.abs(b-z)<.23){y+=dy/n;z=b}
+  }
+  return [x,y,z]
+ }
+ function walkable(x,y,X,Y,z=0){
+  const [a,b]=walk(x,y,z,X-x,Y-y)
+  return Math.hypot(a-X,b-Y)<.0001
+ }
+ const stops=[
+  ['Hof','Queue and entrance',0,-30.5,-5,0,.24],
+  ['Garderobe','Coat check and main stairs',0,-16.6,-5,0,.12],
+  ['Säule','Lower bar between the columns',4.79,-9.6,-5,.73,0],
+  ['Berghain','Main dance floor',0,-.53,0,0,.19],
+  ['Eisbar','Right of the dance floor',12.23,-4.74,0,.16,.03],
+  ['Panorama Bar','Stairs in the far left corner by the entrance',-12.31,1.64,4,-.92,.1],
+  ['Garten','Down the corridor opposite coat check',29.6,-14,-5,0,.12],
+  ...rooms.map((r,i)=>['WC · '+r.name,['Behind Klobar, by the stairs to Panorama Bar','By the second staircase, facing the street','Behind the bar at the back of Säule'][i],
+   cubicles[r.first+1].x,r.y-2.03*r.s,r.z,r.s<0?0:Math.PI,-.105])
+ ]
+ function zone(x,y,z){
+  const wcRoom=washroom(x,y,z)
+  if(wcRoom)return 7+wcRoom.index
+  if(z>=0&&link(x,y))return z>=2?8:7
+  if(x>11.33&&z< -2.5)return 6
+  if(y< -18)return 0
+  if(z<-.01)return y< -10||Math.abs(x)<2.53?1:2
+  if(x< -8&&z>0)return 5
+  return x>11?4:3
+ }
+ function wall(a,b){
+  const A=washroom(a.x,a.y,a.z),B=washroom(b.x,b.y,b.z)
+  if(A||B){
+   const ia=stall(a),ib=stall(b)
+   if(ia!==ib&&((ia>=0&&travel[ia]<.7)||(ib>=0&&travel[ib]<.7)))return true
+   if(A!==B){
+    const outside=A?b:a
+    if(link(outside.x,outside.y)&&outside.z>=0)return Math.abs(outside.z-(A||B).z)>.8
+    const r=A||B
+    if(a.y===b.y||Math.abs(a.x+(b.x-a.x)*(r.y-a.y)/(b.y-a.y)-r.entry)>1.03)return true
+   }
+   return Math.abs(a.z-b.z)>2.35
+  }
+  if(Math.abs(a.z-b.z)>2.35&&!(Math.abs(a.x)<2.2&&Math.abs(b.x)<2.2&&a.y<=-.5&&b.y<=-.5))return true
+  if(a.z< -2.5&&b.z< -2.5&&(a.x>11.54)!==(b.x>11.54)){
+   const y=a.y+(b.y-a.y)*(11.54-a.x)/(b.x-a.x)
+   return y< -15.72||y> -12.28
+  }
+  if((a.y< -18)!==(b.y< -18))return Math.abs(a.x+(b.x-a.x)*(-18-a.y)/(b.y-a.y))>1.56
+  if((a.x< -11.25)!==(b.x< -11.25)){
+   const y=a.y+(b.y-a.y)*(-11.25-a.x)/(b.x-a.x)
+   return y<.2||y>3.25
+  }
+  return false
+ }
+ // The flight and the rooms below it share XY. Use the supported level first.
+ function blend(x,y,z){
+  if(link(x,y)&&z>=0){
+   const u=Math.max(0,Math.min(1,(-y-10-steps.start)/steps.run))
+   return u*u*(3-2*u)
+  }
+  if(x> -8||z<=0)return 0
+  if(x< -10.76)return 1
+  const t=Math.max(0,Math.min(1,(y+7)/7.2))
+  return t*t*(3-2*t)
+ }
+ const hallAt=p=>blend(p.x,p.y,p.z)>=.5?1:0
+ function acoustics(x,y,z){
+  const indoor=hush(x,y,z)
+  if(indoor)return indoor
+  const depth=Math.min(1,Math.max(0,-z/5))
+  if(z< -2.5&&x>11.33)return [x>24?1330:650,x>24?.25:.2]
+  if(y< -18)return [220+260*Math.max(0,1-(-18-y)/4),.16]
+  if(z<0)return [14500*Math.pow(.055,depth),.57-.26*depth]
+  if(x<=-8&&z>0){
+   const q=blend(x,y,z)
+   const far=Math.min(1,Math.hypot(x,9-y)/22)
+   return [(18600-10200*far)*(1-q)+14700*q,(.69-.21*far)*(1-q)+.57*q]
+  }
+  if(x>11.2)return [4600,.39]
+  const far=Math.min(1,Math.hypot(x,9-y)/22)
+  return [18600-10200*far,.69-.21*far]
+ }
+ // name, foot position, wardrobe. Shared with the Blender build.
+ const barStaff=[["Säule",10.18,-8,-5,1],["Säule",10.18,-4.24,-5,4],["Eisbar",14.82,-2.14,0,3],["Eisbar",14.82,3.38,0,0],["Panorama Bar",-12.56,-6.48,4,5],["Panorama Bar",-12.56,-2.58,4,2],["Klobar",-3.94,-11.33,0,4],["Garten",30,0.09,-5,3]]
+ const guests=[]
+ const add=(x,y,z,yaw,still=false)=>{
+  if(ground(x,y,z)===z)guests.push([x,y,z,yaw,still])
+ }
+ for(let i=0;i<26;i++){
+  add(1.87+.34*Math.cos(11*i),-21.6-.773*i,-5,.56*Math.sin(6.7*i),true)
+  if(i%3)add(2.62+.13*Math.cos(i),-22.1-.773*i,-5,-.4,true)
+  if(i%2)add(-2.39+.29*Math.sin(i),-21.53-.773*i,-5,.32,true)
+ }
+ add(1.42,-20.4,-5,-1.4,true)
+ for(let i=0;i<21;i++){
+  const side=i%2?-1:1
+  add(side*(3.46+(i*.728%3.78)),-12.45+(i*3.13%10),-5,side*1.1,true)
+ }
+ for(let j=0;j<7;j++)for(let i=0;i<10;i++){
+  const x=(i-4.5)*1.02+.22*Math.cos(i*13.8+j*4.6)
+  const y=.38+j*1.03+Math.sin(j*3.51+8*i)*.31
+  if((i*7+j)%9&&Math.abs(x)>.56)add(x,y,0,.69*Math.sin(i+j*3)-x*.074)
+ }
+ for(let i=0;i<25;i++)add(-21.7+(i*3.69%6.84),-4.75+(i*4.718%10.8),4,Math.sin(i*37))
+ for(let i=0;i<6;i++)add(12.69,-3.54+i*1.5,0,1.53,true)
+ for(let i=0;i<14;i++)add(27.5+i*2.39%5,-12.7+i*3.47%11.2,-5,i*4.32,i%3!==0)
+ const places={
+  sofa_02:[[-12.4,6.63,4,0,-1]],
+  coffee_table_round_01:[[-14,6.6,4,1,0]],
+  metal_trash_can:[[-2.81,-19.44,-5,1,0],[10.61,-9,0,1,0]],
+  trashbag:[[-3.23,-19.36,-5,.82,.35]],
+  wall_clock:[[-5.34,-10+0.36,2.71,-1.84,0]],
+  hanging_industrial_lamp:[[-14,-3,6.47,1,0],[-14,-6,6.47,1,0],[13,.1,2.51,.94,0],[9,-4,-2.61,.94,0]],
+  industrial_caged_sconce:[[-1.95,-18.45,-2.61,1,0],[1.95,-18.45,-2.61,1,0]],
+  wine_bottles_01:[[13.88,1.7,1.17,.91,.17],[9.22,-6,-3.83,.77,0],[-13.55,-4.32,5.17,.87,0]]
+ }
+ const props=assets=>assets.filter(a=>places[a.model]).map(a=>({...a,places:places[a.model]}))
+ const lobby=(time,aspect)=>aspect<1?[-2,-46.8,-2.83,.06,.12]:
+  [-10+.49*Math.cos(time*.073),-50.15,-2.81,.12+.008*Math.sin(time*.098),.185]
+ // Guest side only. Measure across the counter separately from along it.
+ const drinks=[
+  ['Water','Sparkling mineral water','#55cfff'],
+  ['Mate','Cold yerba mate','#f18543'],
+  ['Pils','Pale lager','#ffcc44']
+ ]
+ function barAt({x,y,z}){
+  for(const [name,bx,by,bz] of barStaff){
+   if(Math.abs(z-bz)>.1)continue
+   const end=name==='Klobar'||name==='Garten'
+   const depth=end?by-y:bx-x,along=Math.abs(end?bx-x:by-y)
+   if(depth>.8&&depth<3.31&&along<=(end?1.5:2.86))return name
+  }
+  return null
+ }
+ Object.assign(ground,{spawn,wall,hallAt,wc,barAt,drinks})
+ return {door,wc,blend,hallAt,spawn,ground,walk,walkable,zone,stops,wall,acoustics,barAt,drinks,barStaff,guests,props,lobby}
+})()
+if(typeof module!=='undefined')module.exports=Berlin
+
+;
+// Linear-light material response for the three rooms and the yard.
+const BerlinLight=`
+ {
+  float t=show.x,beat=show.y,opacity=1.;
+  vec3 ray=reflect(D,n);
+  float dist=length(P-E);
+  vec3 moon=vec3(.39,.55,.92),amber=vec3(1.,.317,.092),ice=vec3(.058,.238,1.),fire=vec3(1.,.031,.014);
+  vec3 c=vec3(0.),haze=vec3(0.),lit=vec3(0.);
+  if(I==36){
+   vec4 paint=texture(ink,st);if(paint.a<.02)discard;
+   opacity=paint.a;m.rgb=paint.rgb*paint.rgb;
+  }
+  if(I==32)m.rgb=vec3(.19,.084,.053);
+  if(I==33)m.rgb=vec3(.013,.012,.014);
+  if(I==34)m.rgb=vec3(.391,.36,.33);
+  if(I==35)m.rgb=vec3(.046,.044,.058);
+  bool outFront=P.y<=-18.01||I==19||I==33||I==35;
+  bool pano=P.x< -11.15&&P.z>3.64;
+  bool lower=P.z<-.37;
+  float grainy=clamp(1.+(f-.5)*2.1+.36*(det-.5),.23,1.8);
+  if(I==34||I==35||I==33)k=grainy;
+  bool below=P.z<-.21&&P.y> -1.14&&P.y<6.45&&P.x>2.65&&P.x<8.48;
+  bool wing=P.z>=-.05&&P.z<7.58&&P.x< -2.72&&P.x> -23.66&&P.y< -9.85&&P.y> -17.48;
+  if(wing||below){
+   bool stairs=wing&&P.x> -14.42&&P.x< -12.06;
+   bool upper=wing&&P.z>3.74;
+   float z=below?P.z+5.:(upper?P.z-4.:P.z);
+   float d=below?P.y+1.:-10.-P.y;
+   float center=below?5.56:(upper?-19.75:-7.5);
+   float u=(P.x-center)*(below?-1.:1.);
+   float w=below?2.79:(upper?3.72:4.65);
+   float along=mod(u+w,1.86)-.93;
+   vec3 tint=below?vec3(.075,.73,.92):(upper?vec3(1.,.51,.19):vec3(1.,.052,.014));
+   vec3 soft=below?vec3(.47,.73,.9):vec3(.84,.59,.395);
+   float strip=3.15/(.65+sq(vec3(.29*along,d-3.68,z-3.12)));
+   float cabin=2.57/(.45+sq(vec3(along,d-5.56,z-2.85)));
+   float bounce=1.86/(.61+sq(vec3(.32*along,d-.51,z-2.)));
+   float occlusion=.42+.58*smoothstep(0.,.61,z);
+   float corner=1.-.41*smoothstep(.57,.91,abs(along))*smoothstep(4.29,4.91,d);
+   lit=(soft*(.235+bounce+.35*strip)+tint*(.093+strip)+vec3(.76,.72,.69)*cabin)*corner*occlusion;
+   if(stairs){
+    float ledge=clamp((d-1.55)/4.2,0.,1.)*4.;
+    lit=moon*.22+amber*(.4+3.1/(1.+sq(vec3((P.x+13.24)*.73,mod(d,1.9)-.95,P.z-ledge-2.4))));
+   }
+   if(I==36)lit+=vec3(.27);
+   float sheen=pow(max(0.,ray.z),5.)*.17+.06;
+   c=m.rgb*lit*k*(.71+.29*abs(n.y)+.22*max(n.z,0.));
+   if(I==5||I==6||I==7||I==8||I==26){
+    c+=tint*sheen*grainy*(.24+.64*abs(ray.z));
+    c+=soft*.13*pow(abs(sin((ray.x+.057*along)*6.)),6.);
+   }
+   if(I==2)c+=tint*grainy*.122*exp(-abs(d+ray.y*2.7-3.73));
+   if(I==9||I==10)c+=tint*.027*grainy;
+   haze=tint*.027*min(1.,dist*.21);
+  }else if(P.x>11.33&&P.y< -11.9&&P.y> -17.9&&P.z< -1.68&&I!=19&&P.x<24.16){
+   lit=vec3(.11,.112,.14)+amber*4./(.79+sq(vec3(mod(P.x-11.9,2.71)-1.35,abs(P.y+14.)-1.6,P.z+3.41)));
+   c=m.rgb*lit*k;
+  }else if(P.x>=24.16&&P.y> -17.2&&I!=19){
+   float dy=abs(mod(P.y+17.,6.)-3.);
+   float dx=abs(P.x-30.);
+   lit=moon*(.28+.28*max(0.,n.z))+vec3(1.,.51,.22)*8./(.62+sq(vec3(dx*.29,dy,P.z+1.25)));
+   c=m.rgb*k*lit;
+   haze=moon*.062*min(1.,dist*.063);
+  }else if(outFront){
+   float h=clamp((P.z+4.9)/20.,0.,1.);
+   vec3 sky=mix(vec3(.275,.255,.318),vec3(.031,.064,.148),smoothstep(.0,.56,D.z));
+   sky*=.86+.25*noise(D.xy*vec2(34.,148.)+t*.13)+.15*noise(D.xz*80.);
+   if(I==19){frag=vec4(sqrt(sky/(.87+sky)),1.);return;}
+   lit=moon*(.136+.38*max(.0,dot(n,normalize(vec3(-.84,-.65,1.))))+.19*h);
+   float pool=abs(abs(P.x)-3.64);
+   float entry=23./(1.47+sq((P-vec3(0.,-20.,-2.8))*vec3(.62,.85,1.)));
+   float lamp=13./(.79+sq(vec3(pool,P.y+22.,P.z+.61)));
+   lit+=vec3(.82,.889,1.)*lamp+vec3(1.,.52,.23)*entry;
+   lit+=amber*8./(.91+sq(vec3(abs(P.x)-5.43,mod(P.y+38.,10.)-5.,P.z+.52)));
+   if(I==34||I==1){
+    float bay=abs(mod(P.x+1.7,3.4)-1.7);
+    float rib=smoothstep(.72,1.01,bay);
+    float recess=1.-.42*(1.-rib)*(1.-smoothstep(11.45,11.86,P.z));
+    float ledge=min(abs(P.z-11.65),abs(P.z-15.31));
+    lit*=recess*(.55+.45*smoothstep(.0,.49,ledge));
+    lit*=.76+.34*noise(P.xz*vec2(9.,.42))+.12*noise(P.xz*vec2(51.,2.));
+    lit+=vec3(.92,.56,.27)*.42*exp(-.108*abs(P.x+6.))*(1.-h);
+    lit+=vec3(.47,.12,.87)*.37*exp(-.33*abs(P.z-6.75)-.39*max(0.,abs(P.x+11.7)-4.96));
+   }
+   c=m.rgb*lit*k;
+   if(I==26)c=moon*(.018+.016*f+.038*abs(ray.z));
+   if(I==27){
+    float level=floor((P.z-4.63)/.7);
+    c=mix(vec3(.97,.138,.26),vec3(.31,.43,1.),.5+.47*sin(.74*P.x+level*.24+.64*t))*(.36+.84*f+.75*beat);
+    c+=vec3(.4,.046,.071)*pow(max(0.,cos(P.x*5.-P.z)),9.);
+   }
+   if(I==35){
+    float shine=max(.0,noise(p*2.)+.5*f-.47);
+    c+=vec3(.68,.77,1.)*shine*exp(-1.69*abs(pool+2.*ray.x+(f-.5)))*max(.0,ray.y);
+    c+=vec3(.65,.266,.081)*shine*exp(-.66*abs(P.x+5.*ray.x))*max(.0,ray.y);
+    c*=.53+.66*det;
+    vec2 foot=(P.xy-vec2(-1.64,-19.36))*vec2(1.63,2.14);
+    c*=1.-.91*exp(-1.66*dot(foot,foot));
+   }
+   haze=vec3(.058,.072,.097)*min(1.,dist*.014);
+  }else if(pano){
+   float dawn=.28+.64*pow(.5+.5*sin(.42*t),5.);
+   float slit=smoothstep(.56,.91,sin(33.*(P.z+.284*P.x)+.31*t));
+   float sun=dawn*(.42+.85*slit)*exp(-.22*abs(P.x+23.4));
+   lit=vec3(.22,.071,.089)+vec3(1.,.57,.31)*sun*2.7;
+   lit+=amber*12./(.74+sq((P-vec3(-12.98,-4.75,6.32))*vec3(1.,.23,1.)));
+   lit+=vec3(.78,.037,.086)*(1.+beat)*4.9/(1.+sq((P-vec3(-18.2,8.52,6.94))*vec3(.41,.72,1.)));
+   float scatter=pow(max(0.,sin(4.7*P.z+7.7*P.x+t)*sin(P.y*8.+t*.37-P.x*3.)),14.);
+   lit+=vec3(1.,.7,.45)*scatter*1.72;
+   c=m.rgb*k*lit;
+   if(I==31)c=vec3(1.,.69,.44)*(.8+5.*dawn);
+   if(I>=22&&I<=25)c=m.rgb*(.25+amber*pow(abs(ray.x),6.)*5.+vec3(.98,.85,1.)*pow(max(0.,sin(18.*ray.z+t*2.)),17.)*4.);
+   if(I==2)c+=vec3(.68,.23,.09)*pow(max(.0,-ray.x),4.)*.18*grainy;
+   haze=vec3(.12,.031,.023)*min(1.,dist*.053);
+  }else if(lower){
+   float hall=smoothstep(-13.,-7.,P.y);
+   float pool=abs(abs(P.x)-5.7);
+   vec3 glow=mix(vec3(1.,.47,.226),vec3(.95,.047,.016),hall);
+   lit=vec3(.136,.117,.148)+glow*(.21+5.4/(.74+sq(vec3(pool,mod(P.y+16.5,3.)-1.5,P.z+1.23))));
+   lit+=vec3(.58,.68,1.)*8./(2.+sq((P-vec3(0.,-16.,-2.72))*vec3(1.,.72,1.)));
+   lit+=fire*9./(.86+sq((P-vec3(9.27,-6.,-3.2))*vec3(1.,.24,1.)));
+   lit+=moon*1.8/(1.+.21*P.x*P.x)*smoothstep(-11.,-2.,P.y);
+   c=m.rgb*k*lit;
+   if(I==2)c+=glow*grainy*.12*exp(-.94*pool);
+   haze=glow*.038*min(1.,dist*.048);
+  }else{
+   float bar=11./(1.4+sq((P-vec3(12.32,.9,2.4))*vec3(.84,.24,1.)));
+   float stage=16./(2.+sq((P-vec3(0.,10.64,3.7))*vec3(.32,1.,.74)));
+   float sweep=pow(max(0.,sin(.41*P.y-1.15*P.x+t*.83)),7.);
+   lit=vec3(.11,.105,.148)+moon*(.23+.72*beat)*(.42+.51*max(n.z,0.)+.36*abs(n.y));
+   lit+=fire*(stage*(.86+.5*beat)+.26*max(.0,n.y+.06));
+   lit+=ice*bar+vec3(.86,.82,1.)*sweep*(.38+.41*beat);
+   lit+=amber*5./(1.+sq((P-vec3(-9.5,-2.8,3.))*vec3(.88,.32,1.)));
+   lit*=.57+.43*max(n.z,abs(n.y));
+   c=m.rgb*k*lit;
+   if(I==4||I==5||I==6||I==10)c+=vec3(.13,.16,.22)*.68*pow(max(0.,ray.z),8.)+fire*.041*stage*max(0.,ray.y);
+   if(pass==2&&I==2&&abs(P.z)<.06&&E.z>.1&&E.y> -10.&&E.x> -11.){
+    vec3 shine=texture(mirrorMap,uv+(vec2(noise(p*24.),noise(p*16.))-.5)*.016,1.38).rgb;
+    c+=shine*shine*(.16+.21*f);
+   }
+   haze=mix(vec3(.033,.044,.088),vec3(.116,.011,.013),smoothstep(0.,1.,D.y))*min(1.,dist*.06);
+  }
+  if(I==15||I==16)c=fire*(I==15?7.:1.76);
+  if(I==17)c=vec3(2.51,1.28,.56);
+  if(I==18)c=vec3(.31,1.8,2.);
+  if(I==28)c=vec3(2.,.57,.135);
+  if(I==29)c=vec3(4.5,5.,6.);
+  if(I==30)c=vec3(.044,.52,3.35);
+  if(I==60||I==63)c+=vec3(2.,.42,.09)*bulbPower;
+  if(pass==2){
+   c+=haze;
+   if(E.y< -19.){
+    for(int i=0;i<2;i++){
+     vec3 to=vec3(i==0?-3.64:3.64,-22.,-.47)-E;
+     vec3 q=D*length(to)-to;
+     c+=vec3(.75,.82,1.)*1.03/(.12+sq(q))*smoothstep(length(to)-1.,length(to),dist);
+    }
+   }else if(E.x> -11.15&&E.y> -10.&&E.z>.5&&E.x<11.3)c+=fogLight(E,D,dist)*.81;
+   else if(E.x< -11.15&&E.z>4.){
+    c+=vec3(.95,.43,.21)*beam(E,D,dist,vec3(-23.,0.,7.8),vec3(1.,.28,-.38),.084)*.54;
+   }
+  }
+  frag=vec4(sqrt(max(c,vec3(0.))/(.87+max(c,vec3(0.)))),opacity);
+  return;
+ }
+`
+
+;
+// Vertex ranges in berlin-props.bin. Placement lives in berlin.js.
+const Haven=[
+ {
+  "model": "sofa_02",
+  "first": 0,
+  "count": 8184
+ },
+ {
+  "model": "coffee_table_round_01",
+  "first": 8184,
+  "count": 7881
+ },
+ {
+  "model": "metal_trash_can",
+  "first": 16065,
+  "count": 9879
+ },
+ {
+  "model": "trashbag",
+  "first": 25944,
+  "count": 6723
+ },
+ {
+  "model": "hanging_industrial_lamp",
+  "first": 32667,
+  "count": 9147
+ },
+ {
+  "model": "wall_clock",
+  "first": 41814,
+  "count": 9390
+ },
+ {
+  "model": "industrial_caged_sconce",
+  "first": 51204,
+  "count": 6810
+ },
+ {
+  "model": "wine_bottles_01",
+  "first": 58014,
+  "count": 1344
+ },
+ {
+  "model": "wine_bottles_01",
+  "first": 59358,
+  "count": 1737
+ }
+]
+if(typeof module!=="undefined")module.exports=Haven
+
+;
+// Durations and first beat offsets are in seconds.
+const Tracks=[
+ {"name": "Behind The Wall", "artist": "Sigma Lib", "bpm": 142, "file": "music/behind-the-wall.mp3", "offset": 0.167, "duration": 218.044082},
+ {"name": "Dubje", "artist": "Sigma Lib", "bpm": 140, "file": "music/dubje.mp3", "offset": 0.293, "duration": 274.520816},
+ {"name": "The Promise (Original Mix)", "artist": "rozzo", "bpm": 124, "file": "music/the-promise.mp3", "offset": 0, "duration": 280.80356},
+ {"name": "le martini", "artist": "rozzo", "bpm": 125.02, "file": "music/le-martini.mp3", "offset": 0.356, "duration": 265.29},
+ {"name": "Every Day", "artist": "Sigma Lib", "bpm": 140.04, "file": "music/every-day.mp3", "offset": 0.287, "duration": 274.938776},
+ {"name": "Pomolchi", "artist": "Sigma Lib", "bpm": 138, "file": "music/pomolchi.mp3", "offset": 0.371, "duration": 250.67102},
+ {"name": "Push_0X", "artist": "Sigma Lib", "bpm": 142, "file": "music/push_0x.mp3", "offset": 0.331, "duration": 243.800816},
+ {"name": "spooky feeling", "artist": "rozzo", "bpm": 128, "file": "music/spooky-feeling.mp3", "offset": 0.103, "duration": 242.051678},
+ {"name": "go go go", "artist": "rozzo", "bpm": 130, "file": "music/go-go-go.mp3", "offset": 0.269, "duration": 327.0},
+ {"name": "Muralla (Original Mix)", "artist": "rozzo", "bpm": 124.99, "file": "music/muralla.mp3", "offset": 0.065, "duration": 246.92483}
+]
+if(typeof module!=='undefined')module.exports=Tracks
+
+;
+// Files stay in this session. Send bounded windows of small messages, then wait for the guest's receipt.
+const ClubLibrary=(()=>{
+ const initial=Tracks.length,max=3,limit=12*1024*1024,block=9216,windowSize=10
+ function sender(write){
+  let index=initial,offset=0,waiting=0
+  function pump(){
+   if(waiting||index>=Tracks.length)return
+   const bytes=Tracks[index].bytes
+   for(let j=0;j<windowSize&&offset<bytes.length;j++){
+    const end=Math.min(offset+block,bytes.length)
+    const data=btoa(String.fromCharCode(...bytes.subarray(offset,end)))
+    const last=j===windowSize-1||end===bytes.length
+    offset=end
+    if(last)waiting=end
+    write({t:'chunk',index,data,last})
+   }
+  }
+  function ack(m){
+   if(m.index!==index||!waiting||m.end!==waiting)return
+   if(waiting===Tracks[index].bytes.length){index++;offset=0}
+   waiting=0;pump()
+  }
+  function announce(i){
+   const {name,bpm,bytes}=Tracks[i]
+   write({t:'song',name,bpm,size:bytes.length,index:i})
+  }
+  function hello(){for(let i=initial;i<Tracks.length;i++)announce(i);pump()}
+  return {ack,hello,more(){announce(Tracks.length-1);pump()}}
+ }
+ function receiver(write,notify){
+  let index=initial
+  return m=>{
+   if(m.t==='song'){
+    if(m.index!==Tracks.length||m.index>=initial+max||typeof m.name!=='string'||!Number.isInteger(m.size)||m.size<1||m.size>limit||!Number.isFinite(m.bpm)||m.bpm<50||m.bpm>240)throw Error()
+    let resolve
+    const pending=new Promise(done=>resolve=done)
+    Tracks.push({name:m.name.slice(0,55),artist:'Room upload',bpm:m.bpm,bytes:new Uint8Array(m.size),received:0,pending,resolve})
+    notify()
+   }else if(m.t==='chunk'){
+    const song=Tracks[index]
+    if(index!==m.index||!song||typeof m.data!=='string'||m.data.length>block*4/3)throw Error()
+    const bytes=atob(m.data)
+    if(!bytes.length||song.received+bytes.length>song.bytes.length)throw Error()
+    for(let i=0;i<bytes.length;i++)song.bytes[song.received++]=bytes.charCodeAt(i)
+    if(m.last)write({t:'receipt',index,end:song.received})
+    if(song.received===song.bytes.length){
+     index++;song.resolve();delete song.resolve;delete song.pending;notify(song)
+    }
+   }
+  }
+ }
+ function add(name,bpm,bytes){
+  if(Tracks.length-initial>=max||!bytes.length||bytes.length>limit||!Number.isFinite(bpm)||bpm<50||bpm>240)throw Error('Check file size and BPM')
+  Tracks.push({name:name.slice(0,55),artist:'Room upload',bpm,bytes})
+ }
+ return {initial,limit,max,add,receiver,sender,clear:()=>Tracks.splice(initial)}
+})()
+if(typeof module!=='undefined')module.exports=ClubLibrary
+
+;
+// Only the host accepts actions. Every timestamp on the wire is in the host's monotonic clock.
+const ClubRoom=(()=>{
+ const now=()=>performance.now()
+ const limit=15, alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+ const code=()=>Array.from(crypto.getRandomValues(new Uint8Array(10)),b=>alphabet[b%32]).join('')
+ const clean=(s,max)=>typeof s==='string'?Array.from(s.replace(/[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/g,'').trim()).slice(0,max).join(''):''
+ const valid=s=>typeof s==='string'&&s.length===10&&[...s].every(ch=>alphabet.includes(ch))
+ const clamp=(n,min,max)=>Math.min(max,Math.max(min,n))
+ const booth=Object.freeze({x:0,y:10.14,z:.68,yaw:Math.PI,dance:0})
+ const near=p=>!!p&&Math.abs(p.x)<2.78&&p.y>=10.03&&p.y<=11
+ const waitingSpots=Array.from({length:limit-1},(_,index)=>{
+  const side=index%2?1:-1,back=index<8
+  const offset=back?.82+.60*Math.floor(index/2):1.22+.69*Math.floor((index-8)/2)
+  return {x:side*offset,y:back?10.79:10.16,z:.68,yaw:Math.PI+side*.49,dance:0}
+ })
+ const panorama=Object.freeze({x:-18.2,y:8.96,z:4,yaw:Math.PI,dance:0})
+ const consoles=[
+  {name:'Berghain',booth,near,waitingSpots},
+  {name:'Panorama Bar',booth:panorama,
+   near:p=>!!p&&p.z===4&&Math.abs(p.x-panorama.x)<3.05&&p.y>=8.62&&p.y<=9.6,
+   waitingSpots:waitingSpots.map((_,i)=>{
+    const side=i%2?1:-1
+    const dist=i<8?.77+.62*Math.floor(i/2):1.09+.62*Math.floor((i-8)/2)
+    return {...panorama,x:panorama.x+side*dist,y:i<8?9.47:8.79,yaw:Math.PI+side*.49}
+   })}
+ ]
+ function position(d,t){
+  const p=d.pos+(d.on?Math.max(0,t-d.at)*.001*d.rate:0)
+  return d.loop&&p>=d.loop.end?d.loop.start+(p-d.loop.start)%(d.loop.end-d.loop.start):p
+ }
+ const deck=(track,on,at)=>({track,on,at,pos:0,rate:1,gain:.85,bass:0,mid:0,high:0,filter:0,loop:null,pads:[null,null,null,null]})
+ // Each listener advances the same bar grid using the host clock. No per-frame packets.
+ function automate(stage,hall,tracks,time,resume=false){
+  const artist=hall?'rozzo':'Sigma Lib',bpm=hall?126:140
+  const list=tracks.flatMap((t,i)=>t.artist===artist&&t.duration?[i]:[])
+  if(list.length<2)return
+  const {mix}=stage
+  const level=mix.decks.map((d,i)=>d.on?d.gain*Math.sin((i?mix.fade:1-mix.fade)*Math.PI/2):0)
+  const side=level[1]>level[0]?1:0
+  const auto=stage.auto={list,bpm,side}
+  if(resume&&level[side]>.001){
+   // Fade out the quieter deck before reusing it, including after a manual blend.
+   auto.release={time,fade:mix.fade,deck:{...mix.decks[side]}}
+  }else{
+   mix.decks[0]=deck(list[0],true,time)
+   mix.decks[0].rate=bpm/tracks[list[0]].bpm
+   plan(stage,tracks,time)
+  }
+ }
+ function plan({auto,mix},tracks,time){
+  const {list,bpm,side}=auto,d=mix.decks[side],song=tracks[d.track]
+  const bar=240000/bpm,idx=list.indexOf(d.track)
+  const bars=idx<0?0:Math.floor((song.duration-(song.offset||0))*song.bpm/240)
+  const next=list[(idx+1)%list.length]
+  const incoming=deck(next,false,time)
+  incoming.rate=bpm/tracks[next].bpm
+  mix.decks[1-side]=incoming
+  mix.fade=side
+  // Leave the outro tail outside the blend. Align both decks to a whole bar.
+  const cursor=position(d,time)*song.bpm/240
+  const remaining=bars-Math.ceil(cursor)
+  const length=idx<0?8:remaining>=20?16:Math.max(2,Math.min(8,remaining-2))
+  const start=remaining>=20?Math.floor((bars-length-1)/4)*4:Math.ceil(cursor)+1
+  auto.start=time+(Math.max(start,Math.ceil(cursor))-cursor)*bar
+  auto.end=auto.start+length*bar
+  if(auto.start-time>25000)incoming.lazy=true
+ }
+ function advance(stage,tracks,time){
+  const {auto,mix}=stage
+  if(!auto||stage.dj)return false
+  let changed=false
+  if(auto.release){
+   const {time:at,fade,deck:old}=auto.release,d=mix.decks[auto.side]
+   const f=clamp((time-at)/2000,0,1)
+   mix.fade=fade+(auto.side-fade)*f
+   for(const k of ['bass','mid','high','filter','gain'])d[k]=old[k]*(1-f)+(k==='gain' ? .85 : 0)*f
+   if(f<1)return true
+   const t=tracks[d.track],rate=auto.bpm/t.bpm
+   if(d.loop||d.rate!==rate||position(d,at+2000)>=t.duration-(t.offset||0)){
+    d.pos=position(d,at+2000)
+    if(t.duration)d.pos%=t.duration-(t.offset||0)
+    d.at=at+2000;d.rate=rate;d.loop=null
+   }
+   delete auto.release
+   plan(stage,tracks,at+2000)
+   changed=true
+  }
+  // Catch up after a suspended tab, always anchoring to the scheduled transition.
+  for(;;){
+   const {side,start,end}=auto
+   const out=mix.decks[side],incoming=mix.decks[1-side]
+   if(incoming.lazy&&time>=start-25000){delete incoming.lazy;changed=true}
+   if(time<start)return changed
+   incoming.on=true;incoming.at=start
+   if(time<end){
+    const x=(time-start)/(end-start)
+    mix.fade=side?1-x:x
+    // Exchange bass around the middle so the kicks don't stack.
+    incoming.bass=-18*clamp(1.5-3*x,0,1)
+    out.bass=-18*clamp(3*x-1.5,0,1)
+    return true
+   }
+   incoming.bass=0
+   auto.side=1-side
+   plan(stage,tracks,end)
+   changed=true
+  }
+ }
+ function authority(tracks,ground,clock=now){
+  const people=new Map(), links=new Map()
+  let changed=true,serial=0
+  const born=clock()
+  const dual=!!ground.hallAt
+  const wc=ground.wc,doors=wc?.cubicles.map(c=>c.initial)
+  const lastSlide=doors?.map(()=>-Infinity)
+  const stages=Array.from({length:dual?2:1},(_,i)=>({
+   dj:null,queue:[],mix:{decks:[deck((2*i)%tracks.length,true,born),deck((2*i+1)%tracks.length,false,born)],fade:0}
+  }))
+  if(dual)stages.forEach((s,i)=>automate(s,i,tracks,born))
+  const role=id=>stages.findIndex(s=>s.dj===id||s.queue.includes(id))
+  const roster=()=>[...people.values()]
+  function all(msg){for(const link of links.values())link.send(msg)}
+  function snapshot(){
+   for(const stage of stages)advance(stage,tracks,clock())
+   // Addresses come from the established data channels, never from a guest's profile.
+   const addresses=Object.fromEntries([...links].map(([id,l])=>[id,l.address]))
+   const state=dual?{stages,doors:doors?.slice()}:stages[0]
+   all({t:'state',people:roster(),...state,addresses,now:clock()});changed=false
+  }
+  function promote(hall){
+   const s=stages[hall],desk=consoles[hall]
+   s.dj=null
+   while(s.queue.length){
+    const id=s.queue.shift(),p=people.get(id)
+    if(desk.near(p)){s.dj=id;Object.assign(p,desk.booth);break}
+   }
+  }
+  function release(id){
+   const hall=role(id)
+   if(hall===-1)return
+   const s=stages[hall]
+   s.queue=s.queue.filter(q=>q!==id)
+   if(s.dj===id){
+    promote(hall)
+    if(dual&&!s.dj)automate(s,hall,tracks,clock(),true)
+   }
+  }
+  function leave(id){
+   if(!links.delete(id))return
+   people.delete(id);release(id);snapshot()
+  }
+  function join(profile,send,close=()=>{},address=''){
+   if(people.size>=limit){send({t:'error',message:'Room full. Limit 15 people'});return null}
+   const id=++serial
+   const nick=clean(profile?.name,18)||'Guest'
+   const same=roster().some(p=>p.name===nick)
+   const spot=Array.from({length:15},(_,j)=>j).find(s=>!roster().some(p=>p.spot===s))
+   const p={id,name:same?nick+' · '+id:nick,style:Number.isInteger(profile?.style)?clamp(profile.style,0,5):0,spot,
+    x:[0,-1.38,1.38,-2.74,2.74][spot%5],y:-9.75+Math.floor(spot/5)*1.12,z:0,yaw:0,dance:0,mic:false}
+   if(ground.spawn)Object.assign(p,ground.spawn(spot))
+   const t=clock()
+   people.set(id,p);links.set(id,{address,send,close,seen:t,chat:-500,window:t,count:0})
+   send({t:'welcome',id,now:t});snapshot()
+   return id
+  }
+  function recv(id,m){
+   const link=links.get(id),p=people.get(id)
+   if(!link||!m||typeof m!=='object')return
+   const t=clock()
+   if(t-link.window>=1000){link.window=t;link.count=0}
+   if(++link.count>85)return
+   link.seen=t
+   if(m.t==='ping'&&Number.isFinite(m.sent)){link.send({t:'pong',sent:m.sent,now:t});return}
+   if(ground.barAt&&(m.t==='order'||m.t==='sip')){
+    if(m.t==='order'){
+     if(!Number.isInteger(m.kind)||!ground.drinks[m.kind]||p.cup||!ground.barAt(p)){
+      link.send({t:'blocked',message:'Order at the counter with an empty hand.'});return
+     }
+     p.cup={kind:m.kind,left:3}
+    }else{
+     if(!p.cup||t-(link.lastSip??-Infinity)<650)return
+     link.lastSip=t
+     p.cup=p.cup.left>1?{...p.cup,left:p.cup.left-1}:null
+    }
+    // Solo sessions have no periodic pose broadcast.
+    changed=true;tick();return
+   }
+   if(m.t==='slide'&&wc){
+    const c=wc.nearDoor(p),k=c?.id
+    if(!c||k!==m.id||typeof m.open!=='boolean'||m.open===doors[k]||t-lastSlide[k]<480)return
+    if(!m.open&&roster().some(q=>wc.threshold(c,q))){
+     link.send({t:'blocked',message:'Step back from the doorway.'});return
+    }
+    if(wc.stall(p)!==k&&roster().some(q=>wc.stall(q)===k)){
+     link.send({t:'blocked',message:'Stall occupied'});return
+    }
+    doors[k]=m.open;lastSlide[k]=t
+    all({t:'doors',doors:doors.slice()})
+    return
+   }
+   if(m.t==='move'){
+    if(![m.x,m.y,m.yaw].every(Number.isFinite))return
+    // The client identifies the storey. Derive the actual foot height from the venue.
+    const z=ground(m.x,m.y,Number.isFinite(m.z)?m.z:p.z,doors)
+    if(!Number.isFinite(z))return
+    if(wc){
+     const old=wc.stall(p),next=wc.stall({...m,z})
+     if(next!==old&&next>=0&&!doors[next])return
+    }
+    p.x=m.x;p.y=m.y;p.z=z;p.yaw=m.yaw%(Math.PI*2);changed=true
+    const hall=role(id)
+    if(hall>=0&&!consoles[hall].near(p)){release(id);snapshot()}
+   }else if(m.t==='mic'){
+    if(typeof m.on==='boolean'&&p.mic!==m.on){p.mic=m.on;snapshot()}
+   }else if(m.t==='dance'){
+    if(!stages.some(s=>s.dj===id)&&Number.isInteger(m.d)&&m.d>=0&&m.d<=5){p.dance=m.d;changed=true}
+   }else if(m.t==='say'){
+    const text=clean(m.text,180)
+    if(text&&t-link.chat>=420){link.chat=t;all({t:'say',id,name:p.name,text})}
+   }else if(m.t==='booth'){
+    // Derive the target from the host's validated pose. One guest has at most one role.
+    const hall=dual?ground.hallAt(p):0
+    if((m.hall!==undefined&&m.hall!==hall)||role(id)!==-1)return
+    const s=stages[hall],desk=consoles[hall]
+    if(!s.dj){
+     advance(s,tracks,t);delete s.auto
+     for(const d of s.mix.decks)delete d.lazy
+     s.dj=id;Object.assign(p,desk.booth)
+    }
+    else{
+     const spot=desk.waitingSpots.find(a=>!s.queue.some(q=>{
+      const other=people.get(q)
+      return Math.hypot(a.x-other.x,a.y-other.y)<.29
+     }))
+     if(!spot)return
+     Object.assign(p,spot);s.queue.push(id)
+    }
+    snapshot()
+   }else if(m.t==='release'){
+    const hall=role(id)
+    if(hall<0||(m.hall!==undefined&&m.hall!==hall))return
+    release(id);snapshot()
+   }else if(m.t==='mix'){
+    const hall=role(id)
+    if(hall<0||stages[hall].dj!==id||!consoles[hall].near(p)||(dual&&m.hall!==hall))return
+    const {mix}=stages[hall]
+    const {key,value:v,side}=m
+    if(!Number.isFinite(v)||![0,1].includes(side))return
+    const d=mix.decks[side]
+    if(key==='track'&&Number.isInteger(v)&&tracks[v]){
+     Object.assign(d,deck(v,false,t))
+    }else if(key==='pad'&&Number.isInteger(m.index)&&m.index>=0&&m.index<4){
+     const old=d.pads[m.index]
+     if(v<0)d.pads[m.index]=null
+     else if(old===null)d.pads[m.index]=clamp(v,0,3600)
+     else{d.pos=old;d.at=t+120;d.loop=null;d.on=true}
+    }else if(['play','rate','cue','seek','sync','loop'].includes(key)){
+     // Transport commands carry an absolute anchor, so a late listener never starts at zero.
+     const at=t+120
+     d.pos=position(d,at);d.at=at
+     if(key==='play')d.on=!!v
+     if(key==='cue'){d.on=false;d.pos=0;d.loop=null}
+     if(key==='seek'){d.pos=clamp(v,0,3600);d.loop=null}
+     if(key==='loop'){
+      if(d.loop)d.loop=null
+      else if(v>0&&v<=3600){
+       const bar=240/tracks[d.track].bpm,local=d.pos%v
+       const start=Math.max(0,Math.min(v-bar,Math.floor(local/bar)*bar))
+       d.loop={start,end:Math.min(v,start+bar)}
+       d.pos=local
+      }
+     }
+     if(key==='rate')d.rate=clamp(v,.8,1.2)
+     if(key==='sync'){
+      d.loop=null
+      const other=mix.decks[1-side],bpm=tracks[d.track].bpm,ref=tracks[other.track].bpm
+      d.rate=clamp(ref*other.rate/bpm,.8,1.2)
+      if(other.on){
+       const beats=position(other,at)*ref/60
+       d.pos=(4*Math.floor(d.pos*bpm/240)+beats%4)*60/bpm
+       d.on=true
+      }
+     }
+    }else if(key==='fade')mix.fade=clamp(v,0,1)
+    else if(key==='filter')d.filter=clamp(v,-1,1)
+    else if(key==='gain')d.gain=clamp(v,0,1)
+    else if(['bass','mid','high'].includes(key))d[key]=clamp(v,-24,9)
+    else return
+    all({t:'mix',hall,mix})
+   }
+  }
+  function tick(){
+   for(const [id,l] of links)if(id!==1&&clock()-l.seen>45000){leave(id);l.close()}
+   if(changed){all({t:'poses',people:roster()});changed=false}
+  }
+  return {join,recv,leave,tick,size:()=>people.size}
+ }
+ // One local visitor. Reuse the venue rules and deck clock without a room ID,
+ // signaling, audio calls, heartbeat or any network transport.
+ function solo({profile,event}){
+  const venue=authority(Tracks,Berlin.ground)
+  let id,done=false
+  queueMicrotask(()=>{
+   if(done)return
+   venue.join(profile,m=>{
+    if(done)return
+    if(m.t==='welcome'){
+     id=m.id
+     event({t:'joined',id,solo:true})
+    }else event(m)
+   })
+  })
+  return {
+   time:now,
+   send(m){if(!done&&id)venue.recv(id,m)},
+   add(name,bpm,bytes){
+    if(done||!id)return
+    ClubLibrary.add(name,bpm,bytes)
+    const song=Tracks.at(-1)
+    song.artist='My track'
+    event({t:'library',song})
+   },
+   stop(){done=true}
+  }
+ }
+ function connect({room,create,profile,event}){
+  let peer,conn,hub,id,delta=0,best=Infinity,done=false,ready=false,interval,deadline,retry,last=now()
+  const transfers=new Set()
+  const download=ClubLibrary.receiver(send,song=>tell('library',{song}))
+  const key='berlin-live-v5-'+room
+  const tell=(type,data={})=>{if(!done)event({t:type,...data})}
+  function stop(){
+   if(done)return
+   done=true;clearTimeout(deadline);clearTimeout(retry);clearInterval(interval)
+   try{conn?.close();peer?.destroy()}catch{}
+  }
+  function fail(message){if(!done){stop();event({t:'error',message})}}
+  function send(m){if(done)return
+   if(hub)hub.recv(id,m)
+   else if(conn?.open)conn.send(m)
+  }
+  function receive(m){
+   if(!m||done)return
+   last=now()
+   if(m.t==='song'||m.t==='chunk'){
+    try{download(m)}catch{fail('Could not receive room tracks. Please rejoin.')}
+    return
+   }
+   if(m.t==='error'){fail(m.message);return}
+   if(m.t==='pong'){
+    const rtt=last-m.sent
+    if(rtt<best+5){best=Math.min(best,rtt);delta=m.now-(last+m.sent)*.5}
+    return
+   }
+   if(m.t==='welcome'){id=m.id;delta=create?0:m.now-last}
+   if(m.t==='state'&&id&&!ready){
+    ready=true;clearTimeout(deadline)
+    tell('joined',{id,room})
+   }
+   if(ready)event(m)
+  }
+  function host(c){
+   if(hub.size()>=limit){c.on('open',()=>c.send({t:'error',message:'Room full. Limit 15 people'}));return}
+   let guest=null
+   const write=packet=>{if(c.open)c.send(packet)}
+   const transfer=ClubLibrary.sender(write)
+   const timer=setTimeout(()=>{if(!guest)c.close()},10000)
+   function drop(){clearTimeout(timer);transfers.delete(transfer);if(guest){hub.leave(guest);guest=null}}
+   c.on('data',m=>{
+    if(!guest&&m?.t==='hello'){
+     guest=hub.join(m.profile,msg=>{
+      write(msg)
+      if(msg.t==='welcome'){transfers.add(transfer);transfer.hello()}
+     },()=>c.close(),c.peer)
+    }else if(guest&&m?.t==='receipt')transfer.ack(m)
+    else if(guest)hub.recv(guest,m)
+   })
+   c.on('close',drop);c.on('error',drop)
+  }
+  async function dial(){
+   if(done)return
+   if(globalThis.loadClubNetwork){
+    try{await globalThis.loadClubNetwork()}
+    catch{fail('Could not load multiplayer. Try again or choose Free roam.');return}
+    if(done)return
+   }
+   try{
+    if(!globalThis.Peer||!globalThis.RTCPeerConnection){fail('This browser does not support WebRTC. Try Chrome or Safari.');return}
+    peer=new Peer(create?key:undefined,{debug:0,secure:true})
+    deadline=setTimeout(()=>fail('Connection failed. Check your code and network or try another browser.'),20500)
+    if(create)peer.on('connection',host)
+    peer.on('open',()=>{
+     clearTimeout(retry)
+     if(done||ready)return
+     if(create){
+      hub=authority(Tracks,Berlin.ground)
+      id=hub.join(profile,receive,undefined,peer.id);interval=setInterval(hub.tick,80)
+     }else{
+      conn=peer.connect(key,{serialization:'json',reliable:true})
+      conn.on('open',()=>{
+       conn.send({t:'hello',profile})
+       let n=0
+       interval=setInterval(()=>{
+        if(now()-last>26000){fail('Lost connection to the host. Please rejoin.');return}
+        if(n++<6||n%12===0)send({t:'ping',sent:now()})
+       },400)
+      })
+      conn.on('data',receive)
+      conn.on('close',()=>fail('The host left or the connection dropped.'))
+      conn.on('error',()=>fail('Could not join. Check your code and connection.'))
+     }
+    })
+    peer.on('disconnected',()=>{
+     if(done)return
+     if(create&&ready){
+      tell('signal',{online:false})
+      const reconnect=()=>{if(done||!peer.disconnected)return
+       try{peer.reconnect()}catch{}
+       retry=setTimeout(reconnect,5500)}
+      retry=setTimeout(reconnect,2000)
+     }
+    })
+    peer.on('open',()=>tell('signal',{online:true}))
+    peer.on('error',e=>{
+     if(done||ready)return
+     fail(e.type==='peer-unavailable'?'Room not found. Check the code and ask the host to keep the tab open.':
+      e.type==='unavailable-id'?'Code already in use. Create a new room.':'Cannot reach PeerJS. Try again or switch networks.')
+    })
+   }catch{fail('Connection failed. Refresh the page.')}
+  }
+  queueMicrotask(dial)
+  function add(name,bpm,bytes){
+   if(!hub||done||!ready)return
+   ClubLibrary.add(name,bpm,bytes)
+   for(const transfer of transfers)transfer.more()
+   tell('library',{song:Tracks.at(-1)})
+  }
+  return {send,stop,add,peer:()=>peer,time:()=>now()+delta}
+ }
+ return {code,valid,limit,booth,near,consoles,position,advance,authority,solo,connect}
+})()
+if(typeof module!=='undefined')module.exports=ClubRoom
+
+;
+// Mix the two decks locally. Transport changes use the host's monotonic clock.
+function clubAudio(report){
+ let ac,master,filter,bus,travel,active=false,muted=false,when,where=[0,-10],lastCheck=0
+ const dual=typeof Berlin!=='undefined'
+ const cache=new Map(),chains=[],mixes=[],outputs=[]
+ let focus=0,previousBlend=0
+ let duck=1
+ function open(){
+  if(!ac){
+   ac=new AudioContext()
+   master=ac.createGain();master.gain.value=0
+   filter=ac.createBiquadFilter();filter.type='lowpass';filter.Q.value=-1
+   bus=ac.createDynamicsCompressor();bus.threshold.value=-7;bus.ratio.value=5
+   filter.connect(master).connect(bus).connect(ac.destination)
+   for(let h=0;h<(dual?2:1);h++){
+    const output=ac.createGain()
+    output.gain.value=dual?0:1;output.connect(filter);outputs.push(output)
+   }
+   if(dual){
+    // A mono constant through an equal-power panner generates two gain envelopes.
+    // The music itself stays stereo. Automating one parameter also handles mid-fade reversals.
+    const control=ac.createConstantSource(),split=ac.createChannelSplitter(2)
+    travel=ac.createStereoPanner()
+    travel.channelCount=1;travel.channelCountMode='explicit';travel.pan.value=-1
+    control.offset.value=1;control.connect(travel).connect(split)
+    outputs.forEach((out,i)=>split.connect(out.gain,i))
+    control.start()
+   }
+   for(let i=0;i<outputs.length*2;i++){
+    const gain=ac.createGain(),eq=['lowshelf','peaking','highshelf'].map((type,j)=>{
+     const q=ac.createBiquadFilter();q.type=type;q.frequency.value=[180,1100,5500][j];return q
+    })
+    const low=ac.createBiquadFilter(),high=ac.createBiquadFilter(),level=ac.createAnalyser()
+    low.type='lowpass';high.type='highpass';low.Q.value=high.Q.value=-2
+    low.frequency.value=ac.sampleRate/2;high.frequency.value=0
+    level.fftSize=1024
+    eq[0].connect(eq[1]).connect(eq[2]).connect(low).connect(high).connect(level).connect(gain).connect(outputs[i>>1])
+    chains.push({gain,eq,low,high,level,samples:new Float32Array(level.fftSize)})
+   }
+  }
+  ac.resume().catch(()=>report('Tap the speaker icon to start the music'))
+ }
+ function ready(i,hall){
+  if(!cache.has(i)){
+   const t=Tracks[i],entry={abort:new AbortController()}
+   cache.set(i,entry)
+   const source=t.bytes?Promise.resolve(t.pending).then(()=>t.bytes.slice().buffer):
+    fetch(t.file,{signal:entry.abort.signal,priority:hall===focus?'high':'low'}).then(r=>{if(!r.ok)throw Error();return r.arrayBuffer()})
+   source
+    .then(data=>cache.get(i)===entry?ac.decodeAudioData(data):null).then(buffer=>{
+     if(cache.get(i)!==entry)return
+     entry.buffer=buffer
+     entry.len=buffer.duration-(t.offset||0)
+     if(entry.len<=0)throw Error()
+     const samples=buffer.getChannelData(0),step=entry.len*buffer.sampleRate/128
+     entry.peaks=Array.from({length:128},(_,j)=>{
+      let peak=0
+      for(let pos=0;pos<step;pos+=25)peak=Math.max(peak,Math.abs(samples[Math.floor((t.offset||0)*buffer.sampleRate+j*step+pos)]||0))
+      return peak
+     })
+     mixes.forEach(apply)
+    }).catch(()=>{if(cache.get(i)!==entry)return;cache.delete(i);report('Could not load “'+t.name+'”. Select the track again.')})
+  }
+  return cache.get(i)
+ }
+ function shut(c,at){
+  if(!c.src)return
+  const {src,gate}=c
+  gate.gain.cancelScheduledValues(at);gate.gain.setTargetAtTime(0,at,.006)
+  src.stop(at+.04);c.src=null
+ }
+ function apply(mix,hall){
+  if(!active||!ac||!mix)return
+  mix.decks.forEach((d,i)=>{
+   const c=chains[i+hall*2],t=ac.currentTime,dt=Math.max(0,(d.at-when())/1000),at=t+dt
+   const entry=d.lazy?null:ready(d.track,hall)
+   c.gain.gain.setTargetAtTime(d.gain*Math.cos((i===0?mix.fade:1-mix.fade)*Math.PI/2),t,.022)
+   for(const [j,key] of ['bass','mid','high'].entries())c.eq[j].gain.setTargetAtTime(d[key],t,.022)
+   const fx=d.filter||0
+   c.low.frequency.setTargetAtTime(ac.sampleRate*.5*Math.pow(210,Math.min(0,fx)),t,.024)
+   c.high.frequency.setTargetAtTime(6400*Math.max(0,fx)**2.4,t,.024)
+   const stamp=[d.track,d.at,d.pos,d.on,d.rate,d.loop?.start,d.loop?.end].join('/')
+   if(!d.on||!entry?.buffer){shut(c,at);c.stamp='';return}
+   if(c.src&&stamp===c.stamp)return
+   shut(c,at)
+   const source=ac.createBufferSource(),gate=ac.createGain(),start=ClubRoom.position(d,when())%entry.len
+   const offset=Tracks[d.track].offset||0
+   source.buffer=entry.buffer;source.loop=true;source.loopStart=offset+(d.loop?.start||0)
+   source.loopEnd=offset+Math.min(entry.len,d.loop?.end??entry.len)
+   source.playbackRate.value=d.rate
+   gate.gain.value=0;gate.gain.setTargetAtTime(1,at,.004)
+   source.connect(gate).connect(c.eq[0])
+   source.start(at,offset+start)
+   source.onended=()=>{source.disconnect();gate.disconnect()}
+   Object.assign(c,{src:source,gate,stamp,start,at})
+  })
+ }
+ function distance(x,y,z=0){
+  where=[x,y,z]
+  if(!ac)return
+  if(dual){
+   const blend=Berlin.blend(x,y,z)
+   if(blend!==previousBlend){
+    const jump=Math.abs(blend-previousBlend)>.25
+    travel.pan.setTargetAtTime(2*blend-1,ac.currentTime,jump?.32:.105)
+    previousBlend=blend
+   }
+   const [cutoff,gain]=Berlin.acoustics(x,y,z)
+   filter.frequency.setTargetAtTime(cutoff,ac.currentTime,.18)
+   master.gain.setTargetAtTime(!active||muted?0:duck*gain,ac.currentTime,.18)
+   return
+  }
+  const annex=y< -12,far=Math.min(1,Math.hypot(x,9-y)/22)
+  filter.frequency.setTargetAtTime(annex?(x<0?860:330):18500-10500*far,ac.currentTime,.14)
+  master.gain.setTargetAtTime(!active||muted?0:duck*(annex?.28:.68-.22*far),ac.currentTime,.12)
+ }
+ function check(){
+  if(!active||!ac||ac.state!=='running'||when()-lastCheck<1600)return
+  lastCheck=when()
+  mixes.forEach((mix,hall)=>{
+   let resync=false
+   mix.decks.forEach((d,i)=>{
+    const c=chains[i+hall*2]
+    if(!d.on||!c.src||ac.currentTime<c.at)return
+    const error=ClubRoom.position(d,when())-c.start-(ac.currentTime-c.at)*d.rate
+    const len=d.loop?d.loop.end-d.loop.start:cache.get(d.track)?.len||1
+    if(Math.abs(error-Math.round(error/len)*len)>.085){c.stamp='';resync=true}
+   })
+   if(resync)apply(mix,hall)
+  })
+ }
+ return {open,start(clock){when=clock;active=true;lastCheck=0;distance(...where)},
+  set(state,hall=0){
+   mixes[hall]=state
+   // Only retain decoded audio for the decks currently in use.
+   const used=new Set()
+   mixes.forEach(m=>m.decks.forEach(d=>used.add(d.track)))
+   for(const [key,entry] of cache)if(!used.has(key)){cache.delete(key);entry.abort.abort()}
+   apply(state,hall)
+  },
+  focus(hall){focus=hall},distance,check,context:()=>ac,
+  speech(on){const next=on?.49:1;if(next!==duck){duck=next;distance(...where)}},
+  mute(value){muted=value;if(!value)open();distance(...where)},
+  info:i=>cache.get(i),
+  level(i){
+   const c=chains[focus*2+i],mix=mixes[focus]
+   if(!c?.src||!mix)return 0
+   c.level.getFloatTimeDomainData(c.samples)
+   let peak=0
+   for(const v of c.samples)peak=Math.max(peak,Math.abs(v))
+   return Math.min(1,Math.max(0,1+20*Math.log10(Math.max(.001,peak*mix.decks[i].gain))/40))
+  },
+  async inspect(bytes){
+   const buffer=await ac.decodeAudioData(bytes.slice().buffer)
+   return buffer.duration
+  },
+  clear(){for(const key of cache.keys())if(key>=ClubLibrary.initial)cache.delete(key)},
+  stop(){active=false;mixes.length=0;for(const entry of cache.values())entry.abort.abort();cache.clear();focus=0;distance(0,-10,0);for(const c of chains)shut(c,ac.currentTime)}}
+}
+
+;
+// Pose in metres, +Y forward and +Z up. 15 bind-relative transforms drive the wardrobe.
+const ClubRig=(()=>{
+ const {sin,cos,hypot,sqrt,max,min,PI}=Math
+ const plus=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]]
+ const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]]
+ const scale=(a,s)=>[a[0]*s,a[1]*s,a[2]*s]
+ const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]
+ const norm=a=>scale(a,1/max(1e-8,hypot(...a)))
+ const rotate=(r,p)=>[0,1,2].map(j=>r[0][j]*p[0]+r[1][j]*p[1]+r[2][j]*p[2])
+ const combine=(r,b)=>b.map(axis=>rotate(r,axis))
+ function angles(x=0,y=0,z=0){
+  const a=cos(x),b=sin(x),c=cos(y),d=sin(y),e=cos(z),f=sin(z)
+  return [[e*c,f*c,-d],[e*d*b-f*a,f*d*b+e*a,c*b],[e*d*a+f*b,f*d*a-e*b,c*a]]
+ }
+ function legAxis(a,b){
+  const z=norm(sub(a,b)),x=norm(cross([0,1,0],z))
+  return [x,cross(z,x),z]
+ }
+ function pose(h,time,weights,out){
+  const [rest,groove,hands,side,shuffle,wave,walk,dj]=weights
+  const dance=groove+hands+side+shuffle+wave
+  const phase=sin(h.id*16.883),beat=h.beat*2*PI+phase*.28
+  const t=beat*.5,u=sin(t),v=cos(t),down=.5+.5*cos(beat)
+  const breath=sin(time*2.7+h.id),walkT=h.stride||0
+  const sw=sin(walkT),cw=cos(walkT)
+  const travel=.081*side+.036*hands+.048*groove+.068*wave+.046*shuffle
+  // Stagger the staff's reach, wipe and return instead of cycling a dance.
+  const cycle=time*(1.15+.09*h.style)+h.id*2.39
+  const serve=h.staff ? .5+.5*sin(cycle) : 0
+  const wipe=h.staff ? serve*sin(3*cycle) : 0
+  const swing=.045*wipe+travel*u+walk*.025*cw+rest*.009*breath
+  const z=.931-.04*walk+.031*walk*cw*cw-dance*(.028+.046*down)-.036*shuffle-.025*dj+rest*.003*breath
+  const hip=[swing,-dance*.033-down*.018*groove,z]
+  const pelvis=angles(-.017+.072*v*wave,-.047*u*dance,(.104*dance+.101*wave)*v+.126*walk*sw)
+  const root=angles(0,0,-h.yaw)
+  const height=h.preview?1:1+sin(h.id*5.49)*.026
+  const location=[h.x,h.y,h.z]
+  function joint(i,basis,center,ref){
+   const b=combine(root,basis)
+   const pos=plus(location,scale(rotate(root,sub(center,rotate(basis,ref))),height))
+   let q=i*16
+   for(let j=0;j<3;j++){
+    out[q++]=b[j][0]*height;out[q++]=b[j][1]*height;out[q++]=b[j][2]*height;out[q++]=0
+   }
+   out[q++]=pos[0];out[q++]=pos[1];out[q++]=pos[2];out[q]=1
+  }
+  joint(0,pelvis,hip,[0,0,.94])
+  const lean=-.105*serve-.016-.096*walk-.37*dj-.12*groove-.067*side-.105*shuffle+.117*wave*sin(t+.7)-.039*down*dance+.021*rest*breath
+  const rock=.117*side*v+.08*groove*u+.122*wave*sin(t-.7)+.043*hands*u-.045*walk*cw+.037*dj*sin(t*.5)
+  const twist=.15*wipe-.19*groove*v-.13*hands*v-.22*side*v-.17*shuffle*v+.213*wave*u-.154*walk*sw+.107*dj*sin(t*.5)
+  const torso=angles(lean,rock,twist)
+  const spine=plus(hip,rotate(pelvis,[0,0,.2]))
+  const top=(x,z)=>plus(spine,rotate(torso,[x,0,z-1.14]))
+  joint(1,torso,spine,[0,0,1.14])
+  const head=angles(-.15*serve+.41*lean-.11*down*dance-.222*dj+.041*breath,.53*rock-.056*v*dance,.46*twist+.145*sin(.5*t+phase)*dance+.105*rest*sin(time*.95+h.id))
+  joint(2,head,plus(top(0,1.495),rotate(torso,[0,.01,0])),[0,.01,1.495])
+  for(const s of [-1,1]){
+   const j=s<0?3:9,x=.2*s
+   const bounce=(.5+.5*u*s)
+   const alt=sin(t+s*1.56)
+   const raise=(hands*(.91+.09*s*u)+groove*max(0,s*phase)*.93*max(0,sin(.25*t))**2)
+   const fan=wave*(.51+.49*sin(t+s*.88))
+   const serving=h.staff ? (s===(h.id%2?1:-1)?serve:1-serve)*.63+.37 : 0
+   const upper=1.13*serving+(-.073*rest+.465*walk*sw*s+.18*dance+1.26*dj+.193*groove*s*v+.19*shuffle*s*u-.24*raise)
+   const spread=.145+.042*rest+.031*walk+.11*dj+.26*dance+.162*side*s*u+.32*groove*bounce+1.86*raise+1.89*fan
+   const turn=.29*wipe+s*(.17*dance+.125*walk+.01*dj-.41*raise-.26*fan)
+   const carry=h.cup&&s===1&&!h.dj
+   const R=combine(torso,carry?angles(.32+.07*sw*walk,-.21,.1):angles(upper,-s*spread,turn))
+   const shoulder=top(x,1.415)
+   joint(j,R,shoulder,[x,0,1.415])
+   const elbow=plus(shoulder,rotate(R,[0,0,-.297]))
+   const flex=(h.staff?1.18-.32*serving:.24)*rest+.423*walk+(1.113+.09*sin(.5*t+s))*dj+groove*(1.15+.41*s*u)+side*(1.47+.4*s*v)+shuffle*(1.04+.39*s*v)+.225*hands+.24*wave
+   const reach=1.16*raise+.46*fan+wave*.51*sin(t+s*.88-.7)
+   const lower=combine(R,carry?angles(1.38,0,.18):angles(flex,-s*reach,s*(.42*groove+.36*side+.06*dj+.11*rest+.18*shuffle)))
+   joint(j+1,lower,elbow,[x,0,1.118])
+   const wrist=plus(elbow,rotate(lower,[0,0,-.26]))
+   const hand=carry?lower:combine(lower,angles(-.12*rest-.067*walk-.38*dj+.232*dance*sin(t+s*.87),s*(.22*dance*sin(beat)-.056*rest),s*(.16+.58*dj+.36*wave*alt)))
+   joint(j+2,hand,wrist,[x,0,.858])
+   // A planted foot and a forward pole determine the knee using the cosine rule.
+   const hx=.098*s
+   const start=plus(hip,rotate(pelvis,[hx,0,0]))
+   const step=max(0,s*v),lift=max(0,s*cw)
+   const travelX=s*(.124+.046*dance+.076*side*step*step-.026*walk)+.071*shuffle*u
+   const travelY=.036*s*(1-walk)+.285*s*walk*sw+shuffle*.205*s*u+.043*s*groove
+   const high=.112*walk*lift+.04*step*(side+hands+groove)+shuffle*.144*step*step+.019*wave*bounce
+   const goal=[travelX,travelY,.092+high],delta=sub(goal,start),dist=hypot(...delta)
+   const dir=norm(delta),len=min(.8475,dist)
+   const along=(.43**2-.418**2+len*len)/(2*len)
+   const pole=norm(cross(dir,cross([.137*s,1,0],dir)))
+   const knee=plus(start,plus(scale(dir,along),scale(pole,sqrt(max(0,.43**2-along**2)))))
+   joint(j+3,legAxis(start,knee),start,[hx,0,.94])
+   joint(j+4,legAxis(knee,goal),knee,[hx,0,.51])
+   joint(j+5,angles(-.27*walk*lift+.35*shuffle*step*step,0,-.079*s-.19*s*shuffle*step),goal,[hx,0,.092])
+  }
+  return out
+ }
+ function mode(h){return h.dj?7:h.walk?6:h.dance||0}
+ function weights(h){return Float32Array.from({length:8},(_,i)=>+(i===mode(h)))}
+ return {pose,mode,weights}
+})()
+if(typeof module!=='undefined')module.exports=ClubRig
+
+;
+// Skinning for the supplied character. Coordinates use the same metre / +Z convention as the club.
+function clubDoor(g,program,bytes,image){
+ const v=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength)
+ const [vertices,indices,bones,frames]=[4,8,12,16].map(i=>v.getUint32(i,true))
+ const seconds=v.getFloat32(20,true),base=v.getFloat32(24,true)
+ const stride=22,first=28+bones*frames*64,last=first+stride*vertices
+ if(v.getUint32(0)!==0x53564e31||!bones||bones>32||!frames||!(seconds>0)||last+indices*2!==bytes.length)throw Error('The entrance model is damaged')
+ const transforms=new Float32Array(bytes.buffer,bytes.byteOffset+28,bones*frames*16)
+ const pose=new Float32Array(bones*16)
+ const p=program(`#version 300 es
+ layout(location=0) in vec3 position;
+ layout(location=1) in vec3 normal;
+ layout(location=2) in vec2 uv;
+ layout(location=3) in vec4 joints;
+ layout(location=4) in vec4 weights;
+ uniform mat4 rig[${bones}];
+ uniform mat3 basis;
+ uniform vec3 eye,foot;
+ uniform vec2 projection,turn;
+ uniform float lift;
+ out vec2 tex;
+ out vec3 N,P;
+ void main(){
+  ivec4 j=ivec4(joints);
+  mat4 m=rig[j.x]*weights.x+rig[j.y]*weights.y+rig[j.z]*weights.z+rig[j.w]*weights.w;
+  vec3 local=(m*vec4(position/8192.,1.)).xyz;
+  mat2 r=mat2(turn.x,turn.y,-turn.y,turn.x);
+  P=foot+vec3(r*local.xy,(local.z-lift)*length(turn));
+  N=mat3(m)*normal;
+  N.xy=r*N.xy/length(turn);
+  tex=uv;
+  vec3 q=(P-eye)*basis;
+  gl_Position=vec4(q.xy*projection,1.0008*q.z-.076,q.z);
+ }`,`#version 300 es
+ precision highp float;
+ in vec2 tex; in vec3 N,P;
+ uniform sampler2D albedo;
+ uniform vec3 eye,foot;
+ out vec4 color;
+ void main(){
+  vec3 n=normalize(N),v=normalize(eye-P);
+  vec3 a=texture(albedo,tex).rgb;
+  vec3 key=normalize(vec3(.4,-.78,.74)),edge=normalize(vec3(.64,.74,.46));
+  vec3 light=vec3(.39,.42,.49)+vec3(1.19,1.27,1.41)*max(0.,dot(n,key))+vec3(1.48,.57,.18)*max(0.,dot(n,edge));
+  float rim=pow(1.-clamp(dot(n,v),0.,1.),3.);
+  vec3 c=a*a*light*(.48+.52*smoothstep(0.,1.35,P.z-foot.z));
+  c+=vec3(.44,.55,.72)*pow(max(0.,dot(n,normalize(key+v))),28.)*.14;
+  c+=vec3(.93,.43,.22)*rim*(.042+.26*max(0.,dot(n,edge)));
+  c+=vec3(.046,.063,.078)*min(1.,length(eye-P)*.017);
+  color=vec4(sqrt(c/(.87+c)),1.);
+ }`)
+ const loc=Object.fromEntries(['eye','foot','lift','projection','basis','turn','albedo','rig[0]'].map(k=>[k,g.getUniformLocation(p,k)]))
+ const vao=g.createVertexArray()
+ g.bindVertexArray(vao)
+ g.bindBuffer(g.ARRAY_BUFFER,g.createBuffer())
+ g.bufferData(g.ARRAY_BUFFER,bytes.subarray(first,last),g.STATIC_DRAW)
+ for(const [i,n,type,norm,offset] of [[0,3,g.SHORT,false,0],[1,3,g.BYTE,true,6],[2,2,g.UNSIGNED_SHORT,true,10],[3,4,g.UNSIGNED_BYTE,false,14],[4,4,g.UNSIGNED_BYTE,true,18]]){
+  g.enableVertexAttribArray(i);g.vertexAttribPointer(i,n,type,norm,stride,offset)
+ }
+ g.bindBuffer(g.ELEMENT_ARRAY_BUFFER,g.createBuffer())
+ g.bufferData(g.ELEMENT_ARRAY_BUFFER,bytes.subarray(last),g.STATIC_DRAW)
+ g.bindVertexArray(null)
+ const T=g.TEXTURE_2D
+ g.activeTexture(g.TEXTURE6);g.bindTexture(T,g.createTexture())
+ g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL,true)
+ g.texImage2D(T,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,image)
+ g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL,false)
+ g.texParameteri(T,g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE);g.texParameteri(T,g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE)
+ g.generateMipmap(T)
+ g.useProgram(p)
+ const {x,y,z,angle,scale}=Berlin.door
+ g.uniform1i(loc.albedo,6);g.uniform1f(loc.lift,base);g.uniform3f(loc.foot,x,y,z)
+ g.uniform2f(loc.turn,scale*Math.cos(angle),scale*Math.sin(angle))
+ let camera,time
+ function draw(w,h){
+  const [X,Y,Z,yaw,pitch]=camera
+  if(Y> -12||Math.abs(X-x)>20||Z>0)return
+  const a=Math.sin(yaw),b=Math.cos(yaw),d=Math.cos(pitch),e=Math.sin(pitch)
+  if((x-X)*a+(y-Y)*b<-.75)return
+  const f=(time%seconds)/seconds*frames,i=Math.floor(f),frac=f-i
+  const l=i*pose.length,r=((i+1)%frames)*pose.length
+  for(let k=0;k<pose.length;k++)pose[k]=transforms[l+k]*(1-frac)+transforms[r+k]*frac
+  const zoom=1.13*Math.max(1,Math.min(1.52,.685*h/w))
+  g.useProgram(p);g.bindVertexArray(vao)
+  g.uniform3f(loc.eye,X,Y,Z);g.uniform2f(loc.projection,zoom,zoom*w/h)
+  g.uniformMatrix3fv(loc.basis,false,[b,-a,0,-a*e,-b*e,d,a*d,b*d,e])
+  g.uniformMatrix4fv(loc['rig[0]'],false,pose)
+  g.drawElements(g.TRIANGLES,indices,g.UNSIGNED_SHORT,0)
+  g.bindVertexArray(null)
+ }
+ return {prepare(cam,t){camera=cam;time=t},draw}
+}
+
+;
+// Conservative actor bounds in the same camera basis as project(). Keep the
+// reflection if it is in view even when the actor itself is above the image.
+function actorFrustum([x,y,z,yaw,pitch],aspect,reflect){
+ const a=Math.sin(yaw),b=Math.cos(yaw),c=Math.cos(pitch),s=Math.sin(pitch)
+ const sx=1.13*Math.max(1,Math.min(1.52,.685/aspect)),sy=sx*aspect
+ const radius=1.65,mx=radius*Math.hypot(sx,1),my=radius*Math.hypot(sy,1)
+ function inside(right,forward,dz){
+  const depth=forward*c+dz*s
+  return depth>=-radius&&right<=depth+mx&&Math.abs(dz*c-forward*s)*sy<=depth+my
+ }
+ return h=>{
+  const dx=h.x-x,dy=h.y-y,r=Math.abs(dx*b-dy*a)*sx,f=dx*a+dy*b
+  const body=inside(r,f,h.z+1-z)
+  const mirror=reflect&&h.z+1+radius>0&&inside(r,f,-h.z-1-z)
+  return (body?2:0)|(mirror?1:0)
+ }
+}
+if(typeof module!=='undefined')module.exports=actorFrustum
+
+// The same joint palette drives the detailed and distant meshes as well as reflections.
+function clubPeople(g,program,bytes){
+ const project=`
+ uniform vec3 eye,rightV,upV,front;
+ uniform vec2 size;
+ vec4 project(vec3 pos){
+  vec3 q=pos-eye;
+  float zoom=clamp(.685*size.y/size.x,1.,1.52),w=dot(q,front);
+  return vec4(dot(q,rightV)*zoom*1.13,dot(q,upV)*zoom*1.13*size.x/size.y,1.0008*w-.076,w);
+ }`
+ const vs=`#version 300 es
+ layout(location=0) in vec3 point;
+ layout(location=1) in vec3 norm;
+ layout(location=2) in vec3 dye;
+ layout(location=3) in vec4 skinInfo;
+ uniform mat4 bones[15];
+ uniform int pass;
+ uniform float tint;
+ out vec3 P,N,base,rest;
+ flat out int kind;
+ `+project+`
+ void main(){
+  int i=int(skinInfo.y),j=int(skinInfo.z);
+  float w=skinInfo.w/255.;
+  mat4 tr=bones[i]*(1.-w)+bones[j]*w;
+  rest=point/8192.;
+  P=(tr*vec4(rest,1.)).xyz;
+  N=mat3(tr)*norm;
+  kind=int(skinInfo.x);
+  base=dye*dye*(kind==5?tint:1.);
+  vec3 v=P;if(pass==1)v.z=-v.z;
+  gl_Position=project(v);
+ }`
+ const fs=`#version 300 es
+ precision highp float;
+ in vec3 P,N,base,rest;
+ flat in highp int kind;
+ uniform vec3 eye;
+ uniform float pulse,clock;
+ out vec4 color;
+ void main(){
+  vec3 n=normalize(N),v=normalize(eye-P),r=reflect(-v,n);
+  float rim=pow(max(0.,1.-abs(dot(v,n))),3.);
+  vec3 hot=vec3(1.,.049,.095),blue=vec3(.139,.32,1.);
+  float stage=max(.018,.39+.73*n.y+.37*n.z);
+  float cold=max(.018,.39-.71*n.x+.34*n.z);
+  float sweep=.5+.5*sin(.59*P.y-1.42*P.x+clock*1.41);
+  vec3 light=vec3(.13,.095,.205)+hot*stage*(.92+.84*pulse)+blue*cold*(.42+.86*sweep);
+  light+=vec3(.79,.27,.11)*clamp((P.x-4.)*.52,0.,1.);
+  if(P.y< -12.)light=P.x<0.?vec3(.97,.43,.22):vec3(.29,.64,.76);
+  ${typeof Berlin!=='undefined'?`
+  if(P.y< -18.){
+   hot=vec3(.99,.52,.24);blue=vec3(.42,.56,.81);
+   light=blue*(.14+.52*max(0.,n.z))+(hot+.42)*max(.0,n.y+.16)*(.31+7./(2.+abs(P.y+19.)));
+  }else if(P.z<-.31){
+   hot=vec3(1.,.22,.072);blue=vec3(.39,.29,.26);
+   light=vec3(.28,.11,.08)+hot*max(.06,n.z+.21)+blue*cold;
+  }else if(P.x< -11.2){
+   hot=vec3(.86,.093,.019);blue=vec3(1.,.59,.32);
+   light=vec3(.34,.074,.061)+hot*stage+blue*cold*.91;
+  }else light*=vec3(.98,.91,.89);
+  `:''}
+  float dist=length(eye-P);
+  light+=vec3(.46,.395,.33)*max(0.,dot(n,v)+.13)/(1.+dist*.46);
+  vec3 edge=blue*cold*.74+hot*stage*.96;
+  float gloss=kind==2?.91:kind==3?.39:kind==4?.12:kind==1?.064:.031;
+  vec3 shine=hot*pow(max(0.,r.y),17.)+blue*pow(max(0.,-r.x),14.)+vec3(.86,.64,.51)*pow(max(0.,r.z),20.);
+  float fold=kind==5||kind==0?.97+.03*sin(31.*rest.x+4.*sin(16.*rest.z+13.*rest.y)):1.;
+  vec3 a=base*light*fold*(.58+.42*smoothstep(.04,1.02,rest.z));
+  a+=shine*gloss+rim*(.25+gloss)*edge;
+  if(kind==1)a+=base*vec3(.165,.102,.056);
+  a+=min(dist*.047,1.)*${typeof Berlin!=='undefined'?'(P.y< -18.?vec3(.036,.043,.058):P.x< -11.2?vec3(.088,.022,.018):vec3(.053,.018,.048))':'vec3(.064,.013,.081)'};
+  color=vec4(sqrt(a/(.87+a)),1.);
+ }`
+ const p=program(vs,fs)
+ const shadow=program(`#version 300 es
+ `+project+`
+ uniform vec3 foot[112];
+ out vec2 uv;
+ void main(){
+  uv=vec2(gl_VertexID%2,gl_VertexID/2)*2.-1.;
+  gl_Position=project(foot[gl_InstanceID]+vec3(uv*vec2(.55,.38),.009));
+ }`,`#version 300 es
+ precision highp float;
+ in vec2 uv;out vec4 color;
+ void main(){color=vec4(.012,.006,.02,.69*max(0.,1.-dot(uv,uv)));}
+ `)
+ const meshes=[],view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength)
+ if(view.getUint32(0)!==0x50483036)throw Error('Character models are damaged')
+ let offset=4
+ for(let k=0;k<12;k++){
+  const n=view.getUint32(offset,true),count=view.getUint32(offset+4,true);offset+=8
+  const vao=g.createVertexArray()
+  g.bindVertexArray(vao)
+  g.bindBuffer(g.ARRAY_BUFFER,g.createBuffer())
+  g.bufferData(g.ARRAY_BUFFER,bytes.subarray(offset,offset+n*16),g.STATIC_DRAW)
+  offset+=n*16
+  for(const [i,num,type,unit,pos] of [[0,3,g.SHORT,false,0],[1,3,g.BYTE,true,6],[2,3,g.UNSIGNED_BYTE,true,9],[3,4,g.UNSIGNED_BYTE,false,12]]){
+   g.enableVertexAttribArray(i);g.vertexAttribPointer(i,num,type,unit,16,pos)
+  }
+  g.bindBuffer(g.ELEMENT_ARRAY_BUFFER,g.createBuffer())
+  g.bufferData(g.ELEMENT_ARRAY_BUFFER,bytes.subarray(offset,offset+count*2),g.STATIC_DRAW)
+  offset+=count*2;meshes.push({vao,count})
+ }
+ if(offset!==bytes.length)throw Error('Character models did not finish loading')
+ g.bindVertexArray(null)
+ const loc=(obj,name)=>g.getUniformLocation(obj,name)
+ const uniforms=obj=>Object.fromEntries(['eye','rightV','upV','front','size'].map(n=>[n,loc(obj,n)]))
+ // A tapered cup stays upright at the right palm, including in the reflection.
+ const cup=typeof Berlin!=='undefined'&&program(`#version 300 es
+ `+project+`
+ uniform vec3 palm;
+ uniform int pass;
+ out vec2 uv;
+ void main(){
+  int i=gl_VertexID/2;
+  float a=float(i%25)*6.2831853/24.;
+  float t=i>=25?1.:float(gl_VertexID%2);
+  float r=i>=25&&gl_VertexID%2==1?0.:mix(.044,.058,t);
+  vec3 v=palm+vec3(r*cos(a),r*sin(a),.177*t-.067);
+  uv=vec2(a,t);
+  if(pass==1)v.z=-v.z;
+  gl_Position=project(v);
+ }`,`#version 300 es
+ precision highp float;
+ in vec2 uv;
+ uniform vec3 drink;
+ uniform float fillLevel;
+ out vec4 color;
+ void main(){
+  vec3 c=uv.y<fillLevel?drink:vec3(.39,.34,.47);
+  if(abs(uv.y-.54)<.098)c=vec3(.07,.06,.11);
+  if(uv.y>.946||uv.y<.03)c=vec3(.95,.9,1.);
+  color=vec4(c*(.76+.24*cos(uv.x*2.))+.18*pow(abs(sin(uv.x)),14.),1.);
+ }`)
+ const cupCam=cup&&uniforms(cup)
+ const cupLoc=cup&&['palm','pass','drink','fillLevel'].map(name=>loc(cup,name))
+ const palette=cup&&Berlin.drinks.map(([,,hex])=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255))
+ function drawCups(pass,w,h){
+  let ready=false
+  for(const a of visible){
+   const held=a.person.cup
+   if(!held||a.person.dj||!(a.passes&pass)||!palette[held.kind])continue
+   if(!ready){
+    g.useProgram(cup);perspective(cupCam,w,h);g.uniform1i(cupLoc[1],pass)
+    ready=true
+   }
+   const b=a.bones,j=11*16
+   const palm=k=>b[j+12+k]+.16*b[j+k]+.747*b[j+8+k]
+   g.uniform3f(cupLoc[0],palm(0),palm(1),palm(2))
+   g.uniform3f(cupLoc[2],...palette[held.kind])
+   g.uniform1f(cupLoc[3],held.left*.3)
+   g.drawArrays(g.TRIANGLE_STRIP,0,50)
+   g.drawArrays(g.TRIANGLE_STRIP,50,50)
+  }
+ }
+ const cam=uniforms(p),shadowCam=uniforms(shadow)
+ const poseLoc=loc(p,'bones[0]'),footLoc=loc(shadow,'foot[0]'),passLoc=loc(p,'pass'),tintLoc=loc(p,'tint'),timeLoc=loc(p,'clock'),beatLoc=loc(p,'pulse')
+ const {sin,cos,hypot}=Math
+ let camera,time,beat
+ const actors=new Map(),visible=[],seen=new Set()
+ const batch=112,feet=new Float32Array(batch*3)
+ function prepare(list,view,t,b,aspect){
+  const dt=Math.max(.001,Math.min(.1,t-(time??t)))
+  camera=view;time=t;beat=b;visible.length=0
+  const [x,y,z]=view
+  const berlin=typeof Berlin!=='undefined'
+  const inView=actorFrustum(view,aspect,!berlin||(z>.1&&x> -11&&y> -10))
+  seen.clear()
+  for(const h of list){
+   seen.add(h.id)
+   const dx=h.x-x,dy=h.y-y,d=hypot(dx,dy)
+   const passes=inView(h)
+   if((d<.43&&Math.abs(h.z-z)<2.7)||!Number.isFinite(h.z)||!passes)continue
+   let a=actors.get(h.id)
+   if(!a){
+    a={bones:new Float32Array(15*16),weights:ClubRig.weights(h)}
+    actors.set(h.id,a)
+   }
+   const mode=ClubRig.mode(h)
+   for(let j=0;j<a.weights.length;j++){
+    a.weights[j]+=((j===mode?1:0)-a.weights[j])*(1-Math.exp(-dt*(mode===6?17:11)))
+   }
+   ClubRig.pose(h,time,a.weights,a.bones)
+   a.style=h.style*2;a.detail=d<(h.npc?4.6:7)
+   a.tint=h.npc?(.052+(typeof Berlin!=='undefined'?.19:.843)*(.5+.5*sin(h.id*16.76))):1
+   a.passes=passes;a.person=h
+   visible.push(a)
+  }
+  for(const id of actors.keys())if(!seen.has(id))actors.delete(id)
+ }
+ function perspective(loc,w,h){
+  const [x,y,z,yaw,pitch]=camera,a=sin(yaw),b=cos(yaw),d=cos(pitch),e=sin(pitch)
+  g.uniform3f(loc.eye,x,y,z);g.uniform3f(loc.rightV,b,-a,0);g.uniform3f(loc.upV,-a*e,-b*e,d)
+  g.uniform3f(loc.front,a*d,b*d,e);g.uniform2f(loc.size,w,h)
+ }
+ function draw(pass,w,h){
+  if(!visible.length)return
+  if(pass===2){
+   g.useProgram(shadow);perspective(shadowCam,w,h)
+   g.enable(g.BLEND);g.depthMask(false);g.blendFunc(g.SRC_ALPHA,g.ONE_MINUS_SRC_ALPHA)
+   // The uniform array limits one draw call, never the number of people.
+   let count=0
+   function flush(){
+    g.uniform3fv(footLoc,feet,0,count*3)
+    g.drawArraysInstanced(g.TRIANGLE_STRIP,0,4,count)
+    count=0
+   }
+   for(const a of visible)if(a.passes&2){
+    const p=a.person
+    feet[count*3]=p.x;feet[count*3+1]=p.y;feet[count*3+2]=p.z
+    if(++count===batch)flush()
+   }
+   if(count)flush()
+   g.depthMask(true);g.disable(g.BLEND)
+  }
+  g.useProgram(p);perspective(cam,w,h)
+  g.uniform1f(timeLoc,time);g.uniform1f(beatLoc,beat);g.uniform1i(passLoc,pass)
+  for(const a of visible){
+   if(!(a.passes&pass))continue
+   const mesh=meshes[a.style+((pass===2&&a.detail)?0:1)]
+   g.bindVertexArray(mesh.vao);g.uniformMatrix4fv(poseLoc,false,a.bones);g.uniform1f(tintLoc,a.tint)
+   g.drawElements(g.TRIANGLES,mesh.count,g.UNSIGNED_SHORT,0)
+  }
+  g.bindVertexArray(null)
+  if(cup)drawCups(pass,w,h)
+ }
+ return {prepare,draw}
+}
+
+;
+// The room owns transport. Only the current DJ's gestures send commands.
+function clubMixer(audio,send){
+ const $id=id=>document.getElementById(id)
+ const root=$id('mixer'),keys=['high','mid','bass','filter']
+ const params={
+  high:['HI','High',-24,9,1,0],mid:['MID','Mid',-24,9,1,0],bass:['LOW','Low',-24,9,1,0],
+  filter:['FILTER','Filter',-1,1,.01,0],rate:['TEMPO','Tempo',.8,1.2,.001,1],gain:['VOL','Volume',0,1,.01,.85],
+  fade:['','Crossfader',0,1,.01,.5]
+ }
+ const channels=['A','B'],pending=new Map(),pots=[]
+ let state=null,clock=0,last=0
+ const text=(el,v)=>{if(el.textContent!==v)el.textContent=v}
+ const pressed=(el,on)=>el.setAttribute('aria-pressed',String(!!on))
+ const stamp=s=>[Math.floor(s/60),Math.floor(s%60)].map(n=>String(n).padStart(2,'0')).join(':')
+ function flush(){
+  if(!root.hidden)for(const m of pending.values())send(m)
+  pending.clear()
+ }
+ function command(side,key,value,index){
+  if(!state||root.hidden)return
+  flush();send({t:'mix',side,key,value,index})
+ }
+ function range(side,key){
+  const [,label,min,max,step]=params[key]
+  return '<input type="range" min="'+min+'" max="'+max+'" step="'+step+'" data-key="'+key+'" data-side="'+side+'" aria-label="'+label+' '+channels[side]+'">'
+ }
+ function control(input){
+  const side=Number(input.dataset.side||0),key=input.dataset.key||'fade',slot=side+key
+  const [,title,min,max,step,zero]=params[key]
+  const wrap=input.parentElement,rotary=keys.includes(key),fx=key==='filter'
+  const value=wrap.querySelector('output')
+  let drag=null
+  function paint(v){
+   const ratio=(v-min)/(max-min)
+   let label=Math.round(v*100)+'%'
+   if(key==='rate')label=(v>1?'+':'')+((v-1)*100).toFixed(1)+'%'
+   if(rotary){
+    const degrees=141*v/(v<0?-min:max)
+    wrap.style.setProperty('--angle',degrees+'deg')
+    wrap.style.setProperty('--start',Math.min(0,degrees)+'deg')
+    wrap.style.setProperty('--arc',Math.abs(degrees)+'deg')
+    label=fx?(v===0?'OFF':(v>0?'HP ':'LP ')+Math.round(Math.abs(v)*100)):(v>0?'+':'')+v+' dB'
+   }else wrap.style.setProperty('--at',100*(key==='gain'?1-ratio:ratio)+'%')
+   if(value)text(value,label)
+   input.setAttribute('aria-valuetext',label)
+   wrap.title=title+' · '+label+' · Double-click to reset'
+  }
+  function change(v){
+   input.value=v
+   const real=+input.value
+   paint(real)
+   pending.set(slot,{t:'mix',side,key,value:real})
+  }
+  input.oninput=()=>change(input.value)
+  input.onchange=flush
+  input.ondblclick=e=>{e.preventDefault();change(zero);flush()}
+  input.addEventListener('wheel',e=>{
+   if(!e.deltaY||e.ctrlKey)return
+   e.preventDefault()
+   const unit=fx?.04:key==='gain'||key==='fade'?.02:step
+   change(+input.value-Math.sign(e.deltaY)*unit)
+  },{passive:false})
+  if(rotary){
+   input.onpointerdown=e=>{
+    if(e.button!==0||drag)return
+    e.preventDefault();input.focus({preventScroll:true});input.setPointerCapture(e.pointerId)
+    const v=+input.value
+    drag={id:e.pointerId,x:e.clientX,y:e.clientY,ratio:v/(v<0?-min:max)}
+    wrap.classList.add('turning')
+   }
+   input.onpointermove=e=>{
+    if(drag?.id!==e.pointerId)return
+    const ratio=drag.ratio+(drag.y-e.clientY+e.clientX-drag.x)/(e.shiftKey?360:85)
+    change(ratio*(ratio<0?-min:max))
+   }
+   input.onpointerup=input.onpointercancel=input.onlostpointercapture=e=>{
+    if(drag?.id!==e.pointerId)return
+    drag=null;wrap.classList.remove('turning');flush()
+   }
+  }
+  pots.push(mix=>{
+   if(drag||input.matches(':active')||pending.has(slot))return
+   input.value=key==='fade'?mix.fade:mix.decks[side][key]??zero
+   paint(+input.value)
+  })
+ }
+ function knob(side,key){
+  return '<label class="dial"><i></i><output></output>'+range(side,key)+'</label>'
+ }
+ $id('tone').innerHTML=keys.map(key=>'<div class="eq">'+knob(0,key)+'<b>'+params[key][0]+'</b>'+knob(1,key)+'</div>').join('')
+ const volume=side=>'<div class="channel"><b>'+channels[side]+'</b><label class="rail vertical"><i></i>'+range(side,'gain')+'</label></div>'
+ $id('levels').innerHTML=volume(0)+'<div class="meters" aria-hidden="true"><div><i></i></div><div><i></i></div></div>'+volume(1)
+ const meters=Array.from($id('levels').querySelectorAll('.meters i'))
+ const jogHTML='<div class="wheel"><div class="rim">'+Array.from({length:16},(_,i)=>'<i style="--notch:'+i*22.5+'deg"></i>').join('')+
+  '</div><div class="platter"><div class="ring"></div><div class="needle"></div>'+
+  '<div class="hub"><svg viewBox="0 0 30 26"><path d="M1 22 9 4h5L6 22zm8 0 8-18h5l-8 18zm8 0 8-18h5l-8 18z"/></svg></div></div></div>'
+ function build(side){
+  const deck=document.createElement('section'),ch=channels[side]
+  deck.className='surface deck'+ch
+  deck.setAttribute('aria-label','Deck '+ch)
+  const button=(key,name,label,help)=>'<button class="'+key+'" aria-label="'+name+' '+ch+'" title="'+help+'">'+label+'</button>'
+  deck.innerHTML='<div class="screen"><div class="trackrow"><b>'+ch+'</b><div class="picker"><select aria-label="Track '+ch+'"></select></div><time>00:00</time><strong></strong><small>BPM</small></div>'+
+   '<div class="scope" title="Seek"><div class="wave">'+('<i></i>'.repeat(128))+'</div><mark hidden></mark><u></u><input type="range" aria-label="Position '+ch+'" min="0" max="1" step=".001"></div></div>'+
+   '<div class="transport">'+button('sync','Sync','SYNC','Match tempo and bar position to the other deck')+
+   button('loop','Loop','4 BEAT','Toggle a one-bar loop')+
+   button('cue','Cue','CUE','Return to the start and pause')+
+   button('play','Playback','<svg viewBox="0 0 28 20"><path d="M2 3v14l11-7zM16 3h3v14h-3zM22 3h3v14h-3z"/></svg>','Play or pause')+'</div>'+
+   '<div class="jog" tabindex="0" role="slider" aria-label="Jog wheel '+ch+'" aria-valuemin="0" aria-valuemax="1" title="Turn to seek. One turn equals four beats">'+jogHTML+'</div>'+
+   '<label class="rail vertical tempo"><b>TEMPO</b><i></i><output></output>'+range(side,'rate')+'</label>'+
+   '<div class="performance"><b>HOT CUE</b><div class="pads">'+[1,2,3,4].map(n=>button('pad','Hot Cue '+n,String(n),'Set cue point. Hold to clear')).join('')+'</div></div>'
+  $id('decks').append(deck)
+  const q=s=>deck.querySelector(s),select=q('select'),wave=q('.scope'),progress=q('u'),seek=q('.scope input')
+  const jog=q('.jog'),wheel=q('.wheel'),bars=q('.wave').children,loopBar=q('mark')
+  const play=q('.play'),loop=q('.loop'),sync=q('.sync'),bpm=q('strong'),time=q('time')
+  const pads=[...deck.querySelectorAll('.pad')]
+  const deckState=()=>state.decks[side]
+  const length=()=>audio.info(deckState().track)?.len||0
+  let drawn=null,drag=null,spin=0,spinTime=0,meter=0
+  function options(){
+   const selected=select.value
+   select.replaceChildren()
+   for(const [i,t] of Tracks.entries()){
+    const item=new Option(t.name+' · '+(t.pending?'Loading…':t.artist),i)
+    item.disabled=!!t.pending;select.add(item)
+   }
+   if(Tracks[selected])select.value=selected
+  }
+  options()
+  select.onchange=()=>{command(side,'track',+select.value);select.blur()}
+  play.onclick=()=>command(side,'play',deckState().on?0:1)
+  q('.cue').onclick=()=>command(side,'cue',0)
+  sync.onclick=()=>command(side,'sync',1)
+  loop.onclick=()=>{if(length())command(side,'loop',length())}
+  const current=()=>length()?ClubRoom.position(deckState(),clock)%length():0
+  const wrap=pos=>(pos%length()+length())%length()
+  const jump=pos=>{if(length())command(side,'seek',wrap(pos))}
+  seek.oninput=()=>progress.style.left=+seek.value*100+'%'
+  seek.onchange=()=>jump(+seek.value*length())
+  jog.onpointerdown=e=>{
+   if(e.button!==0||!length()||drag)return
+   e.preventDefault();jog.focus({preventScroll:true});jog.setPointerCapture(e.pointerId)
+   const rect=jog.getBoundingClientRect(),x=rect.left+rect.width/2,y=rect.top+rect.height/2
+   drag={x,y,angle:Math.atan2(e.clientY-y,e.clientX-x),turn:0,from:current(),id:e.pointerId}
+   jog.classList.add('scrubbing')
+  }
+  jog.onpointermove=e=>{
+   if(e.pointerId!==drag?.id)return
+   const a=Math.atan2(e.clientY-drag.y,e.clientX-drag.x),diff=a-drag.angle
+   drag.turn+=Math.atan2(Math.sin(diff),Math.cos(diff))/(2*Math.PI)
+   drag.angle=a
+  }
+  const scrubbed=()=>wrap(drag.from+drag.turn*240/Tracks[deckState().track].bpm)
+  jog.onpointerup=jog.onpointercancel=jog.onlostpointercapture=e=>{
+   if(e.pointerId!==drag?.id)return
+   if(e.type==='pointerup'&&Math.abs(drag.turn)>.002)jump(scrubbed())
+   spin+=drag.turn*360;drag=null;jog.classList.remove('scrubbing')
+  }
+  jog.onkeydown=e=>{
+   if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End'].includes(e.key))return
+   e.preventDefault()
+   const step=e.shiftKey?240/Tracks[deckState().track].bpm:.1
+   jump(e.key==='Home'?0:e.key==='End'?length()-.1:current()+(e.key==='ArrowRight'||e.key==='ArrowUp'?step:-step))
+  }
+  pads.forEach((pad,i)=>{
+   let timer,held=false
+   const clear=()=>{clearTimeout(timer);held=true;command(side,'pad',-1,i)}
+   pad.onpointerdown=e=>{
+    if(e.button!==0)return
+    held=false;pad.setPointerCapture(e.pointerId);timer=setTimeout(clear,620)
+   }
+   pad.onpointerup=pad.onpointercancel=pad.onlostpointercapture=()=>clearTimeout(timer)
+   pad.oncontextmenu=e=>{e.preventDefault();clear()}
+   pad.onclick=e=>{
+    if(e.shiftKey)clear()
+    else if((!held||e.detail===0)&&length())command(side,'pad',current(),i)
+    held=false
+   }
+  })
+  function update(d){
+   select.value=String(d.track)
+   const other=state.decks[1-side],rate=Tracks[d.track].bpm*d.rate
+   text(bpm,rate.toFixed(1))
+   pressed(play,d.on);pressed(loop,d.loop)
+   sync.classList.toggle('matched',d.on&&other.on&&Math.abs(rate-Tracks[other.track].bpm*other.rate)<.02)
+   loopBar.hidden=!d.loop
+   pads.forEach((pad,i)=>{
+    const point=d.pads?.[i]
+    pressed(pad,point!=null)
+    pad.title=point==null?'Set cue point '+(i+1):'Play from '+stamp(point)+' · Hold to clear'
+   })
+  }
+  function tick(d,t){
+   const info=audio.info(d.track),len=info?.len||0
+   if(info!==drawn){
+    for(let i=0;i<bars.length;i++)bars[i].style.height=Math.max(2,(info?.peaks?.[i]||0)*96)+'%'
+    drawn=info?.peaks?info:null
+   }
+   const pos=len?(drag?scrubbed():seek.matches(':active')?+seek.value*len:current()):0
+   const ratio=len?pos/len:0
+   text(time,len?stamp(pos):'––:––')
+   progress.style.left=ratio*100+'%'
+   if(!seek.matches(':active'))seek.value=ratio
+   jog.setAttribute('aria-valuenow',ratio.toFixed(3));jog.setAttribute('aria-valuetext',time.textContent)
+   if(d.loop&&len){loopBar.style.left=100*d.loop.start/len+'%';loopBar.style.width=(d.loop.end-d.loop.start)*100/len+'%'}
+   if(!drag&&d.on&&len)spin=(spin+Math.max(0,Math.min(80,t-spinTime))*.2*d.rate)%360
+   spinTime=t
+   wheel.style.transform='rotate('+(spin+(drag?.turn||0)*360)+'deg)'
+   meter=Math.max(meter-.055,audio.level(side))
+   meters[side].style.height=Math.round(meter*14)/14*100+'%'
+  }
+  return {update,tick,options}
+ }
+ const controllers=channels.map((_,side)=>build(side))
+ root.querySelectorAll('input[data-key],#fade').forEach(control)
+ let lastSend=0
+ return {
+  refresh(){controllers.forEach(c=>c.options())},
+  update(mix){
+   state=mix
+   for(const paint of pots)paint(mix)
+   controllers.forEach((c,i)=>c.update(mix.decks[i]))
+  },
+  tick(t){
+   clock=t
+   if(t-lastSend>=55){lastSend=t;flush()}
+   if(!state||root.hidden||t-last<24)return
+   last=t;controllers.forEach((c,i)=>c.tick(state.decks[i],t))
+  },
+  reset(){pending.clear();state=null;last=lastSend=clock=0}
+ }
+}
+
+;
+function ClubLive({canvas,frame}){
+ const {sin,cos,PI}=Math,wall=()=>performance.now()
+ const colors=['#ff552d','#4c7bff','#b774ff','#36cda4','#f1e7ce','#ff579a'],styles=['Bomber','Denim','Ultraviolet','Mint','Sand','Fuchsia']
+ const guest=()=>({x:0,y:-9.75,z:0,yaw:0,pitch:.055,dance:0,walk:false,stride:0})
+ let cameraFloor=0
+ let session=null,active=false,solo=false,isHost=false,self=guest(),myID,style=0,people=[],dj=null,queue=[],mix=null,mode='home',muted=false,preview=false
+ let nextSend=0,lastPose='',msgTimeout,keys={},joy=[0,0],previewStart=0,lastFrame=0
+ const remotes=new Map(),contacts=new Map()
+ let stages=[],hall=0,autoTimer
+ const desk=()=>ClubRoom.consoles[hall]
+ const near=()=>desk().near(self)
+ const stageOf=id=>stages.findIndex(s=>s.dj===id||s.queue.includes(id))
+ const atDesk=id=>stages.some(s=>s.dj===id)
+ let orbit=0,returnSpot=null,boothRequestedUntil=0
+ const moves=['Dance','Groove','Hands up','Two-step','Shuffle','Wave']
+ for(const [i,title] of moves.entries()){
+  const b=document.createElement('button')
+  b.textContent=i?title:'Stop';b.title=i?String(i)+' · '+title:'Stop dancing'
+  b.onclick=()=>dance(i)
+  $('dances').append(b)
+ }
+ const send=m=>session?.send(['mix','release','booth'].includes(m.t)?{...m,hall}:m)
+ const now=()=>session?.time()??wall()
+ const sound=clubAudio(toast),mixer=clubMixer(sound,send)
+ const label=p=>p?.name||'Guest'
+ const find=id=>people.find(p=>p.id===id)
+ function toast(s,duration=3200){
+  $('msg').hidden=false;$('msg').textContent=s
+  clearTimeout(msgTimeout);msgTimeout=setTimeout(()=>$('msg').hidden=true,duration)
+ }
+ function resetInput(){keys={};contacts.clear();joy=[0,0]}
+ const sym=(id,key)=>$(id).querySelector('use').setAttribute('href','#'+key)
+ document.querySelectorAll('.bars').forEach(el=>{
+  for(let i=0;i<11;i++){const bar=document.createElement('i');bar.style.setProperty('--n',i);el.append(bar)}
+ })
+ try{$('nick').value=localStorage.getItem('phase-nick')||'';style=+localStorage.getItem('phase-fit')||0;if(!colors[style])style=0}catch{}
+ function look(n){
+  style=n;$('styleName').textContent=styles[n]
+  Array.from($('looks').children).forEach((el,i)=>el.setAttribute('aria-pressed',String(i===style)))
+ }
+ for(let i=0;i<colors.length;i++){
+  const el=document.createElement('button');el.type='button';el.style.setProperty('--dye',colors[i])
+  el.setAttribute('aria-label',styles[i]);el.onclick=()=>look(i);$('looks').append(el)
+ }
+ look(style)
+ function togglePreview(){
+  preview=!preview
+  if(preview){
+   sound.open();sound.mute(false);sound.start(wall);sound.distance(0,-4)
+   const d={at:wall(),pos:0,rate:1,gain:.65,bass:0,mid:0,high:0}
+   previewStart=d.at
+   sound.set({decks:[{...d,on:true,track:0},{...d,on:false,track:1}],fade:0})
+  }else sound.stop()
+  $('listen').classList.toggle('on',preview);sym('listen',preview?'silent':'sound')
+  $('listen').querySelector('span').textContent=preview?'Stop preview':'Preview set'
+ }
+ $('listen').onclick=togglePreview
+ function menu(create,code=''){
+  isHost=create;mode='setup'
+  $('setup').hidden=false;$('lobby').classList.add('setup');$('codeBox').hidden=create
+  $('door').textContent=create?'New room':'Join room'
+  $('enter').disabled=false;$('enter').textContent=create?'Open room':'Enter club'
+  $('policy').textContent=create?'Share the invite link with friends. Keep this tab open to host the party.':'Connect directly to the host via WebRTC. Only accept invites from people you know.'
+  $('error').textContent='';$('code').value=code
+ }
+ $('roam').onclick=()=>{
+  if(session||mode!=='home')return
+  if(preview)togglePreview()
+  sound.open();sound.mute(muted)
+  isHost=false
+  session=ClubRoom.solo({profile:{name:$('nick').value.trim()||'Guest',style},event:receive})
+ }
+ $('create').onclick=()=>menu(true)
+ $('join').onclick=()=>menu(false)
+ function resetLink(){history.replaceState(null,'',location.pathname+location.search)}
+ function cancel(){
+  session?.stop();session=null;ClubLibrary.clear();mode='home';resetLink()
+  $('lobby').classList.remove('setup');$('setup').hidden=true
+ }
+ $('cancel').onclick=cancel
+ function parseCode(s){return s.trim().split('#room=').pop().toUpperCase().replace(/[\s-]/g,'')}
+ function invited(){
+  if(location.hash.startsWith('#room=')&&!active){session?.stop();session=null;menu(false,parseCode(location.hash))}
+ }
+ invited();window.addEventListener('hashchange',invited)
+ $('setup').onsubmit=e=>{
+  e.preventDefault()
+  const room=isHost?ClubRoom.code():parseCode($('code').value)
+  if(!ClubRoom.valid(room)){$('error').textContent='Enter the 10-character code or paste a link.';return}
+  const name=$('nick').value.trim()||'Guest '+room.slice(-3)
+  try{localStorage.setItem('phase-nick',name);localStorage.setItem('phase-fit',style)}catch{}
+  if(preview)togglePreview()
+  sound.open();sound.mute(muted)
+  $('error').textContent='';$('enter').disabled=true;$('enter').textContent='Connecting…'
+  session=ClubRoom.connect({room,create:isHost,profile:{name,style},event:receive})
+ }
+ let voice,lastNearby=''
+ function voices({mic,pending,problem,near,talkers,connected}){
+  const btn=$('voiceBtn'),toggle=$('micToggle'),status=$('micStatus')
+  if(mic!==btn.classList.contains('armed'))sym('voiceBtn',mic?'micIcon':'micOff')
+  btn.classList.toggle('armed',mic);btn.classList.toggle('talking',talkers.has(myID))
+  btn.title=mic?'Mic on · V':'Voice chat · V'
+  toggle.classList.toggle('armed',mic);toggle.setAttribute('aria-pressed',String(mic))
+  function write(el,s){if(el.textContent!==s)el.textContent=s}
+  write(toggle.querySelector('span'),mic?'Mute mic':pending?'Cancel':'Enable mic')
+  status.classList.toggle('issue',!!problem)
+  write(status,problem||(pending?'Allow microphone access in your browser':mic?
+   (talkers.has(myID)?'Speaking':'Mic on')+' · Connected '+connected:
+   muted||!+$('voiceLevel').value?'Voices muted':'Listening only'))
+  for(const [id,p] of remotes)p.el.classList.toggle('talking',talkers.has(id))
+  const key=JSON.stringify(near),list=$('neighbors')
+  if(key!==lastNearby){
+   lastNearby=key;list.replaceChildren()
+   if(!near.length){
+    const empty=document.createElement('small');empty.textContent='Nobody nearby';list.append(empty)
+   }
+   for(const p of near){
+    const row=document.createElement('div'),name=document.createElement('span'),mute=document.createElement('button')
+    row.className='bar';name.textContent=p.name
+    name.title=p.mic?(p.linked?'Mic on':'Connecting…'):'Listening'
+    mute.className='plain';mute.textContent=p.blocked?'Unmute':'Mute'
+    mute.setAttribute('aria-label',mute.textContent+' · '+p.name)
+    mute.onclick=()=>voice?.block(p.id)
+    row.append(name,mute);list.append(row)
+   }
+  }
+  near.forEach((p,i)=>list.children[i].classList.toggle('talking',talkers.has(p.id)))
+ }
+ function voiceVolume(){
+  const v=+$('voiceLevel').value
+  $('voicePercent').textContent=v+'%';voice?.level(v/100,muted)
+ }
+ $('voiceLevel').oninput=voiceVolume
+ $('voiceBtn').onclick=()=>panel('voicePanel')
+ $('closeVoice').onclick=()=>panel()
+ $('micToggle').onclick=()=>voice?.toggle()
+ const panels=['inviteBox','roster','songs','chatPanel','voicePanel','confirm']
+ const wc=Berlin.wc
+ let doors=wc?.cubicles.map(c=>c.initial),promptKey=''
+ function receiveDoors(states,first=false){
+  if(!wc||!Array.isArray(states)||states.length!==wc.travel.length)return
+  const old=doors
+  doors=states.slice()
+  if(first)wc.travel.set(doors)
+  for(let i=0;i<doors.length;i++)wc.closing[i]=!doors[i]&&wc.travel[i]>0
+  // Reconcile an entrance crossed locally while a remote close was in flight.
+  const c=wc.nearDoor(self)
+  if(c&&old[c.id]&&!doors[c.id]&&wc.threshold(c,self)){
+   self.y=c.y+(wc.stall(self)===c.id?-.41:.41)*c.s
+   pose(true)
+  }
+  sound.distance(self.x,self.y,self.z)
+ }
+ function updateDoors(dt){
+  const c=wc.nearDoor(self)
+  let changed=false
+  for(let i=0;i<doors.length;i++){
+   const to=+doors[i],a=wc.travel[i]
+   if(to===a)continue
+   wc.travel[i]=a+Math.sign(to-a)*Math.min(dt/.42,Math.abs(to-a))
+   if(!wc.travel[i])wc.closing[i]=false
+   if(c?.id===i)changed=true
+  }
+  if(changed)sound.distance(self.x,self.y,self.z)
+  const id=c?.id,busy=c&&wc.stall(self)!==id&&people.some(p=>p.id!==myID&&wc.stall(p)===id)
+  const key=c?[id,doors[id],busy].join('/'):'-'
+  if(key===promptKey)return
+  promptKey=key
+  const b=$('slide')
+  b.hidden=!c;$('booth').hidden=!!c
+  if(!c)return
+  b.disabled=!!busy
+  b.querySelector('span').textContent=(busy?'Occupied':doors[id]?'Close':'Open')+' · '+String(id-wc.rooms[c.room].first+1).padStart(2,'0')
+  b.classList.toggle('shut',!doors[id])
+ }
+ $('slide').onclick=()=>{
+  const c=wc.nearDoor(self)
+  if(!c||!active||held())return
+  if(doors[c.id]&&wc.threshold(c,self)){toast('Step away from the door.');return}
+  pose(true)
+  send({t:'slide',id:c.id,open:!doors[c.id]})
+  canvas.focus()
+ }
+
+ let sipUntil=0
+ function barHUD(third){
+  const cup=self.cup,hand=$('hand')
+  const hideOrder=!!cup||wall()<sipUntil||!Berlin.barAt(self)
+  if($('order').hidden!==hideOrder)$('order').hidden=hideOrder
+  if($('sip').hidden!==!cup)$('sip').hidden=!cup
+  const hide=third||held()||(!cup&&wall()>=sipUntil)
+  hand.toggleAttribute("hidden",hide)
+  if(!hide){
+   const lift=Math.max(0,Math.sin(Math.PI*Math.max(0,sipUntil-wall())/800))
+   const bob=self.walk?sin(self.stride)*3:sin(wall()*.002)*1.3
+   hand.style.transform='translate('+(-20*lift)+'vw,'+(bob-13*lift*innerHeight/100)+'px) rotate('+(-4-19*lift+bob*.4)+'deg)'
+  }
+ }
+ let lastZone=-1
+ {
+  panels.push('floors','barMenu')
+  $('order').onclick=()=>{
+   const at=Berlin.barAt(self)
+   if(!active||!at||self.cup||held())return
+   $('barTitle').textContent=at
+   panel('barMenu')
+   $('barList').firstElementChild.focus()
+  }
+  $('closeBar').onclick=()=>{panel();canvas.focus()}
+  for(const [kind,[name,note,color]] of Berlin.drinks.entries()){
+   const b=document.createElement('button')
+   b.style.setProperty('--drink',color)
+   b.innerHTML='<i></i><span>'+name+'<small>'+note+'</small></span><kbd>'+(kind+1)+'</kbd>'
+   b.onclick=()=>{
+    if(!active||$('barMenu').hidden||self.cup)return
+    panel();canvas.focus();pose(true);send({t:'order',kind})
+   }
+   $('barList').append(b)
+  }
+  $('sip').onclick=()=>{
+   if(!active||held()||!self.cup||wall()<sipUntil)return
+   sipUntil=wall()+800
+   send({t:'sip'});canvas.focus()
+  }
+  $('where').onclick=()=>panel('floors')
+  $('hideFloors').onclick=()=>panel()
+  for(const [i,[name,description,x,y,z,yaw,pitch]] of Berlin.stops.entries()){
+   const b=document.createElement('button'),title=document.createElement('strong'),detail=document.createElement('small')
+   if(i>=7)b.title=description
+   title.textContent=name;detail.textContent=description;b.append(title,detail)
+   b.onclick=()=>{
+    panel()
+    if(wall()<boothRequestedUntil||stageOf(myID)>=0){toast('End your set or leave the DJ queue first.');return}
+    if(self.dance)dance(0)
+    place({x,y,z,yaw,pitch});actions();canvas.focus()
+   }
+   if(i===3||i===5){
+    const status=document.createElement('span')
+    status.className='setInfo';status.id=i===3?'mainSet':'panoSet'
+    b.append(status)
+   }
+   $('destinations').append(b)
+  }
+ }
+ function updateZone(){
+  const next=Berlin.hallAt(self)
+  if(next!==hall&&stageOf(myID)<0&&stages.length){
+   hall=next;mixer.reset();syncDesk();peopleList();actions()
+  }
+  const position=Berlin.blend(self.x,self.y,self.z)
+  const crossing=position>0&&position<1
+  const index=crossing?-1:Berlin.zone(self.x,self.y,self.z)
+  if(crossing)$('where').style.setProperty('--share',Math.round(position*100)+'%')
+  if(index===lastZone)return
+  lastZone=index
+  $('where').classList.toggle('crossing',crossing)
+  $('zone').textContent=crossing?'Berghain ⇄ Panorama':Berlin.stops[index][0]
+  for(const [i,b] of [...$('destinations').children].entries())b.setAttribute('aria-current',String(i===index))
+ }
+ function panel(id){
+  const opening=id&&$(id).hidden
+  $('session').classList.toggle('has-panel',!!opening)
+  $('msg').hidden=true
+  for(const key of panels)$(key).hidden=!(opening&&id===key)
+  $('voiceBtn').setAttribute('aria-expanded',String(!$('voicePanel').hidden))
+  resetInput()
+  if(opening&&id==='chatPanel'){
+   $('showChat').classList.remove('unread');$('say').focus();$('messages').scrollTop=$('messages').scrollHeight
+  }else $('say').blur()
+  if(opening&&id==='inviteBox')$('roomLink').select()
+ }
+ function consoleOpen(on){
+  if(on){panel();resetInput()}
+  $('mixer').hidden=!on;$('session').classList.toggle('mixing',on)
+ }
+ function enter({room='',id,solo:local=false}){
+  solo=local
+  {
+   $('session').classList.toggle('solo',solo)
+   for(const name of ['share','who','voiceBtn','showChat'])$(name).hidden=solo
+   const title=solo?'My tracks':'Room tracks'
+   $('library').title=title;$('library').setAttribute('aria-label',title)
+   $('songs').querySelector('b').textContent=title
+   $('soloHelp').hidden=!solo;$('sharedHelp').hidden=solo
+   $('addSong').textContent=solo?'Add track':'Add to room'
+   $('instructions').firstElementChild.textContent=solo?'WASD · Move   G · Map':'WASD · Move   V · Voice'
+  }
+  autoTimer=setInterval(updateAuto,50)
+  active=true;mode='play';myID=id;self=guest();self.style=style;cameraFloor=0
+  hall=0;stages=[];lastZone=-2;sipUntil=0
+  lastPose='';nextSend=0;people=[];mix=null;dj=null;queue=[];returnSpot=null;boothRequestedUntil=0
+  $('lobby').hidden=true;$('session').hidden=false
+  $('roomID').textContent=room
+  if(!solo)history.replaceState(null,'','#room='+room)
+  $('roomLink').value=solo?'':location.href
+  $('messages').replaceChildren();$('showChat').classList.remove('unread')
+  $('say').value='';$('network').textContent='Anyone with this link can join. Share it only with people you know.'
+  sound.start(now);sound.distance(self.x,self.y,self.z);resetInput()
+  lastNearby=''
+  voice=solo?null:ClubVoice.create({session,id,ac:sound.context(),ground:Berlin.ground,position:()=>self.dance?{...self,yaw:self.yaw+orbit}:self,update:voices,duck:sound.speech})
+  voiceVolume()
+  canvas.focus()
+  library()
+  if(solo){
+   toast(innerWidth<=720?'Walk straight in or tap the map to pick a floor.':'Walk straight to the entrance. G — map, E — decks.',4900)
+   return
+  }
+  toast(isHost?'Room open. Tap the code above to invite friends.':'You’re in. Press E to play a set.',4700)
+ }
+ function leave(message){
+  const room=$('roomID').textContent
+  clearInterval(autoTimer)
+  voice?.stop();voice=null
+  session?.stop();session=null;active=false;solo=false;mode='home';mix=null;stages=[];hall=0;dj=null;queue=[]
+  mixer.reset();sound.stop();sound.clear();ClubLibrary.clear();mixer.refresh();$('import').reset();$('fileStatus').textContent='';$('addSong').disabled=false;resetInput();panel();consoleOpen(false)
+  remotes.clear();$('labels').replaceChildren();$('session').hidden=true;$('lobby').hidden=false
+  $('msg').hidden=true
+  if(message){menu(isHost,isHost?'':room);$('error').textContent=message}
+  else cancel()
+ }
+ function peers(players){
+  for(const p of players){
+   if(p.id===myID){
+    if((p.cup?.left!==self.cup?.left||p.cup?.kind!==self.cup?.kind)){
+     const old=self.cup
+     self.cup=p.cup
+     if(p.cup){
+      const {kind,left}=p.cup,[name,,color]=Berlin.drinks[kind]
+      if(!old)toast(name+' · Enjoy!',1400)
+      $('sipText').textContent=name+' · Sip '+left+'/3'
+      $('hand').style.setProperty('--drink',color)
+      $('surface').style.opacity=left===3 ? .55 : 0
+      $('liquid').setAttribute('y',String(36+(3-left)*43))
+     }else if(old)toast('Drink finished',1300)
+    }
+    continue
+   }
+   if(!remotes.has(p.id)){
+    const el=document.createElement('span');$('labels').append(el)
+    remotes.set(p.id,{...p,el,stride:0})
+   }
+  }
+  for(const [id,p] of remotes)if(!players.some(a=>a.id===id)){p.el.remove();remotes.delete(id)}
+  people=players
+ }
+ // Run even when the canvas is hidden. Timestamps, not timer counts, drive the mix.
+ function updateAuto(){
+  if(!active)return
+  const time=now()
+  stages.forEach((s,i)=>{
+   if(!s.auto||(!s.auto.release&&time<s.auto.start-25000))return
+   const before=playing(s.mix)
+   if(!ClubRoom.advance(s,Tracks,time))return
+   sound.set(s.mix,i)
+   if(before!==playing(s.mix)){setInfo(i);if(i===hall)syncDesk()}
+  })
+ }
+ function playing(state){
+  return state.decks.filter((d,i)=>d.on&&d.gain>0&&(i?state.fade>.012:state.fade<.988))
+   .map(d=>Tracks[d.track]?.name||'Loading…').join(' × ')
+ }
+ function setInfo(index){
+  const s=stages[index],title=playing(s.mix)
+  const row=$(index?'panoSet':'mainSet')
+  row.textContent=(s.dj?'DJ '+label(find(s.dj)):'Auto mix')+' · '+(title||'Paused')
+  row.classList.toggle('on',!!title)
+ }
+ function syncDesk(){
+  const s=stages[hall]
+  dj=s.dj;queue=s.queue;mix=s.mix
+  sound.focus(hall);mixer.update(mix)
+  const title=playing(mix)
+  $('track').textContent=title||'Paused'
+  $('now').classList.toggle('paused',!title)
+  const who=dj?'DJ '+label(find(dj)):'Auto mix'
+  $('artist').textContent=who+' · '+desk().name
+  {
+   $('session').classList.toggle('panorama',hall===1)
+   $('mixer').querySelector('.air').textContent=desk().name
+   $('booth').title=desk().name+' · E'
+  }
+ }
+ function peopleList(){
+  $('count').textContent=people.length+' / 15';$('roster').replaceChildren()
+  for(const p of people){
+   const el=document.createElement('div'),index=stageOf(p.id),stage=stages[index]
+   const role=stage?(stage.dj===p.id?'DJ':'#'+(stage.queue.indexOf(p.id)+1)):''
+   el.textContent=p.name+(p.id===myID?' (you)':'')+(p.id===1?' · host':'')+
+    (role?' · '+role+' · '+ClubRoom.consoles[index].name:'')
+   $('roster').append(el)
+  }
+  $('line').textContent=queue.length?'Up next · '+label(find(queue[0])):''
+ }
+ function receive(m){
+  if(m.t==='error'){
+   if(active)leave(m.message)
+   else{ClubLibrary.clear();session=null;menu(isHost,$('code').value);$('error').textContent=m.message}
+  }
+  if(m.t==='joined'){enter(m);return}
+  if(!active)return
+  if(m.t==='library'){library();if(m.song)toast((solo?'Added · ':'Added to room · ')+m.song.name);return}
+  if(m.t==='signal'){
+   if(!m.online)toast('Connection to PeerJS lost. Waiting to reconnect.')
+   return
+  }
+  if(m.t==='doors')receiveDoors(m.doors)
+  if(m.t==='blocked')toast(m.message)
+  if(m.t==='poses'){peers(m.people);voice?.sync(people)}
+  if(m.t==='state'){
+   const first=!people.length,previous=dj,oldQueue=queue
+   if(!first){
+    const fresh=m.people.find(p=>!find(p.id)),gone=people.find(p=>!m.people.some(n=>n.id===p.id))
+    if(fresh)toast(fresh.name+' joined the club')
+    if(gone)toast(gone.name+' left the club')
+   }
+   peers(m.people)
+   receiveDoors(m.doors,first)
+   stages=(m.stages||[m]).map(s=>structuredClone({dj:s.dj,queue:s.queue,mix:s.mix,auto:s.auto}))
+   stages.forEach((s,i)=>{ClubRoom.advance(s,Tracks,now());sound.set(s.mix,i);setInfo(i)})
+   const assigned=stageOf(myID)
+   if(assigned>=0)hall=assigned
+   syncDesk()
+   if(first){Object.assign(self,find(myID));cameraFloor=self.z;sound.distance(self.x,self.y,self.z)}
+   if(dj===myID&&previous!==myID){
+    atBooth()
+    $('djName').textContent='DJ '+label(self);consoleOpen(true);$('msg').hidden=true
+   }else if(previous===myID&&dj!==myID){consoleOpen(false)
+    restoreSpot()
+    toast('Set ended')}
+   else if(dj&&previous!==dj)toast('On the decks '+label(find(dj)))
+   if(queue.includes(myID)&&!oldQueue.includes(myID)){
+    const p=find(myID)
+    place({x:p.x,y:p.y,z:p.z,yaw:p.yaw,pitch:-.16})
+    toast('Booth occupied. Your queue position is '+(queue.indexOf(myID)+1)+'.')
+   }else if(oldQueue.includes(myID)&&!queue.includes(myID)&&dj!==myID)restoreSpot()
+   peopleList();actions();voice?.sync(people,m.addresses)
+  }
+  if(m.t==='mix'){
+   const i=m.hall??0
+   if(!stages[i])return
+   stages[i].mix=m.mix;sound.set(m.mix,i);setInfo(i)
+   if(i===hall)syncDesk()
+  }
+  if(m.t==='say'){
+   const el=document.createElement('div'),b=document.createElement('b')
+   b.textContent=m.name+'  ';el.append(b,document.createTextNode(m.text));$('messages').append(el)
+   if($('messages').children.length>80)$('messages').firstChild.remove()
+   $('messages').scrollTop=$('messages').scrollHeight
+   if($('chatPanel').hidden&&m.id!==myID){toast(m.name+' · '+m.text);$('showChat').classList.add('unread')}
+  }
+ }
+ function library(){
+  mixer.refresh()
+  const canAdd=solo||isHost
+  $('import').hidden=!canAdd||Tracks.length>=ClubLibrary.initial+ClubLibrary.max
+  $('guestHelp').hidden=canAdd
+  $('catalog').replaceChildren()
+  Tracks.forEach((s,i)=>{
+   const el=document.createElement('div'),detail=document.createElement('small')
+   detail.textContent=s.pending?'Loading…':s.bpm+' BPM'
+   el.append(document.createTextNode(s.artist?s.artist+' — '+s.name:s.name),detail);$('catalog').append(el)
+  })
+ }
+ $('library').onclick=()=>panel('songs')
+ $('closeSongs').onclick=()=>panel()
+ $('import').onsubmit=async e=>{
+  e.preventDefault()
+  const file=$('mp3').files[0],bpm=+$('tempo').value,origin=session
+  if(!file||(!isHost&&!solo)||!session)return
+  const status=$('fileStatus')
+  if(file.size>ClubLibrary.limit||!file.name.toLowerCase().endsWith('.mp3')){
+   status.textContent='Choose an MP3 under 12 MB.';return
+  }
+  $('addSong').disabled=true;status.textContent='Checking audio…'
+  try{
+   const bytes=new Uint8Array(await file.arrayBuffer())
+   const duration=await sound.inspect(bytes)
+   if(session!==origin)return
+   if(!Number.isFinite(duration)||duration>360||duration<1){status.textContent='Choose a track between one second and six minutes long.';return}
+   origin.add(file.name.slice(0,-4),bpm,bytes)
+   $('import').reset();status.textContent='Track available on both decks.'
+  }catch{if(session===origin)status.textContent='Cannot read this file. Try another MP3.'}
+  finally{if(session===origin)$('addSong').disabled=false}
+ }
+ $('share').onclick=()=>panel('inviteBox')
+ $('who').onclick=()=>panel('roster')
+ $('copy').onclick=async()=>{
+  try{await navigator.clipboard.writeText($('roomLink').value);panel();toast('Link copied')}
+  catch{$('roomLink').select();$('network').textContent='Copy the selected link manually.'}
+ }
+ $('showChat').onclick=()=>panel('chatPanel')
+ $('closeChat').onclick=()=>panel()
+ $('post').onsubmit=e=>{
+  e.preventDefault()
+  const text=$('say').value.trim()
+  if(text){send({t:'say',text});$('say').value='';$('say').focus()}
+ }
+ $('quit').onclick=()=>{
+  $('exitHead').textContent=solo?'End free roam?':isHost?'End the party?':'Leave the club?'
+  $('exitInfo').textContent=solo?'Your deck settings and imported tracks will be cleared.':isHost?'This will close the room for everyone.':'You can rejoin with the link while the room is open.'
+  panel('confirm')
+ }
+ $('stay').onclick=()=>panel()
+ $('leave').onclick=()=>leave()
+ window.addEventListener('pagehide',()=>{if(session)leave()})
+ $('volume').onclick=()=>{
+  muted=!muted;sound.mute(muted);voiceVolume()
+  sym('volume',muted?'silent':'sound');$('volume').setAttribute('aria-label',muted?'Unmute audio':'Mute audio')
+ }
+ function pose(force=false){
+  const p={t:'move',x:+self.x.toFixed(3),y:+self.y.toFixed(3),z:self.z,yaw:+self.yaw.toFixed(3)}
+  const key=JSON.stringify(p)
+  if(force||lastPose!==key){lastPose=key;send(p)}
+ }
+ function behind(angle){
+  let dist=0
+  const steps=Math.min(53,Math.max(28,Math.ceil(innerWidth/innerHeight*21)))
+  for(let i=1;i<=steps;i++){
+   const x=self.x-sin(angle)*i*.09,y=self.y-cos(angle)*i*.09
+   if(!Berlin.walkable(self.x,self.y,x,y,self.z))break
+   dist=i*.09
+  }
+  return dist
+ }
+ function dance(d){
+  if(dj===myID)return
+  if(d&&!self.dance){
+   orbit=0
+   if(behind(self.yaw)<2.05)for(const a of [PI,PI/2,-PI/2]){
+    if(behind(self.yaw+a)>behind(self.yaw+orbit))orbit=a
+   }
+  }
+  self.dance=d;send({t:'dance',d});actions()
+ }
+ function actions(){
+  const booth=$('booth'),waiting=queue.indexOf(myID)
+  const caption=dj===myID?'Show decks':waiting>=0?'Leave queue · '+(waiting+1):dj?'Join queue':'Take the decks'
+  const move=moves[self.dance]
+  $('dances').hidden=!self.dance
+  for(const [i,b] of Array.from($('dances').children).entries())b.setAttribute('aria-pressed',String(i===self.dance))
+  if(booth.querySelector('span').textContent!==caption)booth.querySelector('span').textContent=caption
+  booth.classList.toggle('hot',near())
+  $('move').hidden=dj===myID
+  $('move').querySelector('span').textContent=move;$('move').classList.toggle('hot',!!self.dance)
+ }
+ function place(point){
+  boothRequestedUntil=0
+  resetInput()
+  Object.assign(self,point,{dance:0,walk:false})
+  cameraFloor=self.z=Berlin.ground(self.x,self.y,point.z)
+  pose(true);sound.distance(self.x,self.y,self.z)
+  updateZone()
+ }
+ function atBooth(){
+  place({...desk().booth,pitch:-.18})
+ }
+ function restoreSpot(){
+  if(near()&&returnSpot){
+   const c=wc?.nearDoor(returnSpot)
+   if(c&&!doors[c.id]&&wc.threshold(c,returnSpot))returnSpot.y=c.y+.51*c.s
+   place(returnSpot)
+  }
+  returnSpot=null
+ }
+ $('move').onclick=()=>{
+  if(dj===myID)return
+  dance((self.dance+1)%6)
+  if(self.dance===1)toast('Drag to rotate. Move to stop dancing.',2600)
+ }
+ $('booth').onclick=()=>{
+  if(dj===myID){atBooth();consoleOpen(true);return}
+  if(queue.includes(myID)){send({t:'release'});return}
+  if(wall()<boothRequestedUntil)return
+  boothRequestedUntil=wall()+2500
+  const {x,y,z,yaw,pitch}=self
+  returnSpot={x,y,z,yaw,pitch}
+  resetInput()
+  updateZone();pose(true)
+  send({t:'booth'})
+ }
+ $('give').onclick=()=>send({t:'release'})
+ $('fold').onclick=()=>consoleOpen(false)
+ function held(){return !$('mixer').hidden||panels.some(id=>!$(id).hidden)}
+ function esc(){
+  if(!active){if(mode==='setup')cancel();return}
+  if(panels.some(id=>!$(id).hidden))panel()
+  else if(!$('mixer').hidden)consoleOpen(false)
+  else $('quit').click()
+ }
+ window.onkeydown=e=>{
+  if(e.code==='Escape'&&!e.repeat){esc();return}
+  if(!active||e.metaKey||e.ctrlKey||e.altKey)return
+  if(e.code==='KeyE'&&!$('mixer').hidden&&!panels.some(id=>!$(id).hidden)){
+   if(!e.repeat){consoleOpen(false);canvas.focus()}
+   return
+  }
+  if(e.target.matches('input,select,textarea'))return
+  if(e.code==='Enter'&&e.target.closest('#mixer button'))return
+  if(!$('barMenu').hidden&&/^Digit[1-3]$/.test(e.code)){
+   if(!e.repeat)$('barList').children[Number(e.code.slice(-1))-1].click()
+   return
+  }
+  if(!$('barMenu').hidden&&e.code==='Enter')return
+  if(e.code==='KeyG'&&!e.repeat&&$('mixer').hidden&&$('confirm').hidden){$('where').click();return}
+  if(!solo&&e.code==='KeyV'&&!e.repeat&&$('confirm').hidden){$('voiceBtn').click();return}
+  if(!solo&&e.code==='Enter'&&!e.repeat&&$('confirm').hidden){e.preventDefault();panel('chatPanel');return}
+  if(held())return
+  keys[e.code]=1
+  if(['Space','ArrowUp','ArrowDown','ArrowRight','ArrowLeft'].includes(e.code))e.preventDefault()
+  if(e.repeat)return
+  if(e.code==='KeyB'&&!$('order').hidden)$('order').click()
+  if(e.code==='KeyR'&&!$('sip').hidden)$('sip').click()
+  if(e.code==='KeyF'&&!$('slide').hidden)$('slide').click()
+  if(e.code==='KeyM')$('volume').click()
+  if(e.code==='KeyE')$('booth').click()
+  if(/^Digit[1-5]$/.test(e.code))dance(Number(e.code.slice(-1)))
+  if(e.code==='Space')$('move').click()
+ }
+ window.onkeyup=e=>keys[e.code]=0
+ window.onblur=resetInput
+ document.addEventListener('visibilitychange',()=>{resetInput();if(document.hidden)voice?.hide();else if(active){sound.open();sound.check()}})
+ canvas.onpointerdown=e=>{
+  if(!active)return
+  if(held()){if($('confirm').hidden)esc();return}
+  canvas.focus();canvas.setPointerCapture(e.pointerId)
+  contacts.set(e.pointerId,[e.clientX,e.clientY,e.pointerType==='touch'&&e.clientX<innerWidth*.46])
+ }
+ canvas.onpointermove=e=>{
+  const p=contacts.get(e.pointerId)
+  if(!p||held())return
+  const dx=e.clientX-p[0],dy=e.clientY-p[1]
+  if(p[2])joy=[dx/41,-dy/41]
+  else{
+   if(self.dance)orbit+=dx*.009
+   else{self.yaw+=dx*.0046;self.pitch=Math.min(1.3,Math.max(-1.3,self.pitch-dy*.0046))}
+   p[0]=e.clientX;p[1]=e.clientY
+  }
+ }
+ canvas.onpointerup=canvas.onpointercancel=e=>{if(contacts.get(e.pointerId)?.[2])joy=[0,0];contacts.delete(e.pointerId)}
+ function move(dt,t){
+  // Don't send a stale floor position between requesting the booth and the host's reply.
+  if(boothRequestedUntil&&wall()<boothRequestedUntil)return
+  const k=key=>keys[key]||0
+  let f=k('KeyW')+k('ArrowUp')-k('KeyS')-k('ArrowDown')+joy[1]
+  let r=k('KeyD')-k('KeyA')+joy[0]
+  self.yaw+=(k('ArrowRight')-k('ArrowLeft'))*dt*1.94
+  self.walk=false
+  if((f||r)&&!held()){
+   if(self.dance)dance(0)
+   const speed=k('ShiftLeft')||k('ShiftRight')||Math.hypot(...joy)>1.65?4.65:2.87
+   const step=dt*speed/Math.max(1,Math.hypot(f,r))
+   const a=sin(self.yaw),b=cos(self.yaw),dx=(f*a+r*b)*step,dy=(f*b-r*a)*step
+   const was=near()
+   ;[self.x,self.y,self.z]=Berlin.walk(self.x,self.y,self.z,dx,dy)
+   if(was!==near())actions()
+   self.walk=true;self.stride+=dt*speed*3.92
+   sound.distance(self.x,self.y,self.z)
+  }
+  if(t>nextSend){pose();nextSend=t+65}
+ }
+ function remotePose(p,dt,beat,cam){
+  const a=remotes.get(p.id),distance=Math.hypot(p.x-a.x,p.y-a.y)
+  const f=distance>1.3?1:1-Math.exp(-dt*13)
+  a.x+=(p.x-a.x)*f;a.y+=(p.y-a.y)*f;a.stride+=distance*f*4.2
+  a.yaw+=Math.atan2(sin(p.yaw-a.yaw),cos(p.yaw-a.yaw))*f
+  a.cup=p.cup;a.walk=distance>.065;a.dance=p.dance;a.dj=atDesk(p.id);a.beat=beat
+  a.z=Berlin.ground(a.x,a.y,p.z)
+  if(!Number.isFinite(a.z))a.z=p.z
+  const [x,y,z,yaw,pitch]=cam,dx=a.x-x,dy=a.y-y,dz=a.z+1.91-z,u=dx*sin(yaw)+dy*cos(yaw)
+  const depth=u*cos(pitch)+dz*sin(pitch),zoom=Math.min(1.52,Math.max(1,.685*innerHeight/innerWidth)),focal=.565*innerWidth*zoom
+  const sx=innerWidth*.5+(dx*cos(yaw)-dy*sin(yaw))*focal/depth
+  const sy=innerHeight*.5-(dz*cos(pitch)-u*sin(pitch))*focal/depth
+  const visible=depth>.5&&depth<14&&sx>15&&sx<innerWidth-15&&sy>38&&sy<innerHeight&&
+   !Berlin.wall(self,a)
+  a.el.hidden=!visible
+  if(visible){
+   const name=(a.dj?'DJ · ':'')+a.name
+   if(a.el.textContent!==name)a.el.textContent=name
+   a.el.style.transform='translate('+sx+'px,'+sy+'px) translate(-50%,-100%)'
+   a.el.style.borderBottom='2px solid '+colors[a.style]
+  }
+  return a
+ }
+ function rhythm(state,time){
+  const [a,b]=state.decks
+  const left=a.on?a.gain*(1-state.fade):0,right=b.on?b.gain*state.fade:0
+  const main=left>=right?a:b,power=Math.min(1,left+right)
+  const beat=power>.003?ClubRoom.position(main,time)*(Tracks[main.track]?.bpm||120)/60:time*.00025
+  return {beat,power,pulse:power*Math.pow(.5+.5*cos(beat*2*PI),4)}
+ }
+ const crowd=Berlin.guests
+ function scene(t){
+  requestAnimationFrame(scene)
+  if(document.hidden||t-lastFrame<(active?16:33))return
+  const dt=Math.max(.001,Math.min(.08,(t-lastFrame)/1000))
+  lastFrame=t
+  const time=now(),s=time*.001
+  let beats=null,pulse=null
+  let cam,beat=(preview?(time-previewStart)*.001:s)*Tracks[0].bpm/60,power=.62,figures=[]
+  if(active){
+   move(dt,t);updateZone();updateDoors(dt);mixer.tick(time);sound.check()
+   const rhythms=stages.map(stage=>rhythm(stage.mix,time))
+   beat=rhythms[hall].beat;power=rhythms[hall].power
+   beats=rhythms.map(r=>r.beat)
+   {
+    const q=Berlin.blend(self.x,self.y,self.z)
+    pulse=(1-q)*rhythms[0].pulse+q*rhythms[1].pulse
+   }
+   // Feet use the exact tread height. Ease only the eye over each riser.
+   const z=self.z
+   cameraFloor+=(z-cameraFloor)*(1-Math.exp(-dt*22))
+   cam=[self.x,self.y,cameraFloor+1.61+(self.walk?.017*sin(self.stride*2):0),self.yaw,self.pitch]
+   if(dj===myID&&!$('mixer').hidden){
+    const focal=.565*innerWidth*Math.min(1.52,Math.max(1,.685*innerHeight/innerWidth))
+    const center=(Math.max(64,$('hudtop').getBoundingClientRect().bottom)+$('mixer').getBoundingClientRect().top)*.5
+    cam[3]=PI;cam[4]=Math.atan((center-.5*innerHeight)/focal)-.113
+   }
+   if(self.dance){
+    const angle=self.yaw+orbit,dist=behind(angle)
+    if(dist>.47){
+     cam=[self.x-dist*sin(angle),self.y-dist*cos(angle),z+1.25,angle,innerWidth<=720?-.047:-.12]
+     figures.push({...self,z,beat})
+    }
+   }
+   barHUD(figures.length>0)
+   for(const p of people)if(p.id!==myID)figures.push(remotePose(p,dt,beats[Berlin.hallAt(p)],cam))
+  }else if(mode==='setup'){
+   const narrow=innerWidth<=720
+   cam=[0,-7.2,narrow?1.16:1.11,0,narrow?-.34:-.05]
+   figures.push({id:0,preview:true,x:narrow?0:.89,y:narrow?-5.72:-4.8,z:0,yaw:(narrow?PI:3.48)+.18*sin(s),style,dance:1,beat})
+   {cam[0]=3.56;cam[1]=-2.81;figures[0].x+=3.56;figures[0].y+=4.39}
+  }else cam=Berlin.lobby(s,innerWidth/innerHeight)
+  for(let i=0;i<crowd.length;i++){
+   const [x,y,z,heading,still]=crowd[i]
+   if(mode==='setup'&&(Math.hypot(x-3.56,y)<4||z<0))continue
+   const floorZ=z
+   if(active&&(Math.hypot(x-cam[0],y-cam[1])<.65&&Math.abs(floorZ+1-cam[2])<1.6||
+      people.some(p=>Math.abs(p.z-floorZ)<1&&Math.hypot(x-p.x,y-p.y)<.57)))continue
+   if(mode==='setup'&&y< -3.2)continue
+   figures.push({id:-(i+1),x,y,z:floorZ,style:(i*5+2+Math.floor(i/6))%6,npc:true,dance:still?0:1+(i+Math.floor(i/4)*2)%5,yaw:heading,beat:(beats?.[x< -11.2&&z>=4?1:0]??beat)*(i%4===0?.5:1)+(i%3)*2})
+  }
+  for(const [i,[bar,x,y,z,style]] of Berlin.barStaff.entries()){
+   const yaw=bar==='Klobar'||bar==='Garten'?PI:-PI/2
+   figures.push({id:-300-i,x,y,z,style,yaw,npc:true,staff:true,beat:beats?.[z===4?1:0]??beat})
+  }
+  if(!active||(!stages[0]?.dj))
+   figures.push({...ClubRoom.booth,id:-207,dj:true,npc:true,style:1,beat:beats?.[0]??beat})
+  if(!stages[1]?.dj)
+   figures.push({...ClubRoom.consoles[1].booth,id:-208,dj:true,npc:true,style:3,beat:beats?.[1]??beat})
+  frame(cam,figures,s,pulse??(power*Math.pow(.5+.5*cos(beat*2*PI),4)))
+ }
+ requestAnimationFrame(scene)
+}
+
+;
+// Planar byte deltas in a gzip stream. Accept raw Blender output as well.
+// A 5-byte prefix distinguishes the packed data from a complete set of triangles.
+function unpackClub(bytes,stride){
+ if(stride===14?bytes.length%42===0:bytes[0]===80&&bytes[1]===72)return bytes
+ if(bytes.length<=5||bytes[0]!==66||bytes[1]!==72||bytes[2]!==49||bytes[3]!==0||bytes[4]!==stride)
+  throw Error('Invalid geometry header')
+ const raw=new Uint8Array(bytes.length-5)
+ let k=5
+ for(let lane=0;lane<stride;lane++){
+  let prev=0
+  for(let i=lane;i<raw.length;i+=stride){
+   prev=(prev+bytes[k++])&255
+   raw[i]=prev
+  }
+ }
+ return raw
+}
+if(typeof module!=='undefined')module.exports=unpackClub
+
+;
+
+const $=i=>document.getElementById(i), c=$('view'),g=c.getContext('webgl2',{alpha:false,antialias:false});
+async function boot(){
+if(!g)throw Error('This experience requires a browser with WebGL 2')
+const vs=`#version 300 es
+layout(location=0) in vec3 position;
+layout(location=1) in vec3 normal;
+layout(location=2) in float index;
+layout(location=3) in vec2 uv0;out vec2 st;out vec3 P,N; flat out highp int I;
+layout(location=4) in vec3 offset;
+layout(location=5) in vec2 turn;
+uniform vec3 eye,rightV,upV,front;
+
+uniform highp vec3 show;uniform highp float slide[12];
+uniform vec2 size;
+uniform highp int pass;
+void main(){
+ st=uv0;P=position/480.;N=normal/126.;I=int(index);
+ // Opaque panels carry door number and travel instead of texture coordinates.
+ if(I<36&&st.x>0.01){
+  int doorId=clamp(int(round(st.x*32.))-1,0,11);
+  P.x+=(st.y-.5)*3.*slide[doorId];
+ }
+ // Raise the slats together for a brief wash of morning light.
+ if(I==10 && abs(P.x+23.41)<.077 && P.z>4.7 && P.z<8.57){
+   float openAmount=pow(.5+.5*sin(.42*show.x),5.);
+   P.z=mix(P.z,8.56,.86*openAmount);
+ }
+ if(I>=40 && I!=58){
+   mat2 rotation=mat2(turn.x,turn.y,-turn.y,turn.x);
+   float scale=length(turn);
+   vec3 local=position/4096.;
+   if(I>=65){
+     float angle=6.2831853*(-17220.)/(I==65?3600.:(I==66?43200.:60.));
+     mat2 r=mat2(cos(angle),-sin(angle),sin(angle),cos(angle));
+     local.xz=r*(local.xz-vec2(0.,.16))+vec2(0.,.16);
+     N.xz=r*N.xz;
+   }
+   P=offset+vec3(rotation*local.xy,local.z*scale);
+   N=vec3(rotation*N.xy/scale,N.z);
+ }
+ vec3 v=P;if(pass==1)v.z=-v.z;
+ vec3 q=v-eye;float zoom=clamp(.685*size.y/size.x,1.,1.52);float w=dot(q,front);
+ gl_Position=vec4(dot(q,rightV)*zoom*1.13,dot(q,upV)*zoom*1.13*size.x/size.y,1.0008*w-.076,w);
+ if(I==19)gl_Position.z=.99999*w;
+}`;
+const fs=`#version 300 es
+precision highp float;
+in vec2 st;in vec3 P,N;flat in highp int I;
+out vec4 frag;
+uniform vec4 pal[40];uniform highp int pass;
+uniform vec2 size;uniform vec3 eye,front;
+uniform sampler2D mirrorMap,grain,ink,surface,detail;
+float noise(vec2 p){return texture(grain,p/256.).r;}
+float hash(vec2 p){return fract(52.982*fract(dot(p,vec2(.06711056,.00583715))));}
+uniform vec3 show; // time, beat accent, movement
+float beam(vec3 E,vec3 D,float len,vec3 start,vec3 axis,float spread){
+ vec3 ray=normalize(axis),q=E-start;
+ float a=dot(D,ray),c=dot(q,ray),t=clamp((c*a-dot(q,D))/max(.001,1.-a*a),0.,len);
+ float depth=clamp(c+t*a,0.,20.);
+ float r=.041+spread*depth;
+ vec3 v=q+t*D-depth*ray;
+ float u=dot(v,v)/(r*r);
+ return (exp(-u*2.)+.07*exp(-u*.21))*(.2+.8/(1.+r*r))*(1.-smoothstep(14.,21.,depth))*smoothstep(-.1,.4,depth)*smoothstep(0.,2.,t);
+}
+vec3 fogLight(vec3 E,vec3 D,float len){
+ float t=show.x*.58,b=show.y;
+ vec3 power=vec3(0.);
+ for(int j=0;j<2;j++){
+  float s=j==0?1.:-1.;
+  vec3 start=vec3(4.86*s,5.65,6.06);
+  vec3 axis=vec3(s*(-.41+.36*sin(t+.9*s)),-1.,-.43+.12*cos(t*.81));
+  vec3 tint=j==0?vec3(.18,.29,1.):vec3(.24,.56,1.);
+  power+=tint*beam(E,D,len,start,axis,.063)*(.76+.3*b);
+  power+=tint*beam(E,D,len,start+vec3(-s*.4,0.,0.),axis+vec3(-s*.35,0.,.04),.024)*(.4+.26*b);
+  vec3 emitter=vec3(3.96*s,8.27,4.14);
+  for(int k=-1;k<=1;k++){
+   float w=float(k);
+   vec3 aim=vec3(s*(-.26+.26*sin(t*.71)+w*.215),-1.,-.075+.096*cos(t+s+w*.82));
+   power+=vec3(1.,.017,.055)*beam(E,D,len,emitter,aim,.005)*(.82+.23*b);
+  }
+ }
+ return power;
+}
+float sq(vec3 v){return dot(v,v);}
+void main(){
+ if(I==64)discard;
+ if(pass==1 && (P.z<.006||P.y< -10.||P.x< -11.3)) discard;
+ if(I==58){
+   float r=length(st*2.-1.);
+   frag=vec4(.023,.014,.028,.64*(1.-smoothstep(.21,1.,r)));
+   return;
+ }
+ vec3 E=eye;if(pass==1)E.z=-E.z;
+ vec3 D=normalize(P-E),n=normalize(N);if(dot(n,D)>0.)n=-n;
+ vec3 L=normalize(vec3(-1.,.68,.382)),S=vec3(1.,.59,.27),red=vec3(1.,.037,.013);
+ vec2 uv=gl_FragCoord.xy/size;
+ vec2 p=abs(n.z)>.65?P.xy:(abs(n.y)>.65?P.xz:P.yz);
+ float f=noise(p*2.)*.34+noise(p*6.)*.3+noise(p*25.)*.2+noise(p*100.)*.16;
+ float det=noise(p*222.);
+ vec4 m=pal[min(I,39)];
+ float rough=.64,bulbPower=0.;
+ bool mapped=I>=40||I==2||I==0||I==1;
+ if(mapped){
+   // The top row starts at the top of the JPEG. GL uses bottom-up UV coordinates.
+   int layer=I<40?15:(I==56?10:(I==57?14:(I==59?11:I-40)));
+   vec2 local=I<40?p/3.:st;
+   if(I>=60)layer=I>=65?17:I-44;
+   vec2 tile=vec2(layer%4,4-layer/4);
+   vec2 unit=vec2(.25,.2);
+   vec2 dx=dFdx(local),dy=dFdy(local);
+   vec2 edge=clamp(1.1*max(abs(dx),abs(dy)),vec2(.0016),vec2(.075));
+   vec2 tc=(tile+clamp(I<40?fract(local):local,edge,1.-edge))*unit;
+   vec3 base=textureGrad(surface,tc,dx*unit,dy*unit).rgb;
+   vec3 relief=textureGrad(detail,tc,dx*unit,dy*unit).rgb;
+   rough=clamp(relief.b,.09,.96);
+   if(I<40){
+     m.rgb*=clamp(mix(vec3(1.),base*base*8.15,I==2?.78:.58),vec3(.23),vec3(2.6));
+   }else{
+     m=vec4(pow(base,vec3(2.2)),0.);
+     if(I==51||I==59){
+       m.rgb*=I==51?vec3(.086,.021,.014):vec3(.10,.145,.041);
+       rough=.16;
+     }
+     if(I==60||I==63){
+       bulbPower=smoothstep(.72,.93,relief.b);
+       rough=clamp(rough/.63,.17,.95);
+     }
+     if(I==56){m.rgb=vec3(.062,.04,.129);rough=.1;}
+     if(I==50)m.rgb+=vec3(.18,.092,.03);
+     if(I==57){m.rgb=vec3(.007,.03,.032);rough=.23;}
+   }
+   vec3 a=cross(dFdy(P),n),b=cross(n,dFdx(P));
+   vec3 T=a*dx.x+b*dy.x,B=a*dx.y+b*dy.y;
+   float inv=inversesqrt(max(max(dot(T,T),dot(B,B)),1.e-16));
+   vec2 bump=relief.rg*2.-1.;
+   n=normalize(n+(T*bump.x+B*bump.y)*inv*(I<40?.86:1.28));
+ }
+
+ float k=I<=5?clamp(.97+(f-.5)*2.65+(det-.5)*.51,.18,2.):1.;
+ ${BerlinLight}
+}`;
+const vs2=`#version 300 es
+out vec2 uv;void main(){uv=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(uv*2.-1.,0.,1.);}`,fs2=`#version 300 es
+precision highp float; in vec2 uv;uniform sampler2D screenMap;out vec4 frag;
+void main(){
+ vec3 a=texture(screenMap,uv).rgb;
+ vec3 b=textureLod(screenMap,uv,2.).rgb;
+ vec3 d=textureLod(screenMap,uv,4.).rgb;
+ vec3 e=textureLod(screenMap,uv,6.).rgb;
+ a+=max(vec3(0.),b-.64)*.23+max(vec3(0.),d-.47)*.34+max(vec3(0.),e-.37)*.27;
+ a=1.13*a-.072;a*=1.-.84*dot(uv-.5,uv-.5);
+ float h=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
+ frag=vec4(a+.026*(h-.5),1.);
+}`;
+function program(v,f){
+ let p=g.createProgram()
+ for(let [type,src] of [[g.VERTEX_SHADER,v],[g.FRAGMENT_SHADER,f]]){
+ let sh=g.createShader(type);g.shaderSource(sh,src);g.compileShader(sh);if(!g.getShaderParameter(sh,g.COMPILE_STATUS))throw Error(g.getShaderInfoLog(sh));g.attachShader(p,sh)}
+ g.linkProgram(p);if(!g.getProgramParameter(p,g.LINK_STATUS))throw Error(g.getProgramInfoLog(p));return p
+}
+const assets= Promise.all([
+ retryFile('berlin.bin?v=6ea9ccd6f0c1',path=>unpack(path,42,14)),
+ retryFile('berlin-props.bin?v=d2883059ad87',unpack),
+ retryFile('cast.bin?v=b503f225bde5',path=>unpack(path,1,16)),
+ retryFile('sven.bin?v=e513c9b70504',path=>unpack(path,1)),
+ picture('sven.webp?v=4702d5e60ed0'),
+ picture('ink.webp?v=5e429fa56e38'),picture('surface.jpg?v=dbb2032ead0e'),picture('detail.jpg?v=177f06603e80')
+])
+const main=program(vs,fs),post=program(vs2,fs2),U=name=>g.getUniformLocation(main,name)
+g.useProgram(main)
+async function retryFile(path,load){
+ try{return await load(path)}
+ catch(first){
+  const next=path+(path.includes('?')?'&':'?')+'retry=1'
+  try{return await load(next)}catch{throw Error('Check your connection and refresh. File '+path)}
+ }
+}
+function picture(path){
+ return retryFile(path,async file=>{
+  const image=new Image()
+  image.src=file
+  await image.decode()
+  return image
+ })
+}
+async function unpack(name,unit=42,stride=0){
+ const response=await fetch(name)
+ if(!response.ok)throw Error('Could not load '+name)
+ let bytes=new Uint8Array(await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())
+ if(stride)bytes=unpackClub(bytes,stride)
+ if(!bytes.length||bytes.length%unit)throw Error('Damaged model '+name)
+ return bytes
+}
+const [bytes,props,cast,skin,portrait,atlas,surface,detail]=await assets
+// Separate the translucent print layer from the opaque venue before upload.
+const transparent=i=>i===36||i===58
+const packed=new Uint8Array(bytes.length)
+// Copy contiguous runs instead of allocating two hundred thousand triangle views.
+let boundary=0
+for(let i=0;i<bytes.length;i+=42)if(!transparent(bytes[i+9]))boundary+=42
+const offsets=[0,boundary]
+for(let i=0;i<bytes.length;){
+ const start=i,layer=+transparent(bytes[i+9])
+ do{i+=42}while(i<bytes.length&&+transparent(bytes[i+9])===layer)
+ packed.set(bytes.subarray(start,i),offsets[layer])
+ offsets[layer]+=i-start
+}
+const solidCount=boundary/14,printCount=(bytes.length-boundary)/14
+function vertexData(data){
+g.bindBuffer(g.ARRAY_BUFFER,g.createBuffer());g.bufferData(g.ARRAY_BUFFER,data,g.STATIC_DRAW)
+for(let [i,n,t,o] of [[0,3,g.SHORT,0],[1,3,g.BYTE,6],[2,1,g.UNSIGNED_BYTE,9],[3,2,g.UNSIGNED_SHORT,10]]){
+g.enableVertexAttribArray(i);g.vertexAttribPointer(i,n,t,i===3,14,o)}
+}
+vertexData(packed)
+// The room is in world space. Props use one local mesh and a list of positions and rotations.
+const propVAO=g.createVertexArray()
+g.bindVertexArray(propVAO)
+vertexData(props)
+const batches=Berlin.props(Haven).map(({model,first,count,places})=>{
+ const instances=g.createBuffer()
+ g.bindBuffer(g.ARRAY_BUFFER,instances)
+ g.bufferData(g.ARRAY_BUFFER,new Float32Array(places.flat()),g.STATIC_DRAW)
+ return {model,first,count,instances,n:places.length}
+})
+for(const i of [4,5]){g.enableVertexAttribArray(i);g.vertexAttribDivisor(i,1)}
+g.bindVertexArray(null)
+g.uniform4fv(U('pal[0]'),[[0.21952, 0.20836, 0.17677, 0.0], [0.12199, 0.11392, 0.10115, 0.0], [0.09152, 0.08022, 0.08022, 0.0], [0.03026, 0.02095, 0.01992, 0.0], [0.01518, 0.01607, 0.01891, 0.0], [0.05112, 0.04778, 0.05459, 0.0], [0.32038, 0.29322, 0.26736, 0.0], [0.85125, 0.81996, 0.76674, 0.0], [0.65922, 0.34403, 0.08919, 0.0], [0.00293, 0.00259, 0.00456, 0.0], [0.01113, 0.0097, 0.01266, 0.0], [0.2349, 0.01188, 0.00837, 0.0], [0.61869, 0.5605, 0.43681, 0.0], [0.11926, 0.01699, 0.0033, 0.0], [0.01188, 0.02899, 0.01699, 0.0], [1.0, 0.00552, 0.00064, 18.0], [1.0, 0.01992, 0.0033, 5.0], [1.0, 0.66612, 0.31576, 8.0], [0.09627, 0.98283, 0.82773, 2.0], [1.0, 0.81996, 0.57316, 3.0], [1.0, 0.60548, 0.2468, 2.0], [0.38377, 0.30663, 0.25903, 0.58], [0.30213, 0.28012, 0.26736, 0.0], [0.59894, 0.59894, 0.60548, 0.0], [0.84337, 0.80456, 0.76674, 0.0], [0.21576, 0.231, 0.22714, 0.0], [0.22331, 0.02899, 0.03288, 0.0], [0.05819, 0.0104, 0.0104, 0.0], [0.23883, 0.04299, 0.01347, 0.0], [0.01266, 0.1361, 0.13902, 0.0], [0.49362, 0.5114, 0.38377, 0.0], [0.80456, 0.78931, 0.74453, 0.0], [0.34403, 1.0, 0.92399, 5.0], [1.0, 0.25084, 0.01992, 3.5], [0.22331, 0.06973, 0.01891, 0.0], [0.09627, 0.28445, 0.28882, 0.0], [0.85917, 0.85917, 0.85917, 0.0], [1, 0.129, 0.012, 1.37], [1, 0.784, 0.396, 0.77], [0.46, 0.22, 1, 0.7]].flat())
+const T=g.TEXTURE_2D,F=g.FRAMEBUFFER,bind=(i,tex)=>{g.activeTexture(g.TEXTURE0+i);g.bindTexture(T,tex)},par=(p,v)=>g.texParameteri(T,p,v)
+const decals=g.createTexture();bind(3,decals)
+g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL,true)
+g.texImage2D(T,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,atlas)
+g.generateMipmap(T);g.uniform1i(U('ink'),3)
+for(const [unit,name,picture] of [[4,'surface',surface],[5,'detail',detail]]){
+ bind(unit,g.createTexture())
+ if(unit===5)g.pixelStorei(g.UNPACK_COLORSPACE_CONVERSION_WEBGL,g.NONE)
+ g.texImage2D(T,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,picture)
+ g.generateMipmap(T);g.uniform1i(U(name),unit)
+}
+g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL,false)
+g.pixelStorei(g.UNPACK_COLORSPACE_CONVERSION_WEBGL,g.BROWSER_DEFAULT_WEBGL)
+let tex=g.createTexture();bind(2,tex)
+g.texImage2D(T,0,g.R8,256,256,0,g.RED,g.UNSIGNED_BYTE,Uint8Array.from({length:65536},()=>Math.random()*256))
+g.generateMipmap(T);g.uniform1i(U('grain'),2);g.uniform1i(U('mirrorMap'),0)
+function target(w,h){
+ let fb=g.createFramebuffer(),t=g.createTexture()
+ g.bindFramebuffer(F,fb);bind(0,t)
+ par(g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE);par(g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE)
+ par(g.TEXTURE_MAG_FILTER,g.LINEAR);par(g.TEXTURE_MIN_FILTER,g.LINEAR_MIPMAP_LINEAR)
+ g.texImage2D(T,0,g.RGBA8,w,h,0,g.RGBA,g.UNSIGNED_BYTE,null)
+ g.framebufferTexture2D(F,g.COLOR_ATTACHMENT0,T,t,0)
+ let rb=g.createRenderbuffer();g.bindRenderbuffer(g.RENDERBUFFER,rb);g.renderbufferStorage(g.RENDERBUFFER,g.DEPTH_COMPONENT24,w,h)
+ g.framebufferRenderbuffer(F,g.DEPTH_ATTACHMENT,g.RENDERBUFFER,rb)
+ fb.rb=rb
+ if(g.checkFramebufferStatus(F)!==g.FRAMEBUFFER_COMPLETE)throw Error('Framebuffer')
+ return {fb,t,w,h}
+}
+function draw(target,pass){
+ let {fb,t,w,h}=target;g.bindFramebuffer(F,fb);g.viewport(0,0,w,h);g.enable(g.DEPTH_TEST)
+ g.uniform1i(U('pass'),pass);g.uniform2f(U('size'),w,h)
+ g.clear(g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT);g.drawArrays(g.TRIANGLES,0,solidCount)
+ g.bindVertexArray(propVAO)
+ for(const {model,first,count,instances,n} of batches){
+   g.bindBuffer(g.ARRAY_BUFFER,instances)
+   g.vertexAttribPointer(4,3,g.FLOAT,false,20,0)
+   g.vertexAttribPointer(5,2,g.FLOAT,false,20,12)
+   g.drawArraysInstanced(g.TRIANGLES,first,count,n)
+ }
+ g.bindVertexArray(null)
+ if(guard&&pass===2){guard.draw(w,h);g.useProgram(main)}
+ if(actors&&pass){actors.draw(pass,w,h);g.useProgram(main)}
+ if(pass && printCount){
+   g.enable(g.BLEND);g.depthMask(false)
+   g.blendFuncSeparate(g.SRC_ALPHA,g.ONE_MINUS_SRC_ALPHA,g.ONE,g.ONE_MINUS_SRC_ALPHA)
+   g.drawArrays(g.TRIANGLES,solidCount,printCount)
+   g.disable(g.BLEND);g.depthMask(true)
+ }
+ if(pass){bind(0,t);g.generateMipmap(T)}
+}
+let scene,reflection
+function resize(){
+ for(let tgt of [scene,reflection])if(tgt){g.deleteRenderbuffer(tgt.fb.rb);g.deleteTexture(tgt.t);g.deleteFramebuffer(tgt.fb)}
+ let scale=Math.min(devicePixelRatio,1344/innerWidth,880/innerHeight)
+ c.width=2*Math.ceil(innerWidth*scale/2);c.height=2*Math.ceil(innerHeight*scale/2)
+ scene=target(c.width,c.height);reflection=target(c.width/2,c.height/2)
+}
+let x,y,z,yaw,pitch
+function render(){
+ g.useProgram(main)
+ let a=Math.sin(yaw),b=Math.cos(yaw),d=Math.cos(pitch),e=Math.sin(pitch)
+ g.uniform3f(U('eye'),x,y,z);g.uniform3f(U('rightV'),b,-a,0);g.uniform3f(U('front'),a*d,b*d,e);g.uniform3f(U('upV'),-a*e,-b*e,d)
+ g.clearColor(.17,.21,.31,1)
+ bind(0,null);if(z>.1&&x> -11&&y> -10)draw(reflection,1);else bind(0,reflection.t);draw(scene,2)
+ g.bindFramebuffer(F,null);g.useProgram(post);g.disable(g.DEPTH_TEST);g.drawArrays(g.TRIANGLES,0,3)
+}
+
+const actors=clubPeople(g,program,cast)
+const guard=clubDoor(g,program,skin,portrait)
+ function frame(cam,figures,t,beat){
+  ;[x,y,z,yaw,pitch]=cam
+  actors.prepare(figures,cam,t,beat,c.width/c.height);guard?.prepare(cam,t)
+  g.useProgram(main);g.uniform3f(U('show'),t,beat,0)
+  g.uniform1fv(U('slide[0]'),Berlin.wc.travel)
+  render()
+ }
+ onresize=resize;resize();ClubLive({canvas:c,frame})
+ $('load').classList.add('ready');$('load').setAttribute('aria-hidden','true')
+}
+boot().catch(err=>{console.error(err);$('load').textContent='Could not load the club. '+err.message})
