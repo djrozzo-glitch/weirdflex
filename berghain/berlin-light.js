@@ -101,12 +101,19 @@ const BerlinLight=`
   }else if(pano){
    float dawn=.28+.64*pow(.5+.5*sin(.42*t),5.);
    float slit=smoothstep(.56,.91,sin(33.*(P.z+.284*P.x)+.31*t));
+   // Keep the blind pattern off the upholstery and timber.
+   bool lounge=P.x< -20.99&&P.x> -22.97&&P.y< -7.8&&P.y> -9.72&&P.z>4.01&&P.z<5.5;
+   if(lounge){
+    slit=.32;
+    k=clamp(.98+.33*(f-.5)+.19*(det-.5),.76,1.22);
+    if(I==32)k*=.89+.21*noise(p*vec2(4.,62.));
+   }
    float sun=dawn*(.42+.85*slit)*exp(-.22*abs(P.x+23.4));
    lit=vec3(.22,.071,.089)+vec3(1.,.57,.31)*sun*2.7;
    lit+=amber*12./(.74+sq((P-vec3(-12.98,-4.75,6.32))*vec3(1.,.23,1.)));
    lit+=vec3(.78,.037,.086)*(1.+beat)*4.9/(1.+sq((P-vec3(-18.2,8.52,6.94))*vec3(.41,.72,1.)));
    float scatter=pow(max(0.,sin(4.7*P.z+7.7*P.x+t)*sin(P.y*8.+t*.37-P.x*3.)),14.);
-   lit+=vec3(1.,.7,.45)*scatter*1.72;
+   if(!lounge)lit+=vec3(1.,.7,.45)*scatter*1.72;
    c=m.rgb*k*lit;
    if(I==31)c=vec3(1.,.69,.44)*(.8+5.*dawn);
    if(I>=22&&I<=25)c=m.rgb*(.25+amber*pow(abs(ray.x),6.)*5.+vec3(.98,.85,1.)*pow(max(0.,sin(18.*ray.z+t*2.)),17.)*4.);

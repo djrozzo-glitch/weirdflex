@@ -134,7 +134,7 @@ const Berlin=(()=>{
   if(x<=-8){
    if(x< -11.65){
     if(y< -9.61||y>9.6||inside(x,y,-13,-4.75,2.3,8.05)||inside(x,y,-15.53,-8.29,3.46,1)||
-       inside(x,y,-18.2,7.64,4.23,1.39)||inside(x,y,-22.22,-8.72,2.7,2.54)||
+       inside(x,y,-18.2,7.64,4.23,1.39)||inside(x,y,-21.99,-8.77,1.89,1.79)||
        inside(x,y,-22.57,8.01,1.19,1.4)||inside(x,y,-13.93,8.01,1.19,1.4)||
        inside(x,y,-12.4,6.63,1.25,3)||inside(x,y,-14,6.6,1.1,1.1))return NaN
     return 4
@@ -446,12 +446,19 @@ const BerlinLight=`
   }else if(pano){
    float dawn=.28+.64*pow(.5+.5*sin(.42*t),5.);
    float slit=smoothstep(.56,.91,sin(33.*(P.z+.284*P.x)+.31*t));
+   // Keep the blind pattern off the upholstery and timber.
+   bool lounge=P.x< -20.99&&P.x> -22.97&&P.y< -7.8&&P.y> -9.72&&P.z>4.01&&P.z<5.5;
+   if(lounge){
+    slit=.32;
+    k=clamp(.98+.33*(f-.5)+.19*(det-.5),.76,1.22);
+    if(I==32)k*=.89+.21*noise(p*vec2(4.,62.));
+   }
    float sun=dawn*(.42+.85*slit)*exp(-.22*abs(P.x+23.4));
    lit=vec3(.22,.071,.089)+vec3(1.,.57,.31)*sun*2.7;
    lit+=amber*12./(.74+sq((P-vec3(-12.98,-4.75,6.32))*vec3(1.,.23,1.)));
    lit+=vec3(.78,.037,.086)*(1.+beat)*4.9/(1.+sq((P-vec3(-18.2,8.52,6.94))*vec3(.41,.72,1.)));
    float scatter=pow(max(0.,sin(4.7*P.z+7.7*P.x+t)*sin(P.y*8.+t*.37-P.x*3.)),14.);
-   lit+=vec3(1.,.7,.45)*scatter*1.72;
+   if(!lounge)lit+=vec3(1.,.7,.45)*scatter*1.72;
    c=m.rgb*k*lit;
    if(I==31)c=vec3(1.,.69,.44)*(.8+5.*dawn);
    if(I>=22&&I<=25)c=m.rgb*(.25+amber*pow(abs(ray.x),6.)*5.+vec3(.98,.85,1.)*pow(max(0.,sin(18.*ray.z+t*2.)),17.)*4.);
@@ -2054,6 +2061,41 @@ function clubOutings(venue){
 if(typeof module!=='undefined')module.exports=clubOutings
 
 ;
+// Hold either mouse button to look. A rejected lock keeps ordinary drag usable.
+function clubLook(canvas,enabled,rotate){
+ let mouse=null,locked=false
+ const owns=()=>document.pointerLockElement===canvas
+ function release(){
+  mouse=null
+  canvas.classList.remove('looking')
+  if(owns())document.exitPointerLock()
+ }
+ document.addEventListener('pointerlockchange',()=>{
+  const wasLocked=locked
+  locked=owns()
+  if(locked&&(!mouse||!enabled())||wasLocked&&!locked)release()
+ })
+ canvas.addEventListener('contextmenu',e=>e.preventDefault())
+ function start(e){
+  if(e.button!==0&&e.button!==2)return
+  mouse={x:e.clientX,y:e.clientY,id:e.pointerId}
+  canvas.classList.add('looking')
+  try{canvas.requestPointerLock()?.catch(()=>{})}catch{}
+ }
+ document.addEventListener('mousemove',e=>{
+  if(!mouse)return
+  if(!enabled()||!(e.buttons&3)){release();return}
+  if(owns())rotate(e.movementX,e.movementY)
+  else rotate(e.clientX-mouse.x,e.clientY-mouse.y)
+  mouse.x=e.clientX;mouse.y=e.clientY
+ })
+ document.addEventListener('mouseup',e=>{if(mouse&&!(e.buttons&3))release()})
+ document.addEventListener('pointerup',e=>{if(mouse?.id===e.pointerId&&!(e.buttons&3))release()})
+ document.addEventListener('pointercancel',e=>{if(mouse?.id===e.pointerId)release()})
+ return {start,release,looking:()=>!!mouse||owns()}
+}
+
+;
 function ClubLive({canvas,frame}){
  const {sin,cos,PI}=Math,wall=()=>performance.now()
  const colors=['#ff552d','#4c7bff','#b774ff','#36cda4','#f1e7ce','#ff579a'],styles=['Bomber','Denim','Ultraviolet','Mint','Sand','Fuchsia']
@@ -2084,7 +2126,12 @@ function ClubLive({canvas,frame}){
   $('msg').hidden=false;$('msg').textContent=s
   clearTimeout(msgTimeout);msgTimeout=setTimeout(()=>$('msg').hidden=true,duration)
  }
- function resetInput(){keys={};contacts.clear();joy=[0,0]}
+ function rotate(dx,dy){
+  if(self.dance)orbit+=dx*.009
+  else{self.yaw+=dx*.0046;self.pitch=Math.min(1.3,Math.max(-1.3,self.pitch-dy*.0046))}
+ }
+ const mouseLook=clubLook(canvas,()=>active&&!held(),rotate)
+ function resetInput(){mouseLook.release();keys={};contacts.clear();joy=[0,0]}
  const sym=(id,key)=>$(id).querySelector('use').setAttribute('href','#'+key)
  document.querySelectorAll('.bars').forEach(el=>{
   for(let i=0;i<11;i++){const bar=document.createElement('i');bar.style.setProperty('--n',i);el.append(bar)}
@@ -2644,7 +2691,7 @@ function ClubLive({canvas,frame}){
   else $('quit').click()
  }
  window.onkeydown=e=>{
-  if(e.code==='Escape'&&!e.repeat){esc();return}
+  if(e.code==='Escape'&&!e.repeat){if(mouseLook.looking())mouseLook.release();else esc();return}
   if(!active||e.metaKey||e.ctrlKey||e.altKey)return
   if(e.code==='KeyE'&&!$('mixer').hidden&&!panels.some(id=>!$(id).hidden)){
    if(!e.repeat){consoleOpen(false);canvas.focus()}
@@ -2678,7 +2725,9 @@ function ClubLive({canvas,frame}){
  canvas.onpointerdown=e=>{
   if(!active)return
   if(held()){if($('confirm').hidden)esc();return}
-  canvas.focus();canvas.setPointerCapture(e.pointerId)
+  canvas.focus()
+  if(e.pointerType==='mouse'){mouseLook.start(e);return}
+  canvas.setPointerCapture(e.pointerId)
   contacts.set(e.pointerId,[e.clientX,e.clientY,e.pointerType==='touch'&&e.clientX<innerWidth*.46])
  }
  canvas.onpointermove=e=>{
@@ -2687,8 +2736,7 @@ function ClubLive({canvas,frame}){
   const dx=e.clientX-p[0],dy=e.clientY-p[1]
   if(p[2])joy=[dx/41,-dy/41]
   else{
-   if(self.dance)orbit+=dx*.009
-   else{self.yaw+=dx*.0046;self.pitch=Math.min(1.3,Math.max(-1.3,self.pitch-dy*.0046))}
+   rotate(dx,dy)
    p[0]=e.clientX;p[1]=e.clientY
   }
  }
@@ -2997,7 +3045,7 @@ function program(v,f){
  g.linkProgram(p);if(!g.getProgramParameter(p,g.LINK_STATUS))throw Error(g.getProgramInfoLog(p));return p
 }
 const assets= Promise.all([
- retryFile('berlin.bin?v=6ea9ccd6f0c1',path=>unpack(path,42,14)),
+ retryFile('berlin.bin?v=39249801d566',path=>unpack(path,42,14)),
  retryFile('berlin-props.bin?v=d2883059ad87',unpack),
  retryFile('cast.bin?v=b503f225bde5',path=>unpack(path,1,16)),
  retryFile('sven.bin?v=e513c9b70504',path=>unpack(path,1)),

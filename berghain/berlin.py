@@ -131,6 +131,12 @@ def art(i,x,y,z,w,h,wall=0,r=0):
  u=[V((1,0,0)),V((0,1,0)),V((-1,0,0)),V((0,-1,0))][wall]
  v=V((0,0,1))
  if wall%2:u=-u
+ # Keep rotated prints inside the facade, including the entrance gap.
+ if -18.4<y<-18.3:
+  ex=.5*(abs(cos(r))*w+abs(sin(r))*h)
+  ez=.5*(abs(sin(r))*w+abs(cos(r))*h)
+  x=copysign(min(23.91-ex,max(1.86+ex,abs(x))),x)
+  z=max(-4.96+ez,z)
  pts=[]
  for j,k in [(0,0),(1,0),(1,1),(0,1)]:
   du=(j-.5)*w;dv=(k-.5)*h
@@ -295,8 +301,8 @@ for side in [-1,1]:
    B(side*x,y,-2.65,.69,.76,4.7,cement)
    B(side*x,y,-.73,1.04,1.09,.55,stone)
    B(side*x,y,-4.58,.75,.81,.82,iron)
-   B(side*x,y-.418,-2.88,.063,.053,1.65,sodium if y<-10 else tape)
-   art(C([0,2,3,7]),side*x,y-.393,-3.9,.47,.68,0,.054)
+   B(side*x,y-.418,-2.79,.063,.053,1.47,sodium if y<-10 else tape)
+   art(C([0,2,3,7]),side*x,y-.388,-3.81,.47,.68,0,.054)
  for k in range(3):
   x=side*(2.73+.31*k)
   rod((x,-17.6,-.83),(x,-1,-.83),.105,red if k==1 else iron,12)
@@ -385,9 +391,9 @@ for x in [-7.12,7.12]:
   B(x,y,16.76,1.32,1.44,.76,stone)
   for j in [-1,1]:
    B(x+j*.331,y-.445,4.2,.051,.041,8.3,iron)
-  B(x,y-.477,2.8,.051,.036,2.64,tape if x<0 else blue)
+  B(x,y-.477,3.21,.051,.036,1.38,tape if x<0 else blue)
   art(9,x,y-.45,5.8,.72,3.8)
-  for j in range(3):art(C([0,2,3,7]),x,y-.45-j*.01,1.26+j*.4,.47,.71,0,R(-.15,.15))
+  for j in range(3):art(C([0,2,3,7]),x,y-.45-j*.01,1.39+j*.4,.47,.71,0,R(-.15,.15))
  for y in [-8,-3,2,7,11]:
   B(0,y,16.51,22,.33,.72,iron)
   for j in range(10):beam((-11+j*2.2,y,16.11),(-8.8+j*2.2,y,17.42),.12,.12)
@@ -453,11 +459,14 @@ for x in [-15,-19,-21]:
  for y in range(-9,9,3):rod((x,y,8.84),(x,y+.072,8.84),.24,silver,12)
 backbar(-13.41,-4.75,4,8,sodium)
 B(-15.53,-8.29,4.53,3.46,.92,1.06,black);B(-15.53,-8.29,5.108,3.46,1,.119,iron)
-for x in [-22.22]:
- B(x,-8.97,4.25,2.61,1.31,.5,wood)
- B(x,-9.41,4.9,2.61,.39,1.18,red)
- B(x,-8.81,4.58,2.56,.86,.16,black)
- for side in [-1,1]:B(x+side*1.29,-8.64,4.55,.11,2.54,1.16,wood)
+# The lounge ends just inside the projecting window sill (x = -22.985).
+x=-21.99
+B(x,-8.77,4.21,1.86,1.79,.42,wood)
+B(x,-9.49,4.91,1.86,.31,1.03,red)
+for side in [-1,1]:
+ B(x+side*.88,-8.77,4.42,.13,1.79,.84,wood)
+ B(x+side*.403,-8.62,4.513,.788,1.393,.183,black)
+ B(x+side*.403,-9.29,4.974,.788,.14,.739,red,(-.08,0,0))
 for x in [-22.57,-13.93]:
  B(x,8.01,5.2,1.19,1.15,2.41,black)
  for z in [4.57,5.62]:
@@ -731,10 +740,10 @@ B(17.68,-14,-1.69,12.95,3.8,.34,stone)
 for side in [-1,1]:
  B(17.68,-14+side*1.86,-3.39,12.95,.19,3.21,stone)
  for i in range(5):
-  x=12.4+i*2.71
+  x=12.4+i*2.45
   B(x,-14+side*1.7,-3.62,.052,.09,2.77,iron)
   B(x,-14+side*1.64,-3.61,.062,.032,1.08,sodium)
-  art(C([6,7,12,13]),x+.9,-14+side*1.74,-3.65,1.55,1.11,0 if side>0 else 2)
+  art(C([6,7,12,13]),x+.9,-14+side*1.758,-3.65,1.55,1.11,0 if side>0 else 2)
 for x in [13,18,23]:
  B(x,-14,-1.91,.094,2.23,.071,lamp)
  light('Passage',(x,-14,-2.16),(1,.48,.21),45,2)
