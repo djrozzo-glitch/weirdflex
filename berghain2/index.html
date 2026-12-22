@@ -6,8 +6,8 @@
 <meta name="description" content="Explore Berghain, take the decks in the main hall or Panorama Bar. An unofficial reconstruction inspired by architectural studies and clubgoers’ memories. Bring friends or explore on your own.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2313101c'/%3E%3Cpath d='M4 23 10 9M12 23 18 9M20 23 26 9' stroke='%23d4ff39' stroke-width='5'/%3E%3C/svg%3E">
 <title>Afterparty · Berghain 2.0 · Berlin</title>
-<link rel="preload" as="script" href="club.js?v=268ebf1dee11" fetchpriority="high">
-<link rel="preload" as="fetch" crossorigin href="berlin.bin?v=31942a236d34">
+<link rel="preload" as="script" href="club.js?v=ca025dd4918c" fetchpriority="high">
+<link rel="preload" as="fetch" crossorigin href="berlin.bin?v=cd69e70ccffe">
 <link rel="preload" as="fetch" crossorigin href="cast.bin?v=b503f225bde5">
 <link rel="preload" as="fetch" crossorigin href="sven.bin?v=e513c9b70504">
 <link rel="preload" as="fetch" crossorigin href="berlin-props.bin?v=7040ccd45eb5">
@@ -794,7 +794,7 @@ input[type=range]::-moz-range-thumb{background:var(--color,#fff);border:none;bor
    if(!optional.has(path))optional.set(path,load(path).catch(error=>{optional.delete(path);throw error}))
    return optional.get(path)
   }))
-  await load('club.js?v=268ebf1dee11')
+  await load('club.js?v=ca025dd4918c')
  })().catch(error=>{
   const status=document.getElementById('load')
   status.textContent='Could not load '+error.message

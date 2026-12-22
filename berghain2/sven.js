@@ -74,7 +74,7 @@ function clubDoor(g,program,bytes,image){
  let camera,time
  function draw(w,h){
   const [X,Y,Z,yaw,pitch]=camera
-  if(Y> -12||Math.abs(X-x)>20||Z>0)return
+  if(X> -18||Math.abs(Y-y)>20||Z>0)return
   const a=Math.sin(yaw),b=Math.cos(yaw),d=Math.cos(pitch),e=Math.sin(pitch)
   if((x-X)*a+(y-Y)*b<-.75)return
   const f=(time%seconds)/seconds*frames,i=Math.floor(f),frac=f-i

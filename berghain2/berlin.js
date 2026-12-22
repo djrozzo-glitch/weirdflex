@@ -1,7 +1,7 @@
 // Coordinates are in Blender metres. In the overlap, level is the last supported foot height.
 const Berlin=(()=>{
- const door=Object.freeze({x:-1.64,y:-19.36,z:-5,angle:.552,scale:1.035})
- const spawn=i=>({x:[0,-.52,.52,-1.03,1.03][i%5],y:-30.5+Math.floor(i/5)*1.14,z:-5})
+ const door=Object.freeze({x:-25.56,y:-3.86,z:-5,angle:.552-Math.PI/2,scale:1.035})
+ const spawn=i=>({x:-36.7+Math.floor(i/5)*1.14,y:-5.5+[0,-.52,.52,-1.03,1.03][i%5],z:-5,yaw:Math.PI/2})
  const inside=(x,y,a,b,w,d)=>Math.abs(x-a)<w/2+.24&&Math.abs(y-b)<d/2+.24
  // Parsed by berlin.py as well. Local +depth goes in through each doorway.
  const rooms=[{"name":"Berghain","x":-7.5,"y":-10,"z":0,"s":1,"n":5,"entry":-9.55},{"name":"Panorama","x":-19.75,"y":-10,"z":4,"s":1,"n":4,"entry":-18.54},{"name":"Säule","x":5.56,"y":-1,"z":-5,"s":-1,"n":3,"entry":5.56}]
@@ -97,6 +97,39 @@ const Berlin=(()=>{
  const wc={rooms,cubicles,travel,closing,nearDoor,threshold,stall,washroom,link}
 
  function ground(x,y,level=0,open=travel){
+  if(x< -23.55&&level< -4.7){
+   if(x< -48.8||Math.abs(y+5.5)>(x< -27.74?3.12:x< -24.84?3.12:1.32))return NaN
+   if(Math.hypot(x-door.x,y-door.y)<.58||inside(x,Math.abs(y+5.5),-25.86,2.4,.08,.08))return NaN
+   return -5
+  }
+  // The entry flight, its landing and Panorama overlap in plan.
+  if(x< -10.75&&level<.25&&y>=-9.61&&y<10.55){
+   if(x> -11.65&&y>6.58&&y<8.72&&level>-.25)return 0
+   if(Math.abs(x+14.4)<1.29&&y>=-3&&y<6&&!(level===-5&&y>1.8))
+    return -5+(1+Math.floor((y+3)/.3))/6
+   if(level>-.25&&x<=-11.65){
+    if(x< -17.43||y< -9.19||y>10.38||y> -3.27&&y<6.27&&Math.abs(x+14.4)<1.88&&(y<6||Math.abs(x+14.4)>1.29))return NaN
+    return 0
+   }
+  }
+  if(x< -11.03&&level< -4.74){
+   if(x< -23.55||y< -17.45||y>31.73)return NaN
+   if(x> -12.06&&!(y> -12.08&&y< -10.12))return NaN
+   if(y>10.4){
+    if(y<11.23)return Math.abs(x+20.3)<.88?-5:NaN
+    if(x> -12.25||x> -15.47&&y>20.27)return NaN
+    if(y>20.58&&x< -16.78){
+     if(y<21.42&&Math.abs(x+20.5)>1.05||x> -17.66||x< -23.39||y>28.28)return NaN
+    }
+    for(const a of [-19.05,-15.86])if(inside(x,y,a,15.56,2,2.92))return NaN
+    if(Math.hypot(x+22.9,y-15.4)<.94||Math.hypot(x+12.95,y-15.3)<.94)return NaN
+    return -5
+   }
+   if(y< -12.76||inside(x,y,-20.98,-8.41,1.12,2.84))return NaN
+   for(const a of [-10,-1,4,9])if(inside(x,y,-18.27,a,.74,.84))return NaN
+   if(Math.abs(x+14.4)<1.88&&y>=-3&&y<=1.8)return NaN
+   return -5
+  }
   if(y>11.05){
    // Shared plan with the two stair flights and three guarded light wells.
    const u=Math.abs(x)
@@ -126,11 +159,7 @@ const Berlin=(()=>{
    return -5
   }
   if(y< -42.6||y>11.05||x< -23||x>15.5)return NaN
-  if(y< -17.46){
-   if(u>(y< -21.54?3.12:y< -18.64?3.12:1.32))return NaN
-   if(Math.hypot(x-door.x,y-door.y)<.58||inside(u,y,2.4,-19.66,.08,.08))return NaN
-   return -5
-  }
+  if(y< -17.46)return NaN
   // Two surfaces share the same XY. At the side beams, reserve 2 m of
   // headroom, 0.35 m of steel and the player's 0.24 m footprint.
   // Only a visitor already on the lower slab can enter from the side.
@@ -193,19 +222,29 @@ const Berlin=(()=>{
   return Math.hypot(a-X,b-Y)<.0001
  }
  const stops=[
-  ['Hof','Queue and entrance',0,-30.5,-5,0,.24],
-  ['Garderobe','Coat check and main stairs',0,-16.6,-5,0,.12],
+  ['Hof','Queue and entrance',-36.7,-5.5,-5,Math.PI/2,.21],
+  ['Garderobe','Desk, coat check and steel stairs',-22.81,-5.51,-5,1.55,.02],
   ['Säule','Lower bar between the columns',4.79,-9.6,-5,.73,0],
   ['Berghain','Main dance floor',0,-.53,0,0,.19],
   ['Eisbar','Right of the dance floor',12.23,-4.74,0,.16,.03],
-  ['Panorama Bar','Stairs in the far left corner by the entrance',-12.31,1.64,4,-.92,.1],
-  ['Garten','Down the corridor opposite coat check',29.6,-14,-5,0,.12],
+  ['Panorama Bar','Above the entry · stairs by Klobar',-12.31,1.64,4,-.92,.1],
+  ['Garten','Past Säule through the east passage',29.6,-14,-5,0,.12],
   ...rooms.map((r,i)=>['WC · '+r.name,['Behind Klobar, by the stairs to Panorama Bar','By the second staircase, facing the street','Behind the bar at the back of Säule'][i],
    cubicles[r.first+1].x,r.y-2.03*r.s,r.z,r.s<0?0:Math.PI,-.105]),
   ['Halle am Berghain','Behind the stage · upper gallery',9.5,14.4,0,-.71,.32],
-  ['Halle · Ground','Concrete stairs on either side',8.9,29,-5,-2.16,.19]
+  ['Halle · Ground','Concrete stairs on either side',8.9,29,-5,-2.16,.19],
+  ['Steel stairs','Turn left after the desk',-14.4,-5.6,-5,0,.32],
+  ['Bierhof','West yard beyond the foyer',-20.32,11.86,-5,.24,.1],
+  ['Kantine','Through the beer garden',-20.5,22.26,-5,0,.04]
  ]
  function zone(x,y,z){
+  if(x< -23.94&&z<0)return 0
+  if(x< -11.04&&z<0){
+   if(y>10.8)return y>21&&x< -17.2?14:13
+   if(y>=-6&&y<6&&Math.abs(x+14.4)<1.6&&(z> -5||y< -3))return 12
+   return 1
+  }
+  if(x< -11.04&&z===0&&y> -9.61)return 12
   if(y>12.26)return z< -2.5?11:10
   const wcRoom=washroom(x,y,z)
   if(wcRoom)return 7+wcRoom.index
@@ -223,6 +262,17 @@ const Berlin=(()=>{
   return -1
  }
  function wall(a,b){
+  if((a.x< -24.2)!==(b.x< -24.2)){
+   const y=a.y+(b.y-a.y)*(-24.2-a.x)/(b.x-a.x)
+   return Math.abs(y+5.5)>1.56
+  }
+  if(a.x< -11.54&&b.x< -11.54&&a.z<0&&b.z<0){
+   for(const d of [10.8,21])if((a.y>d)!==(b.y>d)){
+    const x=a.x+(b.x-a.x)*(d-a.y)/(b.y-a.y)
+    if(d===10.8?Math.abs(x+20.3)>1.2:x< -16.9&&Math.abs(x+20.5)>1.25)return true
+   }
+   return Math.abs(a.z-b.z)>2.35
+  }
   if((a.y>12.12)!==(b.y>12.12)){
    const x=a.x+(b.x-a.x)*(12.12-a.y)/(b.y-a.y)
    if(x<8.4||x>10.6)return true
@@ -244,10 +294,13 @@ const Berlin=(()=>{
    const y=a.y+(b.y-a.y)*(11.54-a.x)/(b.x-a.x)
    return y< -15.72||y> -12.28
   }
-  if((a.y< -18)!==(b.y< -18))return Math.abs(a.x+(b.x-a.x)*(-18-a.y)/(b.y-a.y))>1.56
+  if(a.z< -4.7&&b.z< -4.7&&(a.x< -11.54)!==(b.x< -11.54)){
+   const y=a.y+(b.y-a.y)*(-11.54-a.x)/(b.x-a.x)
+   return y< -12.4||y> -9.8
+  }
   if((a.x< -11.25)!==(b.x< -11.25)){
    const y=a.y+(b.y-a.y)*(-11.25-a.x)/(b.x-a.x)
-   return y<.2||y>3.25
+   return a.z<1&&b.z<1?y<6.3||y>9:y<.2||y>3.25
   }
   return false
  }
@@ -264,6 +317,11 @@ const Berlin=(()=>{
  }
  const hallAt=p=>blend(p.x,p.y,p.z)>=.5?1:0
  function acoustics(x,y,z){
+  if(x< -11.04&&z<0){
+   if(x< -24.2)return [190+220*Math.exp((x+24.2)/2),.14]
+   if(y>10.8)return y>21&&x< -17.2?[830,.18]:[490,.13]
+   return [14500*Math.pow(.045,-z/5),.57+.064*z]
+  }
   if(y>11.05){
    const leak=Math.exp(-(y-11.05)*.35)
    return [410+17000*leak,.12+.78*leak]
@@ -272,7 +330,6 @@ const Berlin=(()=>{
   if(indoor)return indoor
   const depth=Math.min(1,Math.max(0,-z/5))
   if(z< -2.5&&x>11.33)return [x>24?1330:650,x>24?.25:.2]
-  if(y< -18)return [220+260*Math.max(0,1-(-18-y)/4),.16]
   if(z<0)return [14500*Math.pow(.055,depth),.57-.26*depth]
   if(x<=-8&&z>0){
    const q=blend(x,y,z)
@@ -291,10 +348,10 @@ const Berlin=(()=>{
  }
  // Keep the approach to the entrance and the centre of Säule clear.
  for(let i=0;i<12;i++){
-  add(2.03+.21*Math.cos(11*i),-21.75-1.12*i,-5,.43*Math.sin(6.7*i),true)
-  if(i%3===1)add(-2.31,-22.1-1.12*i,-5,.52,true)
+  add(-27.95-1.12*i,-7.53-.21*Math.cos(11*i),-5,Math.PI/2+.43*Math.sin(6.7*i),true)
+  if(i%3===1)add(-28.3-1.12*i,-3.19,-5,2.09,true)
  }
- add(1.42,-20.4,-5,-1.4,true)
+ add(-26.6,-6.92,-5,.17,true)
  // Small groups face each other at the pipes and the bar.
  add(-8.38,-7.07,-5,.91*Math.PI,true)
  add(-8.14,-8.19,-5,-.21,true)
@@ -316,12 +373,12 @@ const Berlin=(()=>{
  // Paths are clear, straight stretches. Use the room clock so late arrivals
  // see the same movement without sending NPC updates over the network.
  const walkers=[]
- function stroll(x,y,X,Y,speed,pause,offset,server){
+ function stroll(x,y,X,Y,speed,pause,offset,server,flight=false){
   const z=-5,heading=Math.atan2(X-x,Y-y),length=Math.hypot(X-x,Y-y)
   const duration=length/speed,leg=duration+pause
   const i=guests.length
   guests.push([x,y,z,heading,true])
-  walkers[i]={x,y,X,Y,duration,leg,offset,heading,length,server}
+  walkers[i]={x,y,X,Y,duration,leg,offset,heading,length,server,flight}
  }
  stroll(-8.52,-4.21,8.04,-4.21,1.17,5.7,3,1)
  stroll(-5.84,-5.95,-5.84,-12.21,1.02,6.1,8)
@@ -343,24 +400,28 @@ const Berlin=(()=>{
    const shift=1.04*ease*ease*(3-2*ease)*Math.min(1,(1-f)*length)
    if(visitor.y>py-.52&&visitor.y<py+1&&walkable(px,py,px,py-shift,-5))py-=shift
   }
-  return {x:px,y:py,yaw,walk:t<duration,
+  const z=walkers[i].flight?ground(px,py,Math.min(0,Math.max(-5,(py-6)*5/9))):-5
+  return {x:px,y:py,z,yaw,walk:t<duration,
    stride:u*length*4.2}
  }
+ stroll(-14.97,-7.7,-14.97,7.37,1.19,3.7,5,null,true)
+ stroll(-20.67,1,-20.67,18.3,1.13,5,3.8)
+ stroll(-22.15,23,-22.15,27,1.06,5,1)
  const places={
-  wooden_picnic_table:[[26.5,-5.7,-5,1,0],[33.6,-10.07,-5,1,0]],
+  wooden_picnic_table:[[-19.05,15.56,-5,1,0],[-15.86,15.56,-5,1,0],[26.5,-5.7,-5,1,0],[33.6,-10.07,-5,1,0]],
   painted_wooden_bench:[[-11.84,-12.83,0,0,1],[-22.42,-10.57,4,1.05,0],[-20.78,-10.57,4,1.05,0]],
   sofa_02:[[-12.4,6.63,4,0,-1],[-21.54,-8.62,4,-1,0]],
   coffee_table_round_01:[[-14.19,6.6,4,.9,0]],
-  metal_trash_can:[[-2.81,-19.44,-5,1,0],[10.61,-9,0,1,0]],
-  trashbag:[[-3.23,-19.36,-5,.82,.35]],
+  metal_trash_can:[[-25.64,-2.69,-5,1,-1.571],[10.61,-9,0,1,0]],
+  trashbag:[[-25.56,-2.27,-5,.82,-1.22]],
   wall_clock:[[-5.34,-10+0.36,2.71,-1.84,0]],
   hanging_industrial_lamp:[[-14,-3,6.47,1,0],[-14,-6,6.47,1,0],[13,.1,2.51,.94,0],[9,-4,-2.61,.94,0]],
-  industrial_caged_sconce:[[-1.95,-18.45,-2.61,1,0],[1.95,-18.45,-2.61,1,0]],
+  industrial_caged_sconce:[[-24.65,-3.55,-2.61,1,-1.571],[-24.65,-7.45,-2.61,1,-1.571]],
   wine_bottles_01:[[13.88,1.7,1.17,.91,.17],[9.22,-6,-3.83,.77,0],[-13.55,-4.32,5.17,.87,0]]
  }
  const props=assets=>assets.filter(a=>places[a.model]).map(a=>({...a,places:places[a.model]}))
- const lobby=(time,aspect)=>aspect<1?[-2,-46.8,-2.83,.06,.12]:
-  [-10+.49*Math.cos(time*.073),-50.15,-2.81,.12+.008*Math.sin(time*.098),.185]
+ const lobby=(time,aspect)=>aspect<1?[-53,-3.5,-2.83,1.63,.12]:
+  [-56.35,4.5-.49*Math.cos(time*.073),-2.81,1.69+.008*Math.sin(time*.098),.185]
  // Guest side only. Measure across the counter separately from along it.
  const drinks=[
   ['Water','Sparkling mineral water','#55cfff'],
@@ -389,7 +450,7 @@ const Berlin=(()=>{
  }
  for(const d of [-.73,0,.73])seat('Sofa',-12.61,6.63+d,4,-Math.PI/2,.53,.71,d>0?-.37:0)
  for(const d of [-1.17,-.39,.39,1.17])seat('Panorama',-21.6+d,-10.65,4,Math.PI,.56,.64)
- for(const [x,y] of [[26.5,-5.7],[33.6,-10.07]])
+ for(const [x,y] of [[26.5,-5.7],[33.6,-10.07],[-19.05,15.56],[-15.86,15.56]])
   for(const s of [-1,1])for(const d of [-.91,0,.91])
    seat('Picnic',x+s*.82,y+d,-5,-s*Math.PI/2,.504,-.77)
  for(const [x,y] of [[26.3,-9.41],[33.7,-5.21],[33.7,-14.5],[26.3,-1.5]])

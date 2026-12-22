@@ -23,7 +23,7 @@ assert.equal(join(15),null)
 assert.equal(received[15][0].t,'error')
 const latest=t=>received[0].findLast(m=>m.t===t)
 assert.equal(new Set(latest('state').people.map(p=>[p.x,p.y].join())).size,15)
-for(const p of latest('state').people)assert(Number.isFinite(Berlin.ground(p.x,p.y)),JSON.stringify(p))
+for(const p of latest('state').people)assert(Number.isFinite(Berlin.ground(p.x,p.y,p.z)),JSON.stringify(p))
 assert(Room.valid(Room.code()))
 // The lower bar is directly beneath the main room.
 for(const [id,z] of [[1,-5],[2,0],[4,999]]){
@@ -180,8 +180,8 @@ assert.equal(field(7,0).volume,0)
 assert.equal(field(0,0).volume,1)
 listener.yaw=Math.PI
 assert(field(2,0).pan<0)
-assert.equal(Voice.spatial({x:2,y:-19,z:-5,yaw:0},{x:2,y:-17,z:-5},Berlin.ground).volume,0)
-assert(Voice.spatial({x:0,y:-19,z:-5,yaw:0},{x:0,y:-17,z:-5},Berlin.ground).volume>0)
+assert.equal(Voice.spatial({x:-25.2,y:-3.5,z:-5,yaw:0},{x:-23.2,y:-3.5,z:-5},Berlin.ground).volume,0)
+assert(Voice.spatial({x:-25.2,y:-5.5,z:-5,yaw:0},{x:-23.2,y:-5.5,z:-5},Berlin.ground).volume>0)
 const callRoom=Room.authority(Tracks,Berlin.ground)
 let state
 callRoom.join({},m=>{if(m.t==='state')state=structuredClone(m)},undefined,'host')

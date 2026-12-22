@@ -16,7 +16,7 @@ function speakerField(hall,x,y,z,yaw){
  }
  const near=1/(1+(nearest/4)**2)
  const outside=hall===0&&(z< -2.5||x>11||y< -10)
- return {pan:outside?.58*bearing(x,y,yaw,x>11?10:0,y< -18?-18:-5):pan/total*(.42+.41*near),
+ return {pan:outside&&x< -11?.58*bearing(x,y,yaw,x< -24.2?-24.2:-14.4,x< -24.2?-5.5:-3):outside?.58*bearing(x,y,yaw,x>11?10:0,y< -18?-18:-5):pan/total*(.42+.41*near),
   gain:.86+.31*near,send:(hall?.082:.15)*(1-.68*near)}
 }
 function clubSpace(ac,bus,filter,outputs){
@@ -90,14 +90,14 @@ function clubSpace(ac,bus,filter,outputs){
    target(level.gain,field.gain)
    target(send.gain,field.send)
   })
-  const zone=Berlin.zone(x,y,z),wc=zone>=7&&zone<=9,outdoor=zone===0||zone===6
+  const zone=Berlin.zone(x,y,z),wc=zone>=7&&zone<=9,outdoor=zone===0||zone===6||zone===13
   let nearest=Infinity,bar
   for(const [,px,py,pz] of Berlin.barStaff){
    const d=Math.hypot(px-x,py-y,3*(pz-z))
    if(d<nearest){nearest=d;bar=[px,py]}
   }
   const desk=bearing(x,y,yaw,...bar)
-  target(voices.gain,zone>=10?.014:wc?.043:outdoor?.115:.076+.156/(1+(nearest/4)**2),.32)
+  target(voices.gain,zone===10||zone===11?.014:wc?.043:outdoor?.115:.076+.156/(1+(nearest/4)**2),.32)
   target(hush.frequency,wc?680:outdoor?1740:2350,.22)
   target(talk.pan,desk*.48/(1+(nearest/5)**2))
   target(air.gain,outdoor?.078:.006,.5)

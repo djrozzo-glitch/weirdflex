@@ -75,9 +75,9 @@ function clubPeople(g,program,bytes){
   light+=vec3(.79,.27,.11)*clamp((P.x-4.)*.52,0.,1.);
   if(P.y< -12.)light=P.x<0.?vec3(.97,.43,.22):vec3(.29,.64,.76);
   ${typeof Berlin!=='undefined'?`
-  if(P.y< -18.){
+  if(P.x< -24.2){
    hot=vec3(.99,.52,.24);blue=vec3(.42,.56,.81);
-   light=blue*(.14+.52*max(0.,n.z))+(hot+.42)*max(.0,n.y+.16)*(.31+7./(2.+abs(P.y+19.)));
+   light=blue*(.14+.52*max(0.,n.z))+(hot+.42)*max(.0,n.x+.16)*(.31+7./(2.+abs(P.x+25.2)));
   }else if(P.z<-.31){
    hot=vec3(1.,.22,.072);blue=vec3(.39,.29,.26);
    light=vec3(.28,.11,.08)+hot*max(.06,n.z+.21)+blue*cold;
@@ -104,7 +104,7 @@ function clubPeople(g,program,bytes){
    a+=vec3(1.,.76,.54)*glow*(base*(.68+3.5*cold)+rim*(.14+.92*cold)+.035*min(dist,9.));
   }
   if(kind==1)a+=base*vec3(.165,.102,.056);
-  a+=min(dist*.047,1.)*${typeof Berlin!=='undefined'?'(P.y< -18.?vec3(.036,.043,.058):P.x< -11.2?vec3(.088,.022,.018):vec3(.053,.018,.048))':'vec3(.064,.013,.081)'};
+  a+=min(dist*.047,1.)*${typeof Berlin!=='undefined'?'(P.x< -24.2?vec3(.036,.043,.058):P.x< -11.2?vec3(.088,.022,.018):vec3(.053,.018,.048))':'vec3(.064,.013,.081)'};
   if(pass==2)a=smoke(a,eye,P,clock,lift);
   color=vec4(sqrt(a/(.87+a)),1.);
  }`

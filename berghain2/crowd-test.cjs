@@ -45,7 +45,7 @@ assert.equal(draws,225)
 assert.deepEqual(batches,[112,112,1])
 console.log('Crowd view, shadow batches and bar staff OK')
 
-const lower=B.guests.filter(([x,y,z])=>z===-5&&y>=-18&&x<11)
+const lower=B.guests.filter(([x,y,z])=>z===-5&&y>=-18&&x<11&&x> -11.54)
 assert.ok(lower.length<=8)
 assert.equal(B.guests.filter(g=>g[2]===4&&!g[4]).length,25)
 assert.equal(dancers.length,54)
@@ -55,7 +55,7 @@ B.walkers.forEach((w,i)=>{
   const guest=B.walkGuest(i,t)
   const {x,y,yaw,stride}=guest
   assert.ok([x,y,yaw,stride].every(Number.isFinite))
-  assert.equal(B.ground(x,y,-5),-5)
+  assert.equal(B.ground(x,y,guest.z),guest.z)
   B.guests.forEach(([a,b,z],j)=>{
    if(i===j||z!==-5)return
    if(B.walkers[j])({x:a,y:b}=B.walkGuest(j,t))
@@ -63,7 +63,7 @@ B.walkers.forEach((w,i)=>{
   })
  }
 })
-console.log('PASS dance floor density and four walkable NPC routes')
+console.log('PASS dance floor density and seven walkable NPC routes')
 const crossing=B.walkers.findIndex(w=>w&&w.x<0&&w.X>0)
 const path=B.walkers[crossing]
 const mid=path.duration/2-path.offset

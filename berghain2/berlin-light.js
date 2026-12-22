@@ -14,14 +14,31 @@ const BerlinLight=`
   if(I==33)m.rgb=vec3(.013,.012,.014);
   if(I==34)m.rgb=vec3(.391,.36,.33);
   if(I==35)m.rgb=vec3(.046,.044,.058);
-  bool outFront=P.y<=-18.01||I==19||I==33||I==35;
-  bool pano=P.x< -11.15&&P.z>3.64;
+  bool outFront=P.x< -24.21||I==19||I==33;
+  bool pano=P.x< -11.15&&P.z>3.71;
   bool lower=P.z<-.37;
   float grainy=clamp(1.+(f-.5)*2.1+.36*(det-.5),.23,1.8);
   if(I==34||I==35||I==33)k=grainy;
   bool below=P.z<-.21&&P.y> -1.14&&P.y<6.45&&P.x>2.65&&P.x<8.48;
   bool wing=P.z>=-.05&&P.z<7.58&&P.x< -2.72&&P.x> -23.66&&P.y< -9.85&&P.y> -17.48;
-  if(P.y>12.245&&I!=19){
+  if(!outFront&&P.x< -11.48&&P.y>10.62){
+   float d=abs(mod(P.y-13.2+2.36,4.72)-2.36);
+   lit=moon*(.31+.25*max(0.,n.z))+amber*5./(.85+sq(vec2(d,P.z+1.1)));
+   if(P.y>20.7&&P.x< -16.9){
+    lit=amber*(.27+3./(.82+sq(vec2(mod(P.y+1.,2.)-1.,P.z+1.))));
+    lit+=fire*3.4/(1.+sq(vec2(P.y-30.,P.z+3.)));
+   }
+   c=m.rgb*lit*k;
+   haze=moon*.047*min(1.,dist*.063);
+  }else if(!outFront&&P.x< -11.48&&P.z<3.71&&P.y> -17.9&&!(P.x> -14.42&&P.y< -9.85&&P.z>=-.05)){
+   float row=min(abs(P.x+20.25),abs(P.x+16.8));
+   float bay=min(abs(mod(P.y+3.,6.)-3.),abs(P.y-9.3));
+   lit=vec3(.18,.16,.17)+vec3(1.,.55,.27)*6.8/(.85+sq(vec3(row,bay,P.z+1.9)));
+   lit+=moon*4.3/(1.4+sq(vec3(P.x+14.4,(P.y-4.)*.31,P.z-.58)));
+   lit+=amber*5./(1.+sq(vec2(P.y+13.2,P.z+2.)));
+   c=m.rgb*lit*k*(.71+.29*abs(n.z));
+   haze=amber*.036*min(1.,dist*.061);
+  }else if(P.y>12.245&&!outFront){
    float h=smoothstep(-3.,9.,P.z);
    float bay=abs(mod(P.y-14.,5.)-2.5);
    float side=max(0.,11.-abs(P.x));
@@ -81,39 +98,41 @@ const BerlinLight=`
    c=m.rgb*k*lit;
    haze=moon*.062*min(1.,dist*.063);
   }else if(outFront){
-   float h=clamp((P.z+4.9)/20.,0.,1.);
+   vec3 street=vec3(-P.y-5.5,P.x+6.2,P.z);
+   vec2 localRay=vec2(-ray.y,ray.x);
+   float h=clamp((street.z+4.9)/20.,0.,1.);
    vec3 sky=mix(vec3(.275,.255,.318),vec3(.031,.064,.148),smoothstep(.0,.56,D.z));
    sky*=.86+.25*noise(D.xy*vec2(34.,148.)+t*.13)+.15*noise(D.xz*80.);
    if(I==19){frag=vec4(sqrt(sky/(.87+sky)),1.);return;}
-   lit=moon*(.136+.38*max(.0,dot(n,normalize(vec3(-.84,-.65,1.))))+.19*h);
-   float pool=abs(abs(P.x)-3.64);
-   float entry=23./(1.47+sq((P-vec3(0.,-20.,-2.8))*vec3(.62,.85,1.)));
-   float lamp=13./(.79+sq(vec3(pool,P.y+22.,P.z+.61)));
+   lit=moon*(.136+.38*max(.0,dot(n,normalize(vec3(-.65,.84,1.))))+.19*h);
+   float pool=abs(abs(street.x)-3.64);
+   float entry=23./(1.47+sq((street-vec3(0.,-20.,-2.8))*vec3(.62,.85,1.)));
+   float lamp=13./(.79+sq(vec3(pool,street.y+22.,street.z+.61)));
    lit+=vec3(.82,.889,1.)*lamp+vec3(1.,.52,.23)*entry;
-   lit+=amber*8./(.91+sq(vec3(abs(P.x)-5.43,mod(P.y+38.,10.)-5.,P.z+.52)));
+   lit+=amber*8./(.91+sq(vec3(abs(street.x)-5.43,mod(street.y+38.,10.)-5.,street.z+.52)));
    if(I==34||I==1){
-    float bay=abs(mod(P.x+1.7,3.4)-1.7);
+    float bay=abs(mod(street.x+7.43,3.86)-1.93);
     float rib=smoothstep(.72,1.01,bay);
-    float recess=1.-.42*(1.-rib)*(1.-smoothstep(11.45,11.86,P.z));
-    float ledge=min(abs(P.z-11.65),abs(P.z-15.31));
+    float recess=1.-.42*(1.-rib)*(1.-smoothstep(11.45,11.86,street.z));
+    float ledge=min(abs(street.z-11.65),abs(street.z-15.31));
     lit*=recess*(.55+.45*smoothstep(.0,.49,ledge));
-    lit*=.76+.34*noise(P.xz*vec2(9.,.42))+.12*noise(P.xz*vec2(51.,2.));
-    lit+=vec3(.92,.56,.27)*.42*exp(-.108*abs(P.x+6.))*(1.-h);
-    lit+=vec3(.47,.12,.87)*.37*exp(-.33*abs(P.z-6.75)-.39*max(0.,abs(P.x+11.7)-4.96));
+    lit*=.76+.34*noise(street.xz*vec2(9.,.42))+.12*noise(street.xz*vec2(51.,2.));
+    lit+=vec3(.92,.56,.27)*.42*exp(-.108*abs(street.x+6.))*(1.-h);
+    lit+=vec3(.47,.12,.87)*.37*exp(-.33*abs(street.z-6.75)-.39*max(0.,abs(street.x+11.7)-4.96));
    }
    c=m.rgb*lit*k;
    if(I==26)c=moon*(.018+.016*f+.038*abs(ray.z));
    if(I==27){
-    float level=floor((P.z-4.63)/.7);
-    c=mix(vec3(.97,.138,.26),vec3(.31,.43,1.),.5+.47*sin(.74*P.x+level*.24+.64*t))*(.36+.84*f+.75*beat);
-    c+=vec3(.4,.046,.071)*pow(max(0.,cos(P.x*5.-P.z)),9.);
+    float level=floor((street.z-4.63)/.7);
+    c=mix(vec3(.97,.138,.26),vec3(.31,.43,1.),.5+.47*sin(.74*street.x+level*.24+.64*t))*(.36+.84*f+.75*beat);
+    c+=vec3(.4,.046,.071)*pow(max(0.,cos(street.x*5.-street.z)),9.);
    }
    if(I==35){
     float shine=max(.0,noise(p*2.)+.5*f-.47);
-    c+=vec3(.68,.77,1.)*shine*exp(-1.69*abs(pool+2.*ray.x+(f-.5)))*max(.0,ray.y);
-    c+=vec3(.65,.266,.081)*shine*exp(-.66*abs(P.x+5.*ray.x))*max(.0,ray.y);
+    c+=vec3(.68,.77,1.)*shine*exp(-1.69*abs(pool+2.*localRay.x+(f-.5)))*max(.0,localRay.y);
+    c+=vec3(.65,.266,.081)*shine*exp(-.66*abs(street.x+5.*localRay.x))*max(.0,localRay.y);
     c*=.53+.66*det;
-    vec2 foot=(P.xy-vec2(-1.64,-19.36))*vec2(1.63,2.14);
+    vec2 foot=(street.xy-vec2(-1.64,-19.36))*vec2(1.63,2.14);
     c*=1.-.91*exp(-1.66*dot(foot,foot));
    }
    haze=vec3(.058,.072,.097)*min(1.,dist*.014);
@@ -199,9 +218,9 @@ const BerlinLight=`
   if(pass==2){
    c=smoke(c,E,P,t,show.z);
    c+=haze;
-   if(E.y< -19.){
+   if(E.x< -25.2){
     for(int i=0;i<2;i++){
-     vec3 to=vec3(i==0?-3.64:3.64,-22.,-.47)-E;
+     vec3 to=vec3(-28.2,-5.5+(i==0?-3.64:3.64),-.47)-E;
      vec3 q=D*length(to)-to;
      c+=vec3(.75,.82,1.)*1.03/(.12+sq(q))*smoothstep(length(to)-1.,length(to),dist);
     }

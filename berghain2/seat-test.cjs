@@ -11,7 +11,7 @@ const move=(id,x,y,z)=>venue.recv(id,{t:'move',x,y,z,yaw:0})
 sit(a,0);assert.equal(person(a).seat,undefined)
 move(a,8.27,-8,-5);venue.recv(a,{t:'order',kind:1})
 assert.equal(person(a).cup.left,3)
-assert.equal(B.seats.length,50)
+assert.equal(B.seats.length,62)
 for(const s of B.seats){
  t+=1300
  while(outings.resting(s.id,t/1000))t+=1000
@@ -20,7 +20,7 @@ for(const s of B.seats){
  for(const id of [a,b]){move(id,X,Y,z);sit(id,s.id)}
  assert.equal(person(a).seat,s.id)
  assert.equal(person(b).seat,undefined)
- move(a,0,-30,-5);venue.recv(a,{t:'dance',d:1});venue.tick()
+ move(a,-36.7,-5.5,-5);venue.recv(a,{t:'dance',d:1});venue.tick()
  assert.equal(person(a).x,X);assert.equal(person(a).dance,0)
  if(s.id===0){venue.recv(a,{t:'sip'});assert.equal(person(a).cup.left,2)}
  const h={...person(a),x:s.x,y:s.y,beat:1,sit:1,height:s.height}

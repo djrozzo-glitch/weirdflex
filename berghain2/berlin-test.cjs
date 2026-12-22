@@ -12,7 +12,7 @@ for(let i=0;i<mesh.length;i+=42){
  if(Math.max(...a)-Math.min(...a)<1||Math.max(...c)-Math.min(...c)<.28)continue
  tops.push([(Math.max(...a)+Math.min(...a))/2,Math.min(...c),mesh.readInt16LE(i+4)/480])
 }
-for(const [x,y,z,steps,rise] of [[0,-10,-5,30,1/6],[-9.6,-7,0,24,1/6],[6.6,8.71,0,4,.17],[-6.6,8.71,0,4,.17]]){
+for(const [x,y,z,steps,rise] of [[-14.4,-3,-5,30,1/6],[0,-10,-5,30,1/6],[-9.6,-7,0,24,1/6],[6.6,8.71,0,4,.17],[-6.6,8.71,0,4,.17]]){
  for(let i=0;i<steps;i++){
   const front=y+.3*i,height=z+rise*(i+1)
   assert(Math.abs(b.ground(x,front+.16,height)-height)<1e-6)
@@ -28,7 +28,7 @@ function route(steps){
   }
  }
 }
-for(const x of [-1.03,0,1.03])route([[x,-30.5,-5],[x,-12,-5],[x,-.4,0],[x,7.21,0]])
+for(const x of [-1.03,0,1.03])route([[x,-12,-5],[x,-.4,0],[x,7.21,0]])
 for(const x of [-10.54,-9.6,-8.71])route([[0,-.45,0],[-3.14,-.45,0],[-3.14,-8.3,0],[x,-8.3,0],[x,1.6,4],[-18,1.6,4]])
 for(const x of [6.5,6.6,6.93])route([[0,7.2,0],[x,7.2,0],[x,10.14,.68],[0,10.14,.68],[-x,10.14,.68],[-x,7.2,0],[0,7.2,0]])
 route([[0,4.35,0],[12.25,4.35,0],[12.25,-2,0],[8.46,-2,0]])
@@ -40,7 +40,7 @@ assert.ok(b.walk(0,-5,-2.16,4,0)[0]<1.93)
 assert.ok(b.walk(-9.6,-3,2.33,4,0)[0]< -8.47)
 assert.ok(b.walk(0,7,0,0,3)[1]<8.11)
 assert.ok(b.walk(8.5,-1,-5,0,3)[1]<-.96)
-assert.ok(b.acoustics(0,-30,-5)[0]<b.acoustics(0,-14,-5)[0])
+assert.ok(b.acoustics(-36.7,-5.5,-5)[0]<b.acoustics(0,-14,-5)[0])
 assert.ok(b.acoustics(0,-14,-5)[0]<b.acoustics(0,4,0)[0])
 let state
 const hub=room.authority(tracks,b.ground)
@@ -49,7 +49,7 @@ assert.equal(state.people.length,15)
 for(const p of state.people){
  assert.equal(p.z,-5)
  assert.equal(b.ground(p.x,p.y,p.z),-5)
- route([[p.x,p.y,p.z],[p.x,1,0]])
+ route([[p.x,p.y,p.z],[-14.4,p.y,-5],[-14.4,7.63,0],[0,7.63,0]])
 }
 for(const [i,[name,,x,y,z]] of b.stops.entries()){
  const hall=i===3?0:i===5?1:-1
@@ -70,7 +70,7 @@ for(const {x,y,z} of state.people)assert.equal(b.ground(x,y,z),.68)
 hub.recv(1,{t:'release'})
 assert.equal(state.dj,2)
 assert.equal(state.people[1].yaw,Math.PI)
-console.log('PASS Berlin • 62 tread/landing surfaces, round trips to all rooms, both DJ stairs, 15 guests, DJ queue and handoff')
+console.log('PASS Berlin • 92 tread/landing surfaces, round trips to all rooms, both DJ stairs, 15 guests, DJ queue and handoff')
 
 // Verify every prop range has a placement in the club.
 const Haven=require('./haven.js')
@@ -147,7 +147,7 @@ console.log('PASS posters in front of and below the strips on all 24 columns')
 // A sit target must land on a real plank in the deployed instanced mesh.
 const furniture=b.props(Haven).filter(p=>['painted_wooden_bench','wooden_picnic_table'].includes(p.model))
 const sitting=b.seats.filter(s=>['Klobar','Panorama','Picnic'].includes(s.name))
-assert.equal(sitting.length,18)
+assert.equal(sitting.length,30)
 for(const seat of sitting){
  let supported=false
  for(const {first,count,places} of furniture)for(const [x,y,z,u,v] of places){
@@ -166,4 +166,12 @@ for(const seat of sitting){
  }
  assert.ok(supported,'No seat surface at '+seat.name+' '+seat.id)
 }
-console.log('PASS 18 seat anchors on the new Poly Haven benches and picnic tables')
+console.log('PASS 30 seat anchors on the new Poly Haven benches and picnic tables')
+
+route([[-20.3,-5.5,-5],[-20.3,12,-5],[-20.57,12,-5],[-20.57,26,-5]])
+route([[-14.4,-5.5,-5],[-14.4,-10.51,-5],[0,-10.51,-5],[0,1,0]])
+for(const x of [-15.6,-14.4,-13.2])route([[x,-4,-5],[x,7.35,0],[-10,7.35,0]])
+for(const [i,[name,,x,y,z]] of b.stops.entries())assert.equal(b.zone(x,y,z),i,name)
+assert.equal(b.ground(-14.4,3,-5),-5)
+assert.equal(b.ground(-14.4,3,4),4)
+assert.ok(b.ground(-14.4,3,-1.6)>-2)

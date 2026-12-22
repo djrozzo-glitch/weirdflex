@@ -121,6 +121,7 @@ vec3 fogLight(vec3 E,vec3 D,float len){
  }
  return wash.rgb*(shafts*(1.12+.6*wash.a)+.014*min(len,12.));
 }
+float sq(vec2 v){return dot(v,v);}
 float sq(vec3 v){return dot(v,v);}
 void main(){
  if(I==64)discard;

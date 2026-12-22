@@ -73,7 +73,7 @@ for(const x of [-10.76,-9.6,-8.5])for(const direction of [1,-1]){
  assert.equal(prev,direction>0?1:0)
 }
 assert.ok(Number.isNaN(B.ground(B.door.x,B.door.y,-5)))
-assert.equal(B.ground(0,B.door.y,-5),-5)
+assert.equal(B.ground(B.door.x,-5.5,-5),-5)
 const geo=readFileSync(__dirname+'/sven.bin')
 assert.ok(geo.length+readFileSync(__dirname+'/sven.webp').length<1000000)
 const buf=gunzipSync(geo)
