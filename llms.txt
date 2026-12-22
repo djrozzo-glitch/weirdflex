@@ -1,16 +1,19 @@
 # WeirdFlex
 
-> WeirdFlex is an independent playable studio making browser games, interactive brand campaigns, and music-driven experiences.
+> Pick a game and play in your browser. Explore a paper world, stack vinyl records or run a nightclub.
 
-Website: https://weirdflex.online/
-Language: English
+## [Games](https://weirdflex.online/)
 
-## What we do
-- Playable brand experiences and promotional games
-- Browser-based games and interactive experiments
-- Music-led interactive experiences
-
-## Explore
-- [WeirdFlex home and portfolio](https://weirdflex.online/)
-
-For project details and current contact information, refer to the official website.
+- [Paper Quest](https://weirdflex.online/paperquest/)
+- [High Fidelity](https://weirdflex.online/highfidelity/)
+- [Twilight](https://weirdflex.online/twilight/)
+- [Waves of Light](https://weirdflex.online/grooverider/)
+- [Le Martini](https://weirdflex.online/lemartini/)
+- [Everybody Dances](https://weirdflex.online/dances/)
+- [NightShift](https://weirdflex.online/nightshift/)
+- [ShibaRun](https://weirdflex.online/shibarun/)
+- [Kombucha](https://weirdflex.online/kombucha/)
+- [BREACH.exe](https://weirdflex.online/breach/)
+- [VOID SIGNAL](https://weirdflex.online/voidsignal/)
+- [Gull and the City](https://weirdflex.online/gullcity/)
+- [Kollegium](https://kollegium.online/en/)

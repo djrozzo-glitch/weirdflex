@@ -61,7 +61,7 @@
    return interactive.map(link => [link, link.getAttribute('tabindex')]);
   }) : [];
   const artwork = canOrbit ? cards.map(card => {
-   const media = card.querySelector('.catalog-art, .thumb');
+   const media = card.querySelector('.thumb');
    const images = media?.querySelectorAll('img');
    return images?.length === 1 ? [media, images[0]] : null;
   }) : [];
@@ -101,7 +101,7 @@
   }
   function announce() {
    const index = wrap(Math.round(target), cards.length);
-   const name = cards[index].querySelector('h3')?.textContent.trim().replace(/[.→\s]+$/, '');
+   const name = cards[index].querySelector('h2')?.textContent.trim().replace(/[.→\s]+$/, '');
    if (name) status.textContent = `${name}, ${index + 1} of ${cards.length}`;
   }
   function draw() {
@@ -201,8 +201,6 @@
   }
 
   for (const button of buttons) button.addEventListener('click', () => move(Number(button.dataset.dir)));
-  const controls = track.previousElementSibling;
-  if (controls?.classList.contains('catalog-controls')) controls.hidden = false;
   track.addEventListener('keydown', event => {
    if (event.target !== track || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
@@ -298,8 +296,6 @@
   updateButtons();
  }
 
- for (const id of ['game-catalog', 'games-gallery', 'steps-track']) {
-  const track = document.getElementById(id);
-  if (track) connectCarousel(track);
- }
+ const gallery = document.getElementById('games-gallery');
+ if (gallery) connectCarousel(gallery);
 })();
