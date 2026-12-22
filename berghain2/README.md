@@ -8,10 +8,10 @@ Face the main decks and follow the right wall past the stage to the HALLE sign. 
 
 [Halle am Berghain](https://www.karhard.de/projects/halle-am-berghain) informed the adjacent boiler house, 21 m height, hoppers, three openings and two straight stairs. The side entrance from the stage, exact dimensions, lighting, stair direction and permanent access are design choices for this simulation. The [Säule project](https://www.karhard.de/projects/s%C3%A4ule) informed the raised steel and glass bar screens. They are static here.
 
-[Nader’s virtual tour](https://nader.io/projects/berghain/?view=panorama&time=morning) provided visual context for the unmarked entrance, rows of supports, steel stairs, crane runway and shuttered windows. Its nine viewpoints are another interpretation. The entrance now sits below Panorama, with a left-hand flight from the desk, a west courtyard and a single-storey Kantine. The original central stairs remain a secondary connection from Säule. The yard, Kantine stage, extra passages and orientation of Halle are interpretive. No tour assets are included.
+[Nader’s virtual tour](https://nader.io/projects/berghain/?view=panorama&time=morning) provided visual context for the unmarked entrance, rows of supports, steel stairs, crane runway and shuttered windows. Its nine viewpoints are another interpretation. The entrance now sits below Panorama, with a left-hand flight from the desk, a west courtyard and a single-storey Kantine. The main floor now spans the former central stairwell. The yard, Kantine stage, extra passages and orientation of Halle are interpretive. No tour assets are included.
 
 ## A night in Berghain
-Seven dancers take turns visiting the five bars. Guests crossing between Berghain and Panorama Bar dance in the other hall before returning. The regular walking under the stairs also orders at Säule. Routes and handoffs in `outings.js` use the shared room clock.
+Seven dancers take turns visiting the five bars. Guests crossing between Berghain and Panorama Bar dance in the other hall before returning. The regular crossing the ground floor also orders at Säule. Routes and handoffs in `outings.js` use the shared room clock.
 
 
 This unofficial 3D reconstruction combines visitors’ recollections from different years. The scale, lighting and some routes are artistic interpretations. Use the map for the game only.
@@ -22,13 +22,13 @@ Walk straight past Sven at the entrance. Bartenders work behind the counters at 
 
 ### Find your way
 
-Walk straight past the desk and turn left at the steel stairs. At the top turn right for Berghain. From the entrance, a closer left leads to Bierhof and Kantine. Turn right towards the coat counter for Säule and the east passage to Garten. The second steel stair leads from Säule to the main floor. The stair by Klobar goes up to Panorama Bar.
+Turn right at the desk for the cloakroom and walk past the counter to the Biergarten and Kantine. Säule and the east Garten are optional side rooms on this level. Turn slightly left at the desk and take the steel stairs directly to Berghain. With your back to the DJ, head to the far left corner. Follow the green sign up to the open gallery at the rear of Panorama Bar. Facing the Panorama DJ, the windows are on your left and the long bar is on your right.
 
 Press **G** or tap the floor name to open the map. It shows both sets and the music changes smoothly as you walk between floors. End your set or leave the DJ queue before jumping to another floor.
 
 | Restroom | Route |
 | --- | --- |
-| Berghain | Left of the central stairs, at the foot of the stairs to Panorama Bar. Look behind the Klobar counter for five stalls. |
+| Berghain | Under the Panorama gallery. Look behind the Klobar counter for five stalls. |
 | Panorama | Across from the DJ near the façade, between the sofa and the bar. Four stalls, a bench and stairs back to Klobar. |
 | Säule | From coat check, follow the bar on the right to the back wall. Three stalls. |
 

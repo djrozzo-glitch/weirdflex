@@ -61,10 +61,10 @@ for(const [dx,dy] of [[3.1,0],[0,3.96],[-3.1,0],[3.1,0],[0,-3.96],[-3.1,0]]){
  pos=B.walk(...pos,dx,dy)
  assert.ok(Math.hypot(pos[0]-x-dx,pos[1]-y-dy)<1e-6&&pos[2]===4)
 }
-for(const x of [-10.76,-9.6,-8.5])for(const direction of [1,-1]){
+for(const y of [-9.36,-8.6,-7.84])for(const direction of [1,-1]){
  let prev=direction>0?0:1
  for(let i=0;i<=72;i++){
-  const y=-7+(direction>0?i:72-i)/10,z=B.ground(x,y,4)
+  const x=5.9-(direction>0?i:72-i)/10,z=B.ground(x,y,4)
   const q=B.blend(x,y,z)
   assert.ok(Number.isFinite(z)&&(q-prev)*direction>=0&&Math.abs(q-prev)<.022)
   if(i===36)assert.ok(Math.abs(q-.5)<1e-6)

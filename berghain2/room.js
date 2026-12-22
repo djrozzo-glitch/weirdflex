@@ -343,7 +343,7 @@ const ClubRoom=(()=>{
   let peer,conn,hub,id,delta=0,best=Infinity,done=false,ready=false,interval,deadline,retry,last=now()
   const transfers=new Set()
   const download=ClubLibrary.receiver(send,song=>tell('library',{song}))
-  const key='berlin-west-v2-'+room
+  const key='berlin-gallery-v2-'+room
   const tell=(type,data={})=>{if(!done)event({t:type,...data})}
   function stop(){
    if(done)return

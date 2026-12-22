@@ -211,7 +211,8 @@ def steps(x,w,y,z,h,n):
   beam((X,y,z-.19),(X,y+n*d,z+h-.19),.14,.28,iron)
   rail(X,y,X,y+n*d,z+.085,z+h+.085)
 group='01  /  Façade'
-B(0,-18.08,5.5,48.34,.18,21,stone)
+B(0,-18.08,7.25,48.34,.18,17.5,stone)
+for x,w in [(-20.45,7.5),(4.95,38.5)]:B(x,-18.08,-3.25,w,.18,3.5,stone)
 B(23.95,-2,7.25,.42,32,17.5,stone)
 for y,d in [(-16.94,2.12),(.94,26.12)]:B(23.95,y,-3.25,.42,d,3.5,stone)
 frontFacing=True
@@ -425,23 +426,28 @@ for y in [-3.6,-7.3]:
  B(-10.91,y,-3.97,.2,1.85,.97,black)
  light('Pipe',(-9.7,y,-3.04),(.79,.035,.01),29,.47,kind='POINT')
 group='05  /  Steel stairs and bridges'
-steps(0,4.4,-10,-5,5,30)
-steps(-9.6,2.8,-7,0,4,24)
-for side in [-1,1]:
- rail(side*2.26,-9.95,side*2.26,-1.08,0,0)
- B(side*2.26,-5.5,-.17,.09,9,.36,iron)
- B(side*2.265,-5.5,.04,.05,8.96,.032,tape)
- for y in [-8.7,-5.7,-2.7]:
-  rod((side*2.31,y,-5+(y+10)*5/9),(side*2.31,y,12),.026,iron)
-B(-9.64,1.75,3.85,2.91,3.1,.3,iron)
-rail(-8.24,.2,-8.24,3.25,4,4);rail(-8.24,3.25,-11,3.25,4,4)
-sign('PANORAMA BAR',-9.6,-6.85,3.02,2.92,0,lamp,.254)
-sign('BERGHAIN',0,-10.11,-1.12,3.61,0,flood,.36)
-for X,Y,Z in [(-9.6,-6.85,3.26),(0,-10.11,-.87)]:
- for j in [-1,1]:rod((X+j*1.32,Y,Z),(X+j*1.32,Y,11.8 if Z>0 else -.33),.013,iron)
+# From the main DJ's left, climb across the back of the hall.
+vs=groups[group][0];start=len(vs)
+steps(0,2.4,0,0,4,24)
+for i in range(start,len(vs)):
+ x,y,z=vs[i];vs[i]=V((5.9-y,-8.6+x,z))
+B(-6.14,-8.6,3.83,9.68,2.4,.34,floor)
+for y in [-9.76,-7.44]:
+ rail(-11.03,y,-1.3,y,4,4)
+ for j in range(60):B(-11+j*.163,y,4.51,.031,.031,1.02,iron)
+ B(-6.15,y,3.8,9.7,.1,.32,iron)
+ B(-6.15,y,3.628,9.7,.033,.016,led)
+ rod((5.94,y,2.66),(5.94,y,11.73),.023,iron)
+sign('PANORAMA BAR',5.94,-8.6,2.87,2.4,pi/2,led,.221)
+sign('PANORAMA BAR',5.94,-8.6,2.87,2.4,-pi/2,led,.221)
+# A second face remains legible from the dance floor.
+sign('<   PANORAMA BAR',4.41,-7.42,2.88,3.06,pi,led,.224)
+rod((2.96,-7.42,3.1),(2.96,-7.42,10.22),.018,iron)
+light('Gallery',(6,-8.6,2.48),(.04,1,.46),91,1,kind='POINT')
+camera('Gallery',(-2,-8.54,5.58),(-13,-7,4.81),20)
 group='06  /  Turbinenhalle'
 B(0,5.5,-.169,22.64,13,.338,floor)
-for side in [-1,1]:B(side*6.76,-5.5,-.169,9.12,9,.338,floor)
+B(0,-5.5,-.169,22.64,9,.338,floor)
 B(0,1,17.76,23,22.5,.48,stone)
 # Continuous crane rails, bridge and travelling hoist
 for side in [-1,1]:
@@ -508,9 +514,9 @@ for y in [-4,0,5]:
  light('Ice',(12.61,y,2.5),(.09,.27,1),134,1.3,kind='POINT')
  B(12.81,y,3.85,2.33,.087,.07,flood)
 group='08  /  Panorama Bar'
-for y,d in [(-4.9,10.2),(4.78,3.04),(10.5,3)]:B(-11.25,y,8.75,.34,d,17.5,cement)
+for y,d in [(-.5,13.6),(10.5,3)]:B(-11.25,y,8.75,.34,d,17.5,cement)
 B(-11.25,7.65,10.41,.34,2.7,14.18,cement)
-for z,h in [(2,4),(12.48,10.04)]:B(-11.25,1.73,z,.34,3.06,h,cement)
+for z,h in [(2,4),(12.48,10.04)]:B(-11.25,-8.65,z,.34,2.7,h,cement)
 B(-17.54,0,3.83,13.12,20,.34,floor)
 B(-17.54,0,9.52,13.12,20,.32,stone)
 B(-17.5,10.12,6.68,13.16,.24,5.36,stone)
@@ -538,11 +544,7 @@ for x in [-15,-19,-21]:
 for j in range(7):
  for k in range(11):
   cyl(-21.92+j*1.43,-7.85+k*1.59,9.28,.05,.077,lamp,8)
-backbar(-13.41,-4.75,4,8,sodium)
-B(-15.53,-8.29,4.53,3.46,.92,1.06,plate)
-B(-15.53,-8.29,5.108,3.46,1,.119,oak)
-for i in range(22):B(-17.18+i*.157,-7.815,4.563,.139,.032,.88,oak)
-B(-15.53,-7.78,5.017,3.37,.02,.016,sodium)
+backbar(-13.41,.75,4,8.6,sodium)
 # Coasters and a glazed bottle on the low round table.
 for j,(x,y) in enumerate([(-14.34,6.45),(-13.92,6.72)]):
  cyl(x,y,4.454,.083,.006,rubber,20)
@@ -571,15 +573,13 @@ for side in [-1,1]:
 light('Second mixer',(-18.2,8.05,6.74),(1,.57,.29),84,1.35,(-18.2,7.7,5.13))
 camera('07  •  Panorama DJ',(-16.99,9.34,6.35),(-18.63,5.87,5.01),19)
 camera('08  •  Tür',(-.34,-21.94,-3.47),(-1.54,-19.35,-3.74),38)
-for i in range(-5,6):
- x=-18.2+.67*i
- B(x,9.79,6.74,.65,.31,3.18,iron)
- for z in [6.8,7.62]:
-  rod((x,9.61,z),(x,9.5,z),.257,dark,16)
-  rod((x,9.5,z),(x,9.48,z),.211,white,16)
-  a=R(-1,1)
-  rod((x,9.45,z),(x+.19*sin(a),9.45,z+.19*cos(a)),.013,black,5)
- for j in range(4):B(x-.19+.128*j,9.61,6.19,.051,.041,.053,C([tape,iron,sodium]))
+# Four factory windows behind the suspended console.
+for x in [-21.8,-19.45,-16.95,-14.6]:
+ B(x,9.94,6.8,1.56,.12,4.32,iron)
+ B(x,9.86,6.8,1.36,.06,4.12,slat)
+ B(x,9.79,6.8,.047,.09,4.1,dark)
+ for j in range(1,6):B(x,9.78,4.74+j*.68,1.4,.09,.052,dark)
+ B(x,9.74,4.69,1.68,.37,.11,stone)
 for x,y in [(-15,1),(-21,6),(-16,-6)]:
  light('Amber room',(x,y,6.74),(1,.135,.034),195,1,kind='POINT')
 group='09  /  Spiegelkugel'
@@ -1267,17 +1267,16 @@ for x in [-5,0,5]:
 camera('Halle / Upper',(9.5,14,1.7),(0,23,5),18)
 camera('Halle / Lower',(8,29,-3.35),(0,19,-1),18)
 
-# Entrance hall directly under the control room. The old flight serves Säule.
+# Entrance hall directly under the control room. Säule is a side room off the foyer.
 group='22 / West foyer'
 B(-17.8,-3.5,-5.15,12.6,29,.30,floor)
 for x,w in [(-20.1,8.2),(-12.2,1.2)]:B(x,-3.5,-.17,w,29,.34,stone)
 B(-14.4,-10.5,-.17,3.2,15,.34,stone)
 B(-14.4,8.5,-.17,3.2,5,.34,stone)
-B(-17.8,-17.91,-2.5,12.6,.18,5,cement)
+
 B(-17.8,10.82,1.95,12.6,.25,4.4,stone)
 B(-17.8,10.36,3.82,12.6,.82,.36,stone)
-for x,w in [(-22.85,2.7),(-15.3,7.6)]:B(x,10.8,-2.53,w,.25,5,stone)
-B(-20.3,10.8,-.81,2.4,.25,1.62,stone)
+B(-17.8,10.8,-2.5,12.6,.25,5,stone)
 B(-11.56,4.97,-2.52,.38,12,5,stone)
 # Landing behind the opening, high enough for the walk back from Panorama.
 steps(-14.4,3.2,-3,-5,5,30)
@@ -1288,7 +1287,7 @@ for x in [-16,-12.8]:
  B(x,1.5,.034,.06,9,.044,tape)
 rail(-16,-3,-12.8,-3,0,0)
 sign('BERGHAIN',-14.4,-3.1,-1.45,3.24,0,lamp,.34)
-sign('BIERHOF',-20.28,10.6,-2.04,2.91,0,lamp,.34)
+sign('BIERGARTEN',-15.5,-17.83,-1.15,3.12,pi,lamp,.32)
 sign('SÄULE',-11.84,-11.04,-2.08,2.36,-pi/2,lamp,.28)
 sign('GARDEROBE',-14.43,6.19,2.51,3.42,pi,lamp,.32)
 label('BERGHAIN   >',-14.43,6.139,2.51,.316,lamp)
@@ -1305,6 +1304,7 @@ for j in range(5):
  B(-11.79,-7.2+j*1.72,-2.35,.2,.13,4.7,iron)
  B(-11.91,-7.2+j*1.72,-3.34,.04,.05,1.21,sodium)
 sign('<   BERGHAIN',-11.92,-5.51,-2.25,2.63,-pi/2,lamp,.26)
+sign('BIERGARTEN   >',-11.92,-5.51,-2.73,2.63,-pi/2,lamp,.234)
 for x in [-15.68,-13.12]:
  rod((x,-3.1,-1.27),(x,-3.1,-.28),.018,iron)
  rod((x,6.19,2.69),(x,6.19,3.73),.018,iron)
@@ -1313,18 +1313,18 @@ B(-20.98,-8.41,-4.47,1.03,2.78,1.06,black)
 B(-20.98,-8.41,-3.91,1.12,2.84,.086,silver)
 B(-20.98,-8.66,-3.68,.22,.52,.36,iron)
 B(-21.11,-8.66,-3.61,.02,.43,.21,led)
-B(-17.7,-13.59,-4.52,10.35,1.02,.96,rubber)
-B(-17.7,-13.59,-3.98,10.45,1.1,.12,silver)
-B(-17.7,-13.06,-4.12,10.32,.031,.034,sodium)
-sign('GARDEROBE',-17.68,-13.63,-1.58,4.08,pi,lamp,.39)
+B(-20,-13.59,-4.52,5.95,1.02,.96,rubber)
+B(-20,-13.59,-3.98,6,1.1,.12,silver)
+B(-20,-13.06,-4.12,5.95,.031,.034,sodium)
+sign('GARDEROBE',-20,-13.63,-1.58,4.08,pi,lamp,.39)
 for j in range(2):
- rod((-23,-16.7,-2.7+1.57*j),(-12,-16.7,-2.7+1.57*j),.035,silver)
- for i in range(60):
+ rod((-23,-16.7,-2.7+1.57*j),(-17,-16.7,-2.7+1.57*j),.035,silver)
+ for i in range(33):
   x=-22.89+i*.18;z=-3.43+1.57*j
   B(x,-16.7,z,.165,.54,.88+.33*abs(sin(i)),[iron,dark,rubber,red,black][(i*7+j)%5])
   B(x,-16.41,z+.2,.09,.02,.135,white)
   rod((x,-16.7,z+.41),(x,-16.7,z+.73),.013,silver,5)
-for x in [-22,-19,-16,-13]:
+for x in [-22,-19]:
  label(str(1+int((x+22)/3)).zfill(2),x,-13.065,-4.49,.34,white,pi)
 for y in [-10,-1,4,9]:
  B(-18.27,y,-2.58,.65,.73,4.84,cement)
@@ -1376,7 +1376,10 @@ for x,y in [(-22.9,15.4),(-12.95,15.3)]:
  tree(x,y,9)
  cyl(x,y,-4.69,.66,.62,stone,18)
 camera('West stairs',(-14.4,-6,-3.36),(-14.4,4,.65),19)
-camera('Bierhof',(-20.3,11.7,-3.36),(-18,20,-2.38),20)
+# Rotate the entire courtyard including signage around the west wing.
+vs=groups[group][0]
+vs[:]=[V((-35.8-x,-7.2-y,z)) for x,y,z in vs]
+camera('Bierhof',(-15.5,-18.9,-3.36),(-17.8,-27.2,-2.38),20)
 
 group='14  /  Sky surround'
 B(-6,-10,10,120,110,82,sky)

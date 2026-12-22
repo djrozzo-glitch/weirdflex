@@ -21,12 +21,12 @@ const BerlinLight=`
   if(I==34||I==35||I==33)k=grainy;
   bool below=P.z<-.21&&P.y> -1.14&&P.y<6.45&&P.x>2.65&&P.x<8.48;
   bool wing=P.z>=-.05&&P.z<7.58&&P.x< -2.72&&P.x> -23.66&&P.y< -9.85&&P.y> -17.48;
-  if(!outFront&&P.x< -11.48&&P.y>10.62){
-   float d=abs(mod(P.y-13.2+2.36,4.72)-2.36);
+  if(!outFront&&P.x< -11.48&&P.y< -17.88){
+   float d=abs(mod(P.y+20.4+2.36,4.72)-2.36);
    lit=moon*(.31+.25*max(0.,n.z))+amber*5./(.85+sq(vec2(d,P.z+1.1)));
-   if(P.y>20.7&&P.x< -16.9){
-    lit=amber*(.27+3./(.82+sq(vec2(mod(P.y+1.,2.)-1.,P.z+1.))));
-    lit+=fire*3.4/(1.+sq(vec2(P.y-30.,P.z+3.)));
+   if(P.y< -27.9&&P.x> -18.9){
+    lit=amber*(.27+3./(.82+sq(vec2(mod(P.y+8.2,2.)-1.,P.z+1.))));
+    lit+=fire*3.4/(1.+sq(vec2(P.y+37.2,P.z+3.)));
    }
    c=m.rgb*lit*k;
    haze=moon*.047*min(1.,dist*.063);
@@ -144,7 +144,7 @@ const BerlinLight=`
    float facing=max(.0,dot(n,normalize(vec3(-1.,-.24,.48))));
    lit=vec3(.22,.071,.089)+vec3(1.,.54,.32)*.24*bounce;
    lit+=vec3(1.,.77,.57)*(lift*1.45*bounce+pool*(1.55+5.4*facing));
-   lit+=amber*12./(.74+sq((P-vec3(-12.98,-4.75,6.32))*vec3(1.,.23,1.)));
+   lit+=amber*12./(.74+sq((P-vec3(-12.98,.75,6.32))*vec3(1.,.23,1.)));
    lit+=vec3(.78,.037,.086)*(1.+beat)*4.9/(1.+sq((P-vec3(-18.2,8.52,6.94))*vec3(.41,.72,1.)));
    float scatter=pow(max(0.,sin(4.7*P.z+7.7*P.x+t)*sin(P.y*8.+t*.37-P.x*3.)),14.);
    if(!lounge)lit+=vec3(1.,.7,.45)*scatter*1.72;
@@ -173,7 +173,8 @@ const BerlinLight=`
    lit=vec3(.105,.077,.124)+moon*.13+ice*bar;
    lit+=fire*(stage*(.51+.27*rig.w)+.12*max(.0,n.y+.06));
    lit+=wash.rgb*dance*(.58+max(n.z,0.)*.83+pool*5.);
-   lit+=amber*5./(1.+sq((P-vec3(-9.5,-2.8,3.))*vec3(.88,.32,1.)));
+   lit+=vec3(.04,1.,.43)*6./(.83+sq(P-vec3(5.94,-8.6,2.7)));
+   lit+=moon*2./(1.+sq((P-vec3(-5.,-8.6,4.9))*vec3(.2,1.,1.)));
    lit*=.57+.43*max(n.z,abs(n.y));
    c=m.rgb*k*lit;
    if(I==4||I==5||I==6||I==10)c+=vec3(.13,.16,.22)*.68*pow(max(0.,ray.z),8.)+fire*.041*stage*max(0.,ray.y);
