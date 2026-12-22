@@ -139,12 +139,19 @@ const BerlinLight=`
    lit*=.57+.43*max(n.z,abs(n.y));
    c=m.rgb*k*lit;
    if(I==4||I==5||I==6||I==10)c+=vec3(.13,.16,.22)*.68*pow(max(0.,ray.z),8.)+fire*.041*stage*max(0.,ray.y);
-   if(pass==2&&I==2&&abs(P.z)<.06&&E.z>.1&&E.y> -10.&&E.x> -11.){
-    vec3 shine=texture(mirrorMap,uv+(vec2(noise(p*24.),noise(p*16.))-.5)*.016,1.38).rgb;
-    c+=shine*shine*(.16+.21*f);
-   }
    if(I==2)c+=wash.rgb*pool*grainy*.22;
    haze=(vec3(.024,.015,.037)+wash.rgb*.075)*min(1.,dist*.06);
+  }
+  // Distort a single mirrored pass with world-space patches of worn, damp concrete.
+  if(pass==2&&mirrorZ>=0.&&I==2&&abs(P.z-mirrorZ)<.008&&P.y> -10.){
+   vec2 dampUV=P.xy*vec2(.83,1.31);
+   float damp=smoothstep(.22,.74,.56*noise(dampUV)+.29*noise(dampUV*3.2)+.15*noise(dampUV*14.));
+   float fresnel=pow(1.-clamp(-D.z,0.,1.),3.);
+   vec2 ripple=vec2(noise(dampUV*16.),noise(dampUV*9.+33.))-.5;
+   vec2 coord=uv+ripple*mix(.022,.005,damp);
+   vec3 shine=textureLod(mirrorMap,coord,mix(2.45,.62,damp)).rgb;
+   float wet=(.12+.55*damp+.34*fresnel)*(pano?.66:1.);
+   c=c*(1.-.24*damp)+shine*shine*wet;
   }
   if(furnishing||I==42){
    float edgeLight=pow(1.-clamp(dot(n,-D),0.,1.),3.);
@@ -169,7 +176,9 @@ const BerlinLight=`
   if(I==29)c=vec3(4.5,5.,6.);
   if(I==30)c=vec3(.044,.52,3.35);
   if(I==60||I==63)c+=vec3(2.,.42,.09)*bulbPower;
+  if(pass==1&&mirrorZ==0.)c+=fogLight(E,D,dist)*.55;
   if(pass==2){
+   c=smoke(c,E,P,t,show.z);
    c+=haze;
    if(E.y< -19.){
     for(int i=0;i<2;i++){

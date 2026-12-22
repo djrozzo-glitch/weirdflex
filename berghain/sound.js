@@ -1,5 +1,6 @@
 // Mix the two decks locally. Transport changes use the host's monotonic clock.
 function clubAudio(report){
+ let space,visiting=false
  let ac,master,filter,bus,travel,active=false,muted=false,when,where=[0,-10],lastCheck=0
  const dual=typeof Berlin!=='undefined'
  const cache=new Map(),chains=[],mixes=[],outputs=[]
@@ -14,9 +15,10 @@ function clubAudio(report){
    filter.connect(master).connect(bus).connect(ac.destination)
    for(let h=0;h<(dual?2:1);h++){
     const output=ac.createGain()
-    output.gain.value=dual?0:1;output.connect(filter);outputs.push(output)
+    output.gain.value=dual?0:1;if(!dual)output.connect(filter);outputs.push(output)
    }
    if(dual){
+    space=clubSpace(ac,bus,filter,outputs)
     // A mono constant through an equal-power panner generates two gain envelopes.
     // The music itself stays stereo. Automating one parameter also handles mid-fade reversals.
     const control=ac.createConstantSource(),split=ac.createChannelSplitter(2)
@@ -99,6 +101,7 @@ function clubAudio(report){
   where=[x,y,z]
   if(!ac)return
   if(dual){
+   space.volume(active&&visiting&&!muted?duck:0)
    const blend=Berlin.blend(x,y,z)
    if(blend!==previousBlend){
     const jump=Math.abs(blend-previousBlend)>.25
@@ -129,7 +132,8 @@ function clubAudio(report){
    if(resync)apply(mix,hall)
   })
  }
- return {open,start(clock){when=clock;active=true;lastCheck=0;distance(...where)},
+ return {open,listen(x,y,z,yaw,walk){if(active&&visiting)space?.update(x,y,z,yaw,walk)},
+  start(clock,inside=false){visiting=inside;space?.reset();when=clock;active=true;lastCheck=0;distance(...where)},
   set(state,hall=0){
    mixes[hall]=state
    // Only retain decoded audio for the decks currently in use.
@@ -155,5 +159,5 @@ function clubAudio(report){
    return buffer.duration
   },
   clear(){for(const key of cache.keys())if(key>=ClubLibrary.initial)cache.delete(key)},
-  stop(){active=false;mixes.length=0;for(const entry of cache.values())entry.abort.abort();cache.clear();focus=0;distance(0,-10,0);for(const c of chains)shut(c,ac.currentTime)}}
+  stop(){space?.stop();visiting=false;active=false;mixes.length=0;for(const entry of cache.values())entry.abort.abort();cache.clear();focus=0;distance(0,-10,0);for(const c of chains)shut(c,ac.currentTime)}}
 }

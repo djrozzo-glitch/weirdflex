@@ -134,3 +134,7 @@ The game uses [CC0 assets from Poly Haven](https://polyhaven.com/license). Meshe
 | [Industrial Caged Sconce](https://polyhaven.com/a/industrial_caged_sconce) | Ulan Cabanilla |
 | [Wine Bottles 01](https://polyhaven.com/a/wine_bottles_01) | Rico Cilliers, Jurita Burger |
 | [Concrete Floor Worn 001](https://polyhaven.com/a/concrete_floor_worn_001) | Dimitrios Savva, Rico Cilliers |
+
+## Club acoustics
+
+Stereo music follows the speaker stacks with filtered wall echoes. Wind, footsteps and glass are synthesized locally. The crowd bed in murmur.mp3 layers synthetic voices generated with Kokoro. It loads only after entry.

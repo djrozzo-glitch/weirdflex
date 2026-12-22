@@ -1,8 +1,14 @@
+function mirrorPlane(x,y,z){
+ if(y<=-10)return -1
+ if(x< -11.2&&z>4.1)return 4
+ return x>=-11.2&&z>.1&&x<16?0:-1
+}
 // Conservative actor bounds in the same camera basis as project(). Keep the
 // reflection if it is in view even when the actor itself is above the image.
 function actorFrustum([x,y,z,yaw,pitch],aspect,reflect){
  const a=Math.sin(yaw),b=Math.cos(yaw),c=Math.cos(pitch),s=Math.sin(pitch)
  const sx=1.13*Math.max(1,Math.min(1.52,.685/aspect)),sy=sx*aspect
+ const floor=mirrorPlane(x,y,z)
  const radius=1.65,mx=radius*Math.hypot(sx,1),my=radius*Math.hypot(sy,1)
  function inside(right,forward,dz){
   const depth=forward*c+dz*s
@@ -11,7 +17,7 @@ function actorFrustum([x,y,z,yaw,pitch],aspect,reflect){
  return h=>{
   const dx=h.x-x,dy=h.y-y,r=Math.abs(dx*b-dy*a)*sx,f=dx*a+dy*b
   const body=inside(r,f,h.z+1-z)
-  const mirror=reflect&&h.z+1+radius>0&&inside(r,f,-h.z-1-z)
+  const mirror=reflect&&h.z>=floor-.1&&inside(r,f,2*floor-h.z-1-z)
   return (body?2:0)|(mirror?1:0)
  }
 }
@@ -21,7 +27,7 @@ if(typeof module!=='undefined')module.exports=actorFrustum
 function clubPeople(g,program,bytes){
  const project=`
  uniform vec3 eye,rightV,upV,front;
- uniform vec2 size;
+ uniform vec2 size;uniform float mirrorZ;
  vec4 project(vec3 pos){
   vec3 q=pos-eye;
   float zoom=clamp(.685*size.y/size.x,1.,1.52),w=dot(q,front);
@@ -47,7 +53,7 @@ function clubPeople(g,program,bytes){
   N=mat3(tr)*norm;
   kind=int(skinInfo.x);
   base=dye*dye*(kind==5?tint:1.);
-  vec3 v=P;if(pass==1)v.z=-v.z;
+  vec3 v=P;if(pass==1)v.z=2.*mirrorZ-v.z;
   gl_Position=project(v);
  }`
  const fs=`#version 300 es
@@ -55,7 +61,7 @@ function clubPeople(g,program,bytes){
  in vec3 P,N,base,rest;
  flat in highp int kind;
  uniform vec3 eye;
- uniform float pulse,clock,lift;
+ uniform float pulse,clock,lift;uniform highp int pass;
  ${trussLight}
  out vec4 color;
  void main(){
@@ -99,6 +105,7 @@ function clubPeople(g,program,bytes){
   }
   if(kind==1)a+=base*vec3(.165,.102,.056);
   a+=min(dist*.047,1.)*${typeof Berlin!=='undefined'?'(P.y< -18.?vec3(.036,.043,.058):P.x< -11.2?vec3(.088,.022,.018):vec3(.053,.018,.048))':'vec3(.064,.013,.081)'};
+  if(pass==2)a=smoke(a,eye,P,clock,lift);
   color=vec4(sqrt(a/(.87+a)),1.);
  }`
  const p=program(vs,fs)
@@ -134,7 +141,7 @@ function clubPeople(g,program,bytes){
  if(offset!==bytes.length)throw Error('Character models did not finish loading')
  g.bindVertexArray(null)
  const loc=(obj,name)=>g.getUniformLocation(obj,name)
- const uniforms=obj=>Object.fromEntries(['eye','rightV','upV','front','size'].map(n=>[n,loc(obj,n)]))
+ const uniforms=obj=>Object.fromEntries(['eye','rightV','upV','front','size','mirrorZ'].map(n=>[n,loc(obj,n)]))
  // A tapered cup stays upright at the right palm, including in the reflection.
  const cup=typeof Berlin!=='undefined'&&program(`#version 300 es
  `+project+`
@@ -148,7 +155,7 @@ function clubPeople(g,program,bytes){
   float r=i>=25&&gl_VertexID%2==1?0.:mix(.044,.058,t);
   vec3 v=palm+vec3(r*cos(a),r*sin(a),.177*t-.067);
   uv=vec2(a,t);
-  if(pass==1)v.z=-v.z;
+  if(pass==1)v.z=2.*mirrorZ-v.z;
   gl_Position=project(v);
  }`,`#version 300 es
  precision highp float;
@@ -192,6 +199,7 @@ function clubPeople(g,program,bytes){
  const {sin,cos,hypot}=Math
  let camera,time,beat,lift,lighting
  const washLoc=loc(p,"wash"),rigLoc=loc(p,"rig")
+ const vaporLoc=loc(p,'vapor')
  const liftLoc=loc(p,"lift")
  const actors=new Map(),visible=[],seen=new Set()
  const batch=112,feet=new Float32Array(batch*3)
@@ -202,7 +210,7 @@ function clubPeople(g,program,bytes){
   camera=view;time=t;beat=b;visible.length=0
   const [x,y,z]=view
   const berlin=typeof Berlin!=='undefined'
-  const inView=actorFrustum(view,aspect,!berlin||(z>.1&&x> -11&&y> -10))
+  const inView=actorFrustum(view,aspect,!berlin||mirrorPlane(x,y,z)>=0)
   seen.clear()
   for(const h of list){
    seen.add(h.id)
@@ -228,6 +236,7 @@ function clubPeople(g,program,bytes){
  }
  function perspective(loc,w,h){
   const [x,y,z,yaw,pitch]=camera,a=sin(yaw),b=cos(yaw),d=cos(pitch),e=sin(pitch)
+  g.uniform1f(loc.mirrorZ,mirrorPlane(x,y,z))
   g.uniform3f(loc.eye,x,y,z);g.uniform3f(loc.rightV,b,-a,0);g.uniform3f(loc.upV,-a*e,-b*e,d)
   g.uniform3f(loc.front,a*d,b*d,e);g.uniform2f(loc.size,w,h)
  }
@@ -252,6 +261,7 @@ function clubPeople(g,program,bytes){
    g.depthMask(true);g.disable(g.BLEND)
   }
   g.useProgram(p);perspective(cam,w,h)
+  g.uniform1i(vaporLoc,10)
   g.uniform4fv(washLoc,lighting,0,4);g.uniform4fv(rigLoc,lighting,4,4)
   g.uniform1f(liftLoc,lift);g.uniform1f(timeLoc,time);g.uniform1f(beatLoc,beat);g.uniform1i(passLoc,pass)
   for(const a of visible){

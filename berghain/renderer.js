@@ -14,7 +14,7 @@ uniform vec3 eye,rightV,upV,front;
 uniform highp vec3 show;uniform highp float slide[12];
 uniform vec4 consoleData[2];
 uniform vec2 size;
-uniform highp int pass;
+uniform highp int pass;uniform highp float mirrorZ;
 void main(){
  st=uv0;P=position/480.;N=normal/126.;I=int(index);
  // Opaque panels carry door number and travel instead of texture coordinates.
@@ -53,7 +53,7 @@ void main(){
    P=offset+vec3(rotation*local.xy,local.z*scale);
    N=vec3(rotation*N.xy/scale,N.z);
  }
- vec3 v=P;if(pass==1)v.z=-v.z;
+ vec3 v=P;if(pass==1)v.z=2.*mirrorZ-v.z;
  vec3 q=v-eye;float zoom=clamp(.685*size.y/size.x,1.,1.52);float w=dot(q,front);
  gl_Position=vec4(dot(q,rightV)*zoom*1.13,dot(q,upV)*zoom*1.13*size.x/size.y,1.0008*w-.076,w);
  if(I==19)gl_Position.z=.99999*w;
@@ -62,12 +62,13 @@ const fs=`#version 300 es
 precision highp float;
 in vec2 st;in vec3 P,N;flat in highp int I;
 out vec4 frag;
-uniform vec4 pal[40];uniform highp int pass;
+uniform vec4 pal[40];uniform highp int pass;uniform highp float mirrorZ;
 uniform vec2 size;uniform vec3 eye,front;
 uniform sampler2D mirrorMap,grain,ink,surface,detail,leather,furniture,finishMap;
 float noise(vec2 p){return texture(grain,p/256.).r;}
 float hash(vec2 p){return fract(52.982*fract(dot(p,vec2(.06711056,.00583715))));}
 uniform vec3 show; // time, beat accent, Panorama blind lift
+${trussLight}
 float beam(vec3 E,vec3 D,float len,vec3 start,vec3 axis,float spread){
  vec3 ray=normalize(axis),q=E-start;
  float a=dot(D,ray),c=dot(q,ray),t=clamp((c*a-dot(q,D))/max(.001,1.-a*a),0.,len);
@@ -75,7 +76,8 @@ float beam(vec3 E,vec3 D,float len,vec3 start,vec3 axis,float spread){
  float r=.041+spread*depth;
  vec3 v=q+t*D-depth*ray;
  float u=dot(v,v)/(r*r);
- return (exp(-u*2.)+.07*exp(-u*.21))*(.2+.8/(1.+r*r))*(1.-smoothstep(14.,21.,depth))*smoothstep(-.1,.4,depth)*smoothstep(0.,2.,t);
+ float shaft=(exp(-u*2.)+.07*exp(-u*.21))*(.2+.8/(1.+r*r))*(1.-smoothstep(14.,21.,depth))*smoothstep(-.1,.4,depth)*smoothstep(0.,2.,t);
+ return shaft>.001?shaft*(.44+1.65*density(E+D*t,show.x)):0.;
 }
 // Two depth planes give the silhouettes parallax as the viewer crosses a window.
 vec3 morning(vec3 eyePos,vec3 dir,float t){
@@ -111,7 +113,6 @@ float daylight(vec3 p,float lift){
  float edge=min(1.38-side,min(z-4.76,4.76+3.26*lift-z));
  return smoothstep(-blur,blur,edge)*exp(-.105*x);
 }
-${trussLight}
 vec3 fogLight(vec3 E,vec3 D,float len){
  float shafts=0.;
  for(int i=0;i<10;i++){
@@ -123,13 +124,13 @@ vec3 fogLight(vec3 E,vec3 D,float len){
 float sq(vec3 v){return dot(v,v);}
 void main(){
  if(I==64)discard;
- if(pass==1 && (P.z<.006||P.y< -10.||P.x< -11.3)) discard;
+ if(pass==1 && (P.z<mirrorZ+.006||P.y< -10.||(mirrorZ>0.?P.x> -11.:P.x< -11.3))) discard;
  if(I==58){
    float r=length(st*2.-1.);
    frag=vec4(.023,.014,.028,.64*(1.-smoothstep(.21,1.,r)));
    return;
  }
- vec3 E=eye;if(pass==1)E.z=-E.z;
+ vec3 E=eye;if(pass==1)E.z=2.*mirrorZ-E.z;
  vec3 D=normalize(P-E),n=normalize(N);if(dot(n,D)>0.)n=-n;
  vec3 L=normalize(vec3(-1.,.68,.382)),S=vec3(1.,.59,.27),red=vec3(1.,.037,.013);
  vec2 uv=gl_FragCoord.xy/size;
@@ -298,6 +299,12 @@ g.pixelStorei(g.UNPACK_COLORSPACE_CONVERSION_WEBGL,g.BROWSER_DEFAULT_WEBGL)
 let tex=g.createTexture();bind(2,tex)
 g.texImage2D(T,0,g.R8,256,256,0,g.RED,g.UNSIGNED_BYTE,Uint8Array.from({length:65536},()=>Math.random()*256))
 g.generateMipmap(T);g.uniform1i(U('grain'),2);g.uniform1i(U('mirrorMap'),0)
+// Shared tileable volume for the architecture and crowd shaders.
+g.activeTexture(g.TEXTURE0+10)
+g.bindTexture(g.TEXTURE_3D,g.createTexture())
+g.texImage3D(g.TEXTURE_3D,0,g.R8,32,32,32,0,g.RED,g.UNSIGNED_BYTE,Uint8Array.from({length:32768},()=>Math.random()*256))
+g.texParameteri(g.TEXTURE_3D,g.TEXTURE_MIN_FILTER,g.LINEAR)
+g.uniform1i(U('vapor'),10)
 function target(w,h){
  let fb=g.createFramebuffer(),t=g.createTexture()
  g.bindFramebuffer(F,fb);bind(0,t)
@@ -346,7 +353,12 @@ function render(){
  let a=Math.sin(yaw),b=Math.cos(yaw),d=Math.cos(pitch),e=Math.sin(pitch)
  g.uniform3f(U('eye'),x,y,z);g.uniform3f(U('rightV'),b,-a,0);g.uniform3f(U('front'),a*d,b*d,e);g.uniform3f(U('upV'),-a*e,-b*e,d)
  g.clearColor(.17,.21,.31,1)
- bind(0,null);if(z>.1&&x> -11&&y> -10)draw(reflection,1);else bind(0,reflection.t);draw(scene,2)
+ const plane=mirrorPlane(x,y,z)
+ g.uniform1f(U('mirrorZ'),plane)
+ bind(0,null)
+ if(plane>=0)draw(reflection,1)
+ else bind(0,reflection.t)
+ draw(scene,2)
  g.bindFramebuffer(F,null);g.useProgram(post);g.disable(g.DEPTH_TEST);g.drawArrays(g.TRIANGLES,0,3)
 }
 

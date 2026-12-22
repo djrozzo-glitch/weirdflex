@@ -52,6 +52,30 @@ const mainLight=(()=>{
 // The same axes drive the haze, footprints and backlight on the crowd.
 const trussLight=`
 uniform vec4 wash,rig;
+uniform highp sampler3D vapor;
+// A slow cross-draught carries denser banks just above head height.
+float density(vec3 p,float time){
+ float z=p.z-(p.x< -11.2?4.:0.);
+ vec3 q=p*vec3(.058,.046,.092)+time*vec3(.009,-.003,.002);
+ float a=textureLod(vapor,q*.32,0.).r;
+ float b=textureLod(vapor,q*.83+vec3(0.,a*.037,time*.004),0.).r;
+ float h=z-2.35+1.6*(a-.5);
+ return smoothstep(.25,.78,.68*a+.32*b)/(1.+.39*h*h);
+}
+vec3 smoke(vec3 color,vec3 e,vec3 p,float time,float light){
+ bool upper=e.x< -11.2;
+ if(e.y< -10.||e.x>11.4||e.z<(upper?4.:.1))return color;
+ vec3 path=p-e;
+ float len=min(17.,length(path));
+ vec3 stepV=path*(len/(6.*max(.01,length(path))));
+ float mass=0.;
+ for(int i=0;i<6;i++)mass+=density(e+(float(i)+.5)*stepV,time);
+ float opacity=1.-exp(-mass*len*(upper?.006:.012));
+ vec3 tint=upper?vec3(.23,.081,.05)+light*vec3(.58,.42,.3):
+   vec3(.068,.045,.086)+.52*wash.rgb;
+ return mix(color,tint,opacity);
+}
+
 vec3 headPosition(int i){
  return vec3(float(i%5-2)*2.,i<5?-3.6:5.95,6.);
 }

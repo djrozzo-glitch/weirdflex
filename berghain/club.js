@@ -522,12 +522,19 @@ const BerlinLight=`
    lit*=.57+.43*max(n.z,abs(n.y));
    c=m.rgb*k*lit;
    if(I==4||I==5||I==6||I==10)c+=vec3(.13,.16,.22)*.68*pow(max(0.,ray.z),8.)+fire*.041*stage*max(0.,ray.y);
-   if(pass==2&&I==2&&abs(P.z)<.06&&E.z>.1&&E.y> -10.&&E.x> -11.){
-    vec3 shine=texture(mirrorMap,uv+(vec2(noise(p*24.),noise(p*16.))-.5)*.016,1.38).rgb;
-    c+=shine*shine*(.16+.21*f);
-   }
    if(I==2)c+=wash.rgb*pool*grainy*.22;
    haze=(vec3(.024,.015,.037)+wash.rgb*.075)*min(1.,dist*.06);
+  }
+  // Distort a single mirrored pass with world-space patches of worn, damp concrete.
+  if(pass==2&&mirrorZ>=0.&&I==2&&abs(P.z-mirrorZ)<.008&&P.y> -10.){
+   vec2 dampUV=P.xy*vec2(.83,1.31);
+   float damp=smoothstep(.22,.74,.56*noise(dampUV)+.29*noise(dampUV*3.2)+.15*noise(dampUV*14.));
+   float fresnel=pow(1.-clamp(-D.z,0.,1.),3.);
+   vec2 ripple=vec2(noise(dampUV*16.),noise(dampUV*9.+33.))-.5;
+   vec2 coord=uv+ripple*mix(.022,.005,damp);
+   vec3 shine=textureLod(mirrorMap,coord,mix(2.45,.62,damp)).rgb;
+   float wet=(.12+.55*damp+.34*fresnel)*(pano?.66:1.);
+   c=c*(1.-.24*damp)+shine*shine*wet;
   }
   if(furnishing||I==42){
    float edgeLight=pow(1.-clamp(dot(n,-D),0.,1.),3.);
@@ -552,7 +559,9 @@ const BerlinLight=`
   if(I==29)c=vec3(4.5,5.,6.);
   if(I==30)c=vec3(.044,.52,3.35);
   if(I==60||I==63)c+=vec3(2.,.42,.09)*bulbPower;
+  if(pass==1&&mirrorZ==0.)c+=fogLight(E,D,dist)*.55;
   if(pass==2){
+   c=smoke(c,E,P,t,show.z);
    c+=haze;
    if(E.y< -19.){
     for(int i=0;i<2;i++){
@@ -646,6 +655,30 @@ const mainLight=(()=>{
 // The same axes drive the haze, footprints and backlight on the crowd.
 const trussLight=`
 uniform vec4 wash,rig;
+uniform highp sampler3D vapor;
+// A slow cross-draught carries denser banks just above head height.
+float density(vec3 p,float time){
+ float z=p.z-(p.x< -11.2?4.:0.);
+ vec3 q=p*vec3(.058,.046,.092)+time*vec3(.009,-.003,.002);
+ float a=textureLod(vapor,q*.32,0.).r;
+ float b=textureLod(vapor,q*.83+vec3(0.,a*.037,time*.004),0.).r;
+ float h=z-2.35+1.6*(a-.5);
+ return smoothstep(.25,.78,.68*a+.32*b)/(1.+.39*h*h);
+}
+vec3 smoke(vec3 color,vec3 e,vec3 p,float time,float light){
+ bool upper=e.x< -11.2;
+ if(e.y< -10.||e.x>11.4||e.z<(upper?4.:.1))return color;
+ vec3 path=p-e;
+ float len=min(17.,length(path));
+ vec3 stepV=path*(len/(6.*max(.01,length(path))));
+ float mass=0.;
+ for(int i=0;i<6;i++)mass+=density(e+(float(i)+.5)*stepV,time);
+ float opacity=1.-exp(-mass*len*(upper?.006:.012));
+ vec3 tint=upper?vec3(.23,.081,.05)+light*vec3(.58,.42,.3):
+   vec3(.068,.045,.086)+.52*wash.rgb;
+ return mix(color,tint,opacity);
+}
+
 vec3 headPosition(int i){
  return vec3(float(i%5-2)*2.,i<5?-3.6:5.95,6.);
 }
@@ -1269,8 +1302,136 @@ const ClubRoom=(()=>{
 if(typeof module!=='undefined')module.exports=ClubRoom
 
 ;
+// Speaker centres follow the front and rear stacks in berlin.py.
+const stacks=[[[4.05,8.91,2.6],[-4.05,8.91,2.6],[5.42,-4.14,2],[-5.42,-4.14,2]],
+ [[-22.57,8.01,5.4],[-13.93,8.01,5.4]]]
+function bearing(x,y,yaw,px,py){
+ const u=px-x,v=py-y
+ return (u*Math.cos(yaw)-v*Math.sin(yaw))/Math.hypot(u,v,1)
+}
+function speakerField(hall,x,y,z,yaw){
+ let pan=0,total=0,nearest=Infinity
+ for(const [px,py,pz] of stacks[hall]){
+  const distance=Math.hypot(px-x,py-y,pz-z-1.6)
+  const weight=1/(3+distance*distance)
+  pan+=bearing(x,y,yaw,px,py)*weight
+  total+=weight
+  nearest=Math.min(nearest,distance)
+ }
+ const near=1/(1+(nearest/4)**2)
+ const outside=hall===0&&(z< -2.5||x>11||y< -10)
+ return {pan:outside?.58*bearing(x,y,yaw,x>11?10:0,y< -18?-18:-5):pan/total*(.42+.41*near),
+  gain:.86+.31*near,send:(hall?.082:.15)*(1-.68*near)}
+}
+function clubSpace(ac,bus,filter,outputs){
+ const target=(param,value,s=.085)=>param.setTargetAtTime(value,ac.currentTime,s)
+ function gain(value=0){const g=ac.createGain();g.gain.value=value;return g}
+ function tone(type,f,q=.7){
+  const n=ac.createBiquadFilter();n.type=type;n.frequency.value=f;n.Q.value=q;return n
+ }
+ // Preserve the stereo master and mix quiet, filtered lateral wall returns.
+ const rigs=outputs.map((out,i)=>{
+  const balance=ac.createStereoPanner(),level=gain(.92),send=gain()
+  out.connect(balance).connect(level).connect(filter)
+  out.connect(send)
+  for(const side of [-1,1]){
+   const delay=ac.createDelay(.2),pan=ac.createStereoPanner()
+   delay.delayTime.value=(i?.031:.053)+side*.009
+   pan.pan.value=side*.82
+   const damp=tone('lowpass',i?4100:2900)
+   send.connect(delay).connect(damp).connect(pan).connect(filter)
+   damp.connect(gain(i?.19:.31)).connect(delay)
+  }
+  return {balance,level,send}
+ })
+ const ambience=gain(),voices=gain(),air=gain(),talk=ac.createStereoPanner(),hush=tone('lowpass',2100)
+ voices.connect(hush).connect(talk).connect(ambience)
+ air.connect(ambience);ambience.connect(bus)
+ let chatter,playing=false,session=0,last=-1,previous,steps=0,nextGlass=0,side=1
+ const loops=[]
+ function play(buffer,dest,pan=0,level=1,rate=1,loop=false,offset=0){
+  const src=ac.createBufferSource(),stereo=ac.createStereoPanner()
+  src.buffer=buffer;src.loop=loop;src.playbackRate.value=rate;stereo.pan.value=pan
+  src.connect(stereo).connect(gain(level)).connect(dest)
+  src.start(0,offset)
+  if(loop)loops.push(src)
+ }
+ function buffer(seconds,sample){
+  const b=ac.createBuffer(1,Math.floor(seconds*24000),24000)
+  const data=b.getChannelData(0)
+  for(let i=0;i<data.length;i++)data[i]=sample(i/24000)
+  return b
+ }
+ const noise=()=>Math.random()*2-1
+ const shoe=buffer(.26,t=>Math.min(1,t*280)*(.43*Math.sin(6.283*t*(125-150*t))*Math.exp(-25*t)+noise()*(.18*Math.exp(-62*t)+.023*Math.exp(-18*t))))
+ const metal=buffer(.51,t=>Math.min(1,t*400)*Math.exp(-12*t)*(.32*Math.sin(1460*t)+.19*Math.sin(3523*t)+.053*Math.sin(8187*t)))
+ const glass=buffer(.69,t=>Math.min(1,t*780)*Math.exp(-7*t)*(.33*Math.sin(8104*t)+.16*Math.sin(16732*t)+.1*Math.sin(27677*t)))
+ function start(){
+  if(playing)return
+  playing=true
+  const id=++session
+  for(const sign of [-1,1]){
+   const wind=tone('lowpass',sign<0?450:720)
+   wind.connect(air)
+   play(buffer(3.2,noise),wind,.7*sign,1,1,true)
+  }
+  chatter??=fetch('murmur.mp3?v=37d463ebb4de',{priority:'low'}).then(r=>r.arrayBuffer()).then(b=>ac.decodeAudioData(b)).catch(()=>{chatter=null;return null})
+  chatter.then(b=>{
+   if(!b||!playing||id!==session)return
+   play(b,voices,-.76,.73,.975,true)
+   play(b,voices,.75,.73,1.023,true,9.2)
+  })
+ }
+ function update(x,y,z,yaw,walking){
+  start()
+  const t=ac.currentTime
+  if(t-last<.03)return
+  last=t
+  if(previous&&previous[0]===x&&previous[1]===y&&previous[2]===z&&previous[3]===yaw&&t<nextGlass){if(!walking)steps=0;return}
+  rigs.forEach(({balance,level,send},i)=>{
+   const field=speakerField(i,x,y,z,yaw)
+   target(balance.pan,field.pan)
+   target(level.gain,field.gain)
+   target(send.gain,field.send)
+  })
+  const zone=Berlin.zone(x,y,z),wc=zone>=7,outdoor=zone===0||zone===6
+  let nearest=Infinity,bar
+  for(const [,px,py,pz] of Berlin.barStaff){
+   const d=Math.hypot(px-x,py-y,3*(pz-z))
+   if(d<nearest){nearest=d;bar=[px,py]}
+  }
+  const desk=bearing(x,y,yaw,...bar)
+  target(voices.gain,wc?.043:outdoor?.115:.076+.156/(1+(nearest/4)**2),.32)
+  target(hush.frequency,wc?680:outdoor?1740:2350,.22)
+  target(talk.pan,desk*.48/(1+(nearest/5)**2))
+  target(air.gain,outdoor?.078:.006,.5)
+  if(wc||nearest>=4.2)nextGlass=t+1
+  else if(t>nextGlass){
+   play(glass,ambience,desk,.092/(1+.24*nearest),.75+Math.random()*.55)
+   nextGlass=t+3+Math.random()*6
+  }
+  const travel=previous?Math.hypot(x-previous[0],y-previous[1]):0
+  previous=[x,y,z,yaw]
+  if(!walking||travel>.95){steps=0;return}
+  steps+=travel
+  if(steps>=.8){
+   steps-=.8;side*=-1
+   const rate=.91+Math.random()*.16
+   play(shoe,ambience,side*.14,.175,rate)
+   if(z> -5&&z<0||z>0&&z<4)play(metal,ambience,side*.16,.096,rate)
+  }
+ }
+ function stop(){
+  playing=false
+  for(const src of loops.splice(0))src.stop(ac.currentTime+.25)
+ }
+ return {update,stop,volume(value){target(ambience.gain,value,.055)},reset(){previous=null;steps=0;nextGlass=ac.currentTime+1}}
+}
+
+;
 // Mix the two decks locally. Transport changes use the host's monotonic clock.
 function clubAudio(report){
+ let space,visiting=false
  let ac,master,filter,bus,travel,active=false,muted=false,when,where=[0,-10],lastCheck=0
  const dual=typeof Berlin!=='undefined'
  const cache=new Map(),chains=[],mixes=[],outputs=[]
@@ -1285,9 +1446,10 @@ function clubAudio(report){
    filter.connect(master).connect(bus).connect(ac.destination)
    for(let h=0;h<(dual?2:1);h++){
     const output=ac.createGain()
-    output.gain.value=dual?0:1;output.connect(filter);outputs.push(output)
+    output.gain.value=dual?0:1;if(!dual)output.connect(filter);outputs.push(output)
    }
    if(dual){
+    space=clubSpace(ac,bus,filter,outputs)
     // A mono constant through an equal-power panner generates two gain envelopes.
     // The music itself stays stereo. Automating one parameter also handles mid-fade reversals.
     const control=ac.createConstantSource(),split=ac.createChannelSplitter(2)
@@ -1370,6 +1532,7 @@ function clubAudio(report){
   where=[x,y,z]
   if(!ac)return
   if(dual){
+   space.volume(active&&visiting&&!muted?duck:0)
    const blend=Berlin.blend(x,y,z)
    if(blend!==previousBlend){
     const jump=Math.abs(blend-previousBlend)>.25
@@ -1400,7 +1563,8 @@ function clubAudio(report){
    if(resync)apply(mix,hall)
   })
  }
- return {open,start(clock){when=clock;active=true;lastCheck=0;distance(...where)},
+ return {open,listen(x,y,z,yaw,walk){if(active&&visiting)space?.update(x,y,z,yaw,walk)},
+  start(clock,inside=false){visiting=inside;space?.reset();when=clock;active=true;lastCheck=0;distance(...where)},
   set(state,hall=0){
    mixes[hall]=state
    // Only retain decoded audio for the decks currently in use.
@@ -1426,7 +1590,7 @@ function clubAudio(report){
    return buffer.duration
   },
   clear(){for(const key of cache.keys())if(key>=ClubLibrary.initial)cache.delete(key)},
-  stop(){active=false;mixes.length=0;for(const entry of cache.values())entry.abort.abort();cache.clear();focus=0;distance(0,-10,0);for(const c of chains)shut(c,ac.currentTime)}}
+  stop(){space?.stop();visiting=false;active=false;mixes.length=0;for(const entry of cache.values())entry.abort.abort();cache.clear();focus=0;distance(0,-10,0);for(const c of chains)shut(c,ac.currentTime)}}
 }
 
 ;
@@ -1634,11 +1798,17 @@ function clubDoor(g,program,bytes,image){
 }
 
 ;
+function mirrorPlane(x,y,z){
+ if(y<=-10)return -1
+ if(x< -11.2&&z>4.1)return 4
+ return x>=-11.2&&z>.1&&x<16?0:-1
+}
 // Conservative actor bounds in the same camera basis as project(). Keep the
 // reflection if it is in view even when the actor itself is above the image.
 function actorFrustum([x,y,z,yaw,pitch],aspect,reflect){
  const a=Math.sin(yaw),b=Math.cos(yaw),c=Math.cos(pitch),s=Math.sin(pitch)
  const sx=1.13*Math.max(1,Math.min(1.52,.685/aspect)),sy=sx*aspect
+ const floor=mirrorPlane(x,y,z)
  const radius=1.65,mx=radius*Math.hypot(sx,1),my=radius*Math.hypot(sy,1)
  function inside(right,forward,dz){
   const depth=forward*c+dz*s
@@ -1647,7 +1817,7 @@ function actorFrustum([x,y,z,yaw,pitch],aspect,reflect){
  return h=>{
   const dx=h.x-x,dy=h.y-y,r=Math.abs(dx*b-dy*a)*sx,f=dx*a+dy*b
   const body=inside(r,f,h.z+1-z)
-  const mirror=reflect&&h.z+1+radius>0&&inside(r,f,-h.z-1-z)
+  const mirror=reflect&&h.z>=floor-.1&&inside(r,f,2*floor-h.z-1-z)
   return (body?2:0)|(mirror?1:0)
  }
 }
@@ -1657,7 +1827,7 @@ if(typeof module!=='undefined')module.exports=actorFrustum
 function clubPeople(g,program,bytes){
  const project=`
  uniform vec3 eye,rightV,upV,front;
- uniform vec2 size;
+ uniform vec2 size;uniform float mirrorZ;
  vec4 project(vec3 pos){
   vec3 q=pos-eye;
   float zoom=clamp(.685*size.y/size.x,1.,1.52),w=dot(q,front);
@@ -1683,7 +1853,7 @@ function clubPeople(g,program,bytes){
   N=mat3(tr)*norm;
   kind=int(skinInfo.x);
   base=dye*dye*(kind==5?tint:1.);
-  vec3 v=P;if(pass==1)v.z=-v.z;
+  vec3 v=P;if(pass==1)v.z=2.*mirrorZ-v.z;
   gl_Position=project(v);
  }`
  const fs=`#version 300 es
@@ -1691,7 +1861,7 @@ function clubPeople(g,program,bytes){
  in vec3 P,N,base,rest;
  flat in highp int kind;
  uniform vec3 eye;
- uniform float pulse,clock,lift;
+ uniform float pulse,clock,lift;uniform highp int pass;
  ${trussLight}
  out vec4 color;
  void main(){
@@ -1735,6 +1905,7 @@ function clubPeople(g,program,bytes){
   }
   if(kind==1)a+=base*vec3(.165,.102,.056);
   a+=min(dist*.047,1.)*${typeof Berlin!=='undefined'?'(P.y< -18.?vec3(.036,.043,.058):P.x< -11.2?vec3(.088,.022,.018):vec3(.053,.018,.048))':'vec3(.064,.013,.081)'};
+  if(pass==2)a=smoke(a,eye,P,clock,lift);
   color=vec4(sqrt(a/(.87+a)),1.);
  }`
  const p=program(vs,fs)
@@ -1770,7 +1941,7 @@ function clubPeople(g,program,bytes){
  if(offset!==bytes.length)throw Error('Character models did not finish loading')
  g.bindVertexArray(null)
  const loc=(obj,name)=>g.getUniformLocation(obj,name)
- const uniforms=obj=>Object.fromEntries(['eye','rightV','upV','front','size'].map(n=>[n,loc(obj,n)]))
+ const uniforms=obj=>Object.fromEntries(['eye','rightV','upV','front','size','mirrorZ'].map(n=>[n,loc(obj,n)]))
  // A tapered cup stays upright at the right palm, including in the reflection.
  const cup=typeof Berlin!=='undefined'&&program(`#version 300 es
  `+project+`
@@ -1784,7 +1955,7 @@ function clubPeople(g,program,bytes){
   float r=i>=25&&gl_VertexID%2==1?0.:mix(.044,.058,t);
   vec3 v=palm+vec3(r*cos(a),r*sin(a),.177*t-.067);
   uv=vec2(a,t);
-  if(pass==1)v.z=-v.z;
+  if(pass==1)v.z=2.*mirrorZ-v.z;
   gl_Position=project(v);
  }`,`#version 300 es
  precision highp float;
@@ -1828,6 +1999,7 @@ function clubPeople(g,program,bytes){
  const {sin,cos,hypot}=Math
  let camera,time,beat,lift,lighting
  const washLoc=loc(p,"wash"),rigLoc=loc(p,"rig")
+ const vaporLoc=loc(p,'vapor')
  const liftLoc=loc(p,"lift")
  const actors=new Map(),visible=[],seen=new Set()
  const batch=112,feet=new Float32Array(batch*3)
@@ -1838,7 +2010,7 @@ function clubPeople(g,program,bytes){
   camera=view;time=t;beat=b;visible.length=0
   const [x,y,z]=view
   const berlin=typeof Berlin!=='undefined'
-  const inView=actorFrustum(view,aspect,!berlin||(z>.1&&x> -11&&y> -10))
+  const inView=actorFrustum(view,aspect,!berlin||mirrorPlane(x,y,z)>=0)
   seen.clear()
   for(const h of list){
    seen.add(h.id)
@@ -1864,6 +2036,7 @@ function clubPeople(g,program,bytes){
  }
  function perspective(loc,w,h){
   const [x,y,z,yaw,pitch]=camera,a=sin(yaw),b=cos(yaw),d=cos(pitch),e=sin(pitch)
+  g.uniform1f(loc.mirrorZ,mirrorPlane(x,y,z))
   g.uniform3f(loc.eye,x,y,z);g.uniform3f(loc.rightV,b,-a,0);g.uniform3f(loc.upV,-a*e,-b*e,d)
   g.uniform3f(loc.front,a*d,b*d,e);g.uniform2f(loc.size,w,h)
  }
@@ -1888,6 +2061,7 @@ function clubPeople(g,program,bytes){
    g.depthMask(true);g.disable(g.BLEND)
   }
   g.useProgram(p);perspective(cam,w,h)
+  g.uniform1i(vaporLoc,10)
   g.uniform4fv(washLoc,lighting,0,4);g.uniform4fv(rigLoc,lighting,4,4)
   g.uniform1f(liftLoc,lift);g.uniform1f(timeLoc,time);g.uniform1f(beatLoc,beat);g.uniform1i(passLoc,pass)
   for(const a of visible){
@@ -2642,7 +2816,7 @@ function ClubLive({canvas,frame}){
   $('roomLink').value=solo?'':location.href
   $('messages').replaceChildren();$('showChat').classList.remove('unread')
   $('say').value='';$('network').textContent='Anyone with this link can join. Share it only with people you know.'
-  sound.start(now);sound.distance(self.x,self.y,self.z);resetInput()
+  sound.start(now,true);sound.distance(self.x,self.y,self.z);resetInput()
   lastNearby=''
   voice=solo?null:ClubVoice.create({session,id,ac:sound.context(),ground:Berlin.ground,position:()=>self.dance?{...self,yaw:self.yaw+orbit}:self,update:voices,duck:sound.speech})
   voiceVolume()
@@ -3138,6 +3312,7 @@ function ClubLive({canvas,frame}){
      figures.push({...self,z,beat})
     }
    }
+   sound.listen(self.x,self.y,self.z,cam[3],self.walk)
    barHUD(figures.length>0)
    for(const p of people)if(p.id!==myID)figures.push(remotePose(p,dt,beats[Berlin.hallAt(p)],cam))
   }else if(mode==='setup'){
@@ -3233,7 +3408,7 @@ uniform vec3 eye,rightV,upV,front;
 uniform highp vec3 show;uniform highp float slide[12];
 uniform vec4 consoleData[2];
 uniform vec2 size;
-uniform highp int pass;
+uniform highp int pass;uniform highp float mirrorZ;
 void main(){
  st=uv0;P=position/480.;N=normal/126.;I=int(index);
  // Opaque panels carry door number and travel instead of texture coordinates.
@@ -3272,7 +3447,7 @@ void main(){
    P=offset+vec3(rotation*local.xy,local.z*scale);
    N=vec3(rotation*N.xy/scale,N.z);
  }
- vec3 v=P;if(pass==1)v.z=-v.z;
+ vec3 v=P;if(pass==1)v.z=2.*mirrorZ-v.z;
  vec3 q=v-eye;float zoom=clamp(.685*size.y/size.x,1.,1.52);float w=dot(q,front);
  gl_Position=vec4(dot(q,rightV)*zoom*1.13,dot(q,upV)*zoom*1.13*size.x/size.y,1.0008*w-.076,w);
  if(I==19)gl_Position.z=.99999*w;
@@ -3281,12 +3456,13 @@ const fs=`#version 300 es
 precision highp float;
 in vec2 st;in vec3 P,N;flat in highp int I;
 out vec4 frag;
-uniform vec4 pal[40];uniform highp int pass;
+uniform vec4 pal[40];uniform highp int pass;uniform highp float mirrorZ;
 uniform vec2 size;uniform vec3 eye,front;
 uniform sampler2D mirrorMap,grain,ink,surface,detail,leather,furniture,finishMap;
 float noise(vec2 p){return texture(grain,p/256.).r;}
 float hash(vec2 p){return fract(52.982*fract(dot(p,vec2(.06711056,.00583715))));}
 uniform vec3 show; // time, beat accent, Panorama blind lift
+${trussLight}
 float beam(vec3 E,vec3 D,float len,vec3 start,vec3 axis,float spread){
  vec3 ray=normalize(axis),q=E-start;
  float a=dot(D,ray),c=dot(q,ray),t=clamp((c*a-dot(q,D))/max(.001,1.-a*a),0.,len);
@@ -3294,7 +3470,8 @@ float beam(vec3 E,vec3 D,float len,vec3 start,vec3 axis,float spread){
  float r=.041+spread*depth;
  vec3 v=q+t*D-depth*ray;
  float u=dot(v,v)/(r*r);
- return (exp(-u*2.)+.07*exp(-u*.21))*(.2+.8/(1.+r*r))*(1.-smoothstep(14.,21.,depth))*smoothstep(-.1,.4,depth)*smoothstep(0.,2.,t);
+ float shaft=(exp(-u*2.)+.07*exp(-u*.21))*(.2+.8/(1.+r*r))*(1.-smoothstep(14.,21.,depth))*smoothstep(-.1,.4,depth)*smoothstep(0.,2.,t);
+ return shaft>.001?shaft*(.44+1.65*density(E+D*t,show.x)):0.;
 }
 // Two depth planes give the silhouettes parallax as the viewer crosses a window.
 vec3 morning(vec3 eyePos,vec3 dir,float t){
@@ -3330,7 +3507,6 @@ float daylight(vec3 p,float lift){
  float edge=min(1.38-side,min(z-4.76,4.76+3.26*lift-z));
  return smoothstep(-blur,blur,edge)*exp(-.105*x);
 }
-${trussLight}
 vec3 fogLight(vec3 E,vec3 D,float len){
  float shafts=0.;
  for(int i=0;i<10;i++){
@@ -3342,13 +3518,13 @@ vec3 fogLight(vec3 E,vec3 D,float len){
 float sq(vec3 v){return dot(v,v);}
 void main(){
  if(I==64)discard;
- if(pass==1 && (P.z<.006||P.y< -10.||P.x< -11.3)) discard;
+ if(pass==1 && (P.z<mirrorZ+.006||P.y< -10.||(mirrorZ>0.?P.x> -11.:P.x< -11.3))) discard;
  if(I==58){
    float r=length(st*2.-1.);
    frag=vec4(.023,.014,.028,.64*(1.-smoothstep(.21,1.,r)));
    return;
  }
- vec3 E=eye;if(pass==1)E.z=-E.z;
+ vec3 E=eye;if(pass==1)E.z=2.*mirrorZ-E.z;
  vec3 D=normalize(P-E),n=normalize(N);if(dot(n,D)>0.)n=-n;
  vec3 L=normalize(vec3(-1.,.68,.382)),S=vec3(1.,.59,.27),red=vec3(1.,.037,.013);
  vec2 uv=gl_FragCoord.xy/size;
@@ -3517,6 +3693,12 @@ g.pixelStorei(g.UNPACK_COLORSPACE_CONVERSION_WEBGL,g.BROWSER_DEFAULT_WEBGL)
 let tex=g.createTexture();bind(2,tex)
 g.texImage2D(T,0,g.R8,256,256,0,g.RED,g.UNSIGNED_BYTE,Uint8Array.from({length:65536},()=>Math.random()*256))
 g.generateMipmap(T);g.uniform1i(U('grain'),2);g.uniform1i(U('mirrorMap'),0)
+// Shared tileable volume for the architecture and crowd shaders.
+g.activeTexture(g.TEXTURE0+10)
+g.bindTexture(g.TEXTURE_3D,g.createTexture())
+g.texImage3D(g.TEXTURE_3D,0,g.R8,32,32,32,0,g.RED,g.UNSIGNED_BYTE,Uint8Array.from({length:32768},()=>Math.random()*256))
+g.texParameteri(g.TEXTURE_3D,g.TEXTURE_MIN_FILTER,g.LINEAR)
+g.uniform1i(U('vapor'),10)
 function target(w,h){
  let fb=g.createFramebuffer(),t=g.createTexture()
  g.bindFramebuffer(F,fb);bind(0,t)
@@ -3565,7 +3747,12 @@ function render(){
  let a=Math.sin(yaw),b=Math.cos(yaw),d=Math.cos(pitch),e=Math.sin(pitch)
  g.uniform3f(U('eye'),x,y,z);g.uniform3f(U('rightV'),b,-a,0);g.uniform3f(U('front'),a*d,b*d,e);g.uniform3f(U('upV'),-a*e,-b*e,d)
  g.clearColor(.17,.21,.31,1)
- bind(0,null);if(z>.1&&x> -11&&y> -10)draw(reflection,1);else bind(0,reflection.t);draw(scene,2)
+ const plane=mirrorPlane(x,y,z)
+ g.uniform1f(U('mirrorZ'),plane)
+ bind(0,null)
+ if(plane>=0)draw(reflection,1)
+ else bind(0,reflection.t)
+ draw(scene,2)
  g.bindFramebuffer(F,null);g.useProgram(post);g.disable(g.DEPTH_TEST);g.drawArrays(g.TRIANGLES,0,3)
 }
 

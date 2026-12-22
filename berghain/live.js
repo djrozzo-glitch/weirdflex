@@ -317,7 +317,7 @@ function ClubLive({canvas,frame}){
   $('roomLink').value=solo?'':location.href
   $('messages').replaceChildren();$('showChat').classList.remove('unread')
   $('say').value='';$('network').textContent='Anyone with this link can join. Share it only with people you know.'
-  sound.start(now);sound.distance(self.x,self.y,self.z);resetInput()
+  sound.start(now,true);sound.distance(self.x,self.y,self.z);resetInput()
   lastNearby=''
   voice=solo?null:ClubVoice.create({session,id,ac:sound.context(),ground:Berlin.ground,position:()=>self.dance?{...self,yaw:self.yaw+orbit}:self,update:voices,duck:sound.speech})
   voiceVolume()
@@ -813,6 +813,7 @@ function ClubLive({canvas,frame}){
      figures.push({...self,z,beat})
     }
    }
+   sound.listen(self.x,self.y,self.z,cam[3],self.walk)
    barHUD(figures.length>0)
    for(const p of people)if(p.id!==myID)figures.push(remotePose(p,dt,beats[Berlin.hallAt(p)],cam))
   }else if(mode==='setup'){
