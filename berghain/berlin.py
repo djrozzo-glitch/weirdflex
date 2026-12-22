@@ -518,13 +518,6 @@ B(-18.2,7.64,5.054,4.23,1.39,.038,silver)
 B(-18.2,6.926,4.92,4.18,.03,.19,black)
 label('PANORAMA   BAR',-18.2,6.906,4.918,.153,lamp)
 for side in [-1,1]:
- x=-18.2+side*1.72
- B(x,7.36,5.336,.314,.371,.523,dark)
- B(x,7.55,5.336,.29,.02,.49,black)
- for dz,r in [(-.081,.115),(.111,.051)]:
-  rod((x,7.561,5.336+dz),(x,7.58,5.336+dz),r,silver,20,r*.82)
-  rod((x,7.58,5.336+dz),(x,7.594,5.336+dz),r*.81,rubber,20,r*.49)
- B(x,7.58,5.55,.058,.013,.012,sodium)
  B(-18.2+side*1.506,6.907,4.92,1.016,.01,.023,sodium)
 light('Second mixer',(-18.2,8.05,6.74),(1,.57,.29),84,1.35,(-18.2,7.7,5.13))
 camera('07  •  Panorama DJ',(-16.99,9.34,6.35),(-18.63,5.87,5.01),19)
@@ -641,6 +634,78 @@ for i in range(-24,25):B(i*.09,8.7,1.21,.045,.086,.91)
 B(0,8.64,1.6,4.45,.04,.034,tape)
 # Keep the sequence for the venue dressing.
 group='12b  /  Players and mixer'
+# Reserve small UV tags for rotating record labels and channel meter segments.
+gearTags={}
+def tagGear(start,tag,value):
+ for i in range(start,len(groups[group][0])):gearTags[i]=(tag/256,value)
+def vinyl(x):
+ # The DJ looks towards -Y. The pitch slider and tonearm are on their right.
+ X=x+.068;y=9.206
+ B(x,y,1.885,.584,.572,.016,iron)
+ for r,z,h,m in [(.211,1.9,.018,rubber),(.206,1.916,.014,silver),(.204,1.926,.008,black),(.197,1.932,.006,rubber),(.192,1.937,.004,black),(.066,1.941,.004,red if x>0 else bottle),(.008,1.95,.016,chrome)]:
+  cyl(X,y,z,r,h,m,48)
+ for j in range(48):
+  a=tau*j/48
+  B(X+.203*cos(a),y+.203*sin(a),1.931,.005,.009,.004,white if j%4==0 else iron,(0,0,a))
+ for r in [.083,.117,.154,.184]:
+  geo([V((X+s*cos(j*tau/48),y+s*sin(j*tau/48),1.94)) for s in (r,r+.002) for j in range(48)],
+      [(j,j+48,48+(j+1)%48,(j+1)%48) for j in range(48)],dark)
+ start=len(groups[group][0])
+ for j,w in enumerate([.064,.047,.034]):
+  B(X,y-.04+j*.008,1.945,w,.004,.002,white)
+ B(X+.039,y+.024,1.945,.013,.024,.002,lamp)
+ tagGear(start,1,1 if x>0 else 0)
+ for r,z,h,m in [(.068,1.9,.016,rubber),(.053,1.915,.016,silver),(.044,1.936,.028,black),(.022,1.963,.035,iron)]:
+  cyl(x-.203,9.015,z,r,h,m,20)
+ line([(x-.208,8.954,1.978),(x-.203,9.015,1.978),(x-.181,9.124,1.973),(x-.134,9.196,1.965),(x-.089,9.219,1.96),(x-.069,9.258,1.959)],.007,chrome)
+ rod((x-.208,8.946,1.978),(x-.205,8.99,1.978),.023,black,16)
+ B(x-.069,9.258,1.952,.024,.044,.023,rubber,(0,0,-.43))
+ B(x-.063,9.273,1.947,.021,.015,.013,brass)
+ B(x-.241,9.311,1.896,.01,.256,.005,rubber)
+ for i in range(11):B(x-.22,9.311+(i-5)*.024,1.897,.019 if i%5==0 else .009,.003,.003,white)
+ B(x-.241,9.311,1.91,.042,.024,.023,black)
+ B(x-.241,9.311,1.923,.04,.004,.003,led)
+ cyl(x+.239,9.442,1.908,.031,.029,silver)
+ cyl(x+.239,9.442,1.925,.025,.005,black)
+ B(x+.239,9.441,1.929,.023,.004,.003,lamp)
+ for j in range(2):B(x+.138+.042*j,9.454,1.9,.036,.023,.013,led if j else rubber)
+
+def monitor(side):
+ # Toe the nearfields in towards the DJ on separate isolation pads.
+ M=Euler((0,0,side*.73)).to_matrix()
+ def p(u,v,h):return V((side*1.776,9.015,1.752))+M@V((u,v,h))
+ def block(v,h,w,d,t,m):box(p(0,v,h),(w,d,t),m,M)
+ block(0,.026,.338,.336,.052,rubber)
+ block(0,.315,.345,.33,.53,black)
+ block(.17,.315,.327,.018,.508,dark)
+ for h,r in [(.252,.143),(.47,.061)]:
+  for a,d,r1,r2,m in [(.179,.19,1,.95,iron),(.19,.196,.94,.87,rubber),(.196,.18,.87,.36,brass if h<.3 else silver),(.18,.212,.36,.19,black)]:
+   rod(p(0,a,h),p(0,d,h),r*r1,m,24,r*r2,False)
+  rod(p(0,.212,h),p(0,.215,h),r*.19,rubber,16)
+  for i in range(4):
+   a=(i+.5)*pi/2
+   rod(p(r*cos(a),.18,h+r*sin(a)),p(r*cos(a),.186,h+r*sin(a)),.006,silver,6)
+ block(.181,.089,.215,.008,.021,rubber)
+ block(.184,.558,.036,.012,.006,led)
+ block(-.166,.275,.208,.012,.322,iron)
+ for i in range(8):box(p((i-3.5)*.021,-.177,.319),(.01,.018,.185),black,M)
+ wire(p(0,-.18,.162),p(0,-.23,.006),.022,.008)
+
+def headphones():
+ # Padded headband on a desk stand, swivel cups and a lead to the mixer.
+ x=1.744;y=9.453
+ cyl(x,y,1.765,.114,.026,black,24)
+ rod((x,y-.053,1.769),(x,y-.053,2.073),.012,iron)
+ rod((x,y-.06,2.073),(x,y+.035,2.073),.018,rubber)
+ arc=[(x+.139*cos(pi*j/16),y,1.954+.137*sin(pi*j/16)) for j in range(17)]
+ for j,(a,b) in enumerate(zip(arc,arc[1:])):beam(a,b,.021,.047,black if 2<=j<14 else silver)
+ for s in [-1,1]:
+  line([(x+s*.139,y,1.957),(x+s*.146,y,1.91),(x+s*.113,y,1.886)],.009,silver)
+  for a,b,r,m in [(.054,.09,.078,rubber),(.09,.112,.075,black),(.112,.119,.065,silver),(.119,.131,.058,iron),(.131,.134,.034,black)]:
+   rod((x+s*a,y,1.884),(x+s*b,y,1.884),r,m,20)
+ line([(x-.101,y,1.834),(1.618,9.548,1.765),(1.59,9.674,1.762),(1.37,9.695,1.762),(.773,9.64,1.762),(.356,9.608,1.762),(.246,9.565,1.816)],.006,rubber)
+ rod((.246,9.565,1.816),(.246,9.525,1.816),.011,brass)
+
 def dial(x,y,r=.016,high=.032,mat=iron,a=.1):
  cyl(x,y,1.885,r*1.18,.009,rubber,12)
  cyl(x,y,1.889+high*.5,r,high,mat,12)
@@ -650,9 +715,11 @@ def fader(x,y,length,delta):
  for i in range(-4,5):B(x+.015,y+length*.116*i,1.884,.012 if i%2==0 else .006,.002,.003,silver)
  B(x,y+delta,1.897,.039,.023,.024,black)
  B(x,y+delta,1.91,.039,.003,.003,white)
-def vu(x,y,level):
+def vu(x,y,channel):
  for i in range(13):
-  B(x,y-.009*i,1.885,.012,.005,.004,iron if i>=level else led if i<7 else lamp if i<10 else neon)
+  start=len(groups[group][0])
+  B(x,y-.009*i,1.887,.012,.005,.004,led if i<7 else lamp if i<10 else neon)
+  tagGear(start,2+channel,(i+.5)/13)
 def screen(x,num):
  # The tilted screen faces the booth.
  m=Euler((-.61,0,0)).to_matrix()
@@ -686,7 +753,8 @@ for i in range(-2,3):
   B(x+.266*side,9.526,1.817,.021,.007,.015,silver)
   B(x+.29*side,9.21,1.881,.003,.62,.003,iron)
  for j in range(7*(3 if i else 10)):C([0,1,2,3,4]);C([0,1,2])
- if i:
+ if abs(i)==2:vinyl(x)
+ elif i:
   screen(x,i);platter(x)
   for side in [-1,1]:
    dial(x+side*.224,9.002,.033,.031,iron,.65*i)
@@ -707,18 +775,20 @@ for i in range(-2,3):
    u=x+(j-1.5)*.077
    B(u,9.21,1.882,.071,.569,.002,iron)
    for k in range(5):dial(u+.008,8.977+k*.057,.016,.034,black if k else silver,sin(j+k*2)*.7)
-   vu(u-.02,9.182,(j*7+4)%12+1)
+   vu(u-.02,9.182,j//2)
    B(u,9.252,1.889,.039,.02,.014,led if j==1 else lamp if j==3 else rubber)
    fader(u,9.354,.141,[.051,-.041,-.052,.049][j])
   for side in (-1,1):
    for k in range(6):dial(side*.222,8.976+.076*k,.023,.034,black if k%3 else iron,.32*k-1)
-   vu(side*.175,9.102,10)
+   vu(side*.175,9.102,int(side<0))
    B(.222*side,9.445,1.894,.048,.045,.02,led if side>0 else iron)
   B(0,9.472,1.885,.242,.009,.004,rubber)
   B(-.013,9.472,1.9,.024,.043,.027,black)
   B(-.013,9.472,1.915,.004,.04,.004,white)
  for j in range(4):wire((x+j*.08,8.92,1.833),(x+R(-.15,.22),8.57,R(.8,1.58)),.11,.009)
 
+for side in [-1,1]:monitor(side)
+headphones()
 # Reuse the complete equipment with a warm display instead of the main floor's cyan.
 vs,fs,ms=groups['12b  /  Players and mixer']
 groups['12c  /  Panorama players and mixer']=[
@@ -1093,6 +1163,7 @@ for name,(vs,fs,ms) in groups.items():
   for frame,op in [(1,opened),(20,opened),(37,not opened),(92,not opened),(109,opened),(120,opened)]:
    ob.location.x=dx if op else 0
    ob.keyframe_insert(data_path='location',index=0,frame=frame)
+ equipment=name.startswith(("12b","12c"))
  printed=name.startswith('17')
  if printed:
   uv=me.uv_layers.new(name='Printing')
@@ -1106,6 +1177,7 @@ for name,(vs,fs,ms) in groups.items():
   if not any(normal):continue
   for i in t.vertices:
    u,v=uvs[i] if printed else (0,0)
+   if equipment:u,v=gearTags.get(i,(0,0))
    # Static opaque faces have no UVs. Moving panels encode the door ID and signed stroke.
    if slide:u,v=(idx+1)/32,.5+dx/3
    payload.extend(pack(*positions[i],*normal,k,round(65535*u),round(65535*v)))

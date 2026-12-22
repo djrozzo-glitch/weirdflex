@@ -3,16 +3,34 @@ const B=require('./berlin.js'),Room=require('./room.js'),tracks=require('./track
 const {rooms,cubicles,travel,stall}=B.wc
 const {readFileSync}=require('node:fs'),{gunzipSync}=require('node:zlib')
 const mesh=Buffer.from(require('./geometry.js')(gunzipSync(readFileSync(__dirname+'/berlin.bin')),14))
+const gear=[new Set(),new Set()]
 const panels=cubicles.map(()=>new Set()),stairs=new Set()
 for(let i=0;i<mesh.length;i+=14){
  const x=mesh.readInt16LE(i)/480,y=mesh.readInt16LE(i+2)/480,z=mesh.readInt16LE(i+4)/480
  if(Math.abs(x+13.24)<1.07&&y<-11.54&&y>-15.76&&mesh.readInt8(i+8)===126)stairs.add(z)
  if(mesh[i+9]===36||!mesh.readUInt16LE(i+10))continue
+ // The first door starts at 1/32. Smaller tags belong to the two DJ booths.
+ if(mesh.readUInt16LE(i+10)/65535<.02){
+  const tag=mesh.readUInt16LE(i+10)/256,level=mesh.readUInt16LE(i+12)/65535
+  const hall=Number(z>4),localX=x+(hall?18.2:0)
+  assert.ok([1,2,3].includes(tag))
+  assert.ok(Math.abs(y-(hall?7.86:9.21))<.32&&Math.abs(z-(hall?5.23:1.9))<.08)
+  if(tag===1){
+   assert.ok(level===0||level===1)
+   assert.ok(Math.abs(localX-.068-(level?1.222:-1.222))<.065)
+   gear[hall].add('label'+level)
+  }else{
+   assert.ok(Math.abs(localX)<.183)
+   gear[hall].add(tag+':'+Math.floor(level*13))
+  }
+  continue
+ }
  const id=Math.round(mesh.readUInt16LE(i+10)*32/65535)-1
  const c=cubicles[id]
  assert.ok(Math.abs(c.y-y)<.20&&Math.abs(z-c.z)<2.37&&Math.abs(c.x-x)<.62)
  panels[id].add(Math.round((mesh.readUInt16LE(i+12)/65535-.5)*300*c.s))
 }
+for(const booth of gear)assert.equal(booth.size,2+2*13)
 for(const p of panels)assert.deepEqual([...p].sort((a,b)=>a-b),[-118,-59])
 for(let n=1;n<=20;n++)assert.ok(stairs.has(n/5))
 const dist=(a,b)=>Math.hypot(...a.map((v,i)=>v-b[i]))

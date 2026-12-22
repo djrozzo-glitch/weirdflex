@@ -12,14 +12,28 @@ layout(location=5) in vec2 turn;
 uniform vec3 eye,rightV,upV,front;
 
 uniform highp vec3 show;uniform highp float slide[12];
+uniform vec4 consoleData[2];
 uniform vec2 size;
 uniform highp int pass;
 void main(){
  st=uv0;P=position/480.;N=normal/126.;I=int(index);
  // Opaque panels carry door number and travel instead of texture coordinates.
- if(I<36&&st.x>0.01){
+ if(I<36&&st.x>0.02){
   int doorId=clamp(int(round(st.x*32.))-1,0,11);
   P.x+=(st.y-.5)*3.*slide[doorId];
+ }
+ // Small UV tags identify rotating labels and the two banks of LED meters.
+ if(I<36 && st.x>0. && st.x<.02){
+   int tag=int(round(st.x*256.));
+   bool pano=P.z>4.;
+   vec4 state=consoleData[pano?1:0];
+   if(tag==1){
+     vec2 hub=(pano?vec2(-18.2,7.856):vec2(0.,9.206))+vec2(.068+mix(-1.222,1.222,st.y),0.);
+     float a=st.y>.5?state.x:state.y;
+     mat2 r=mat2(cos(a),-sin(a),sin(a),cos(a));
+     P.xy=hub+r*(P.xy-hub);
+     N.xy=r*N.xy;
+   }else if(st.y>(tag==2?state.w:state.z)) I=5;
  }
  // Raise the slats together for a brief wash of morning light.
  if(I==10 && abs(P.x+23.41)<.077 && P.z>4.7 && P.z<8.57){
@@ -314,10 +328,11 @@ function render(){
 
 const actors=clubPeople(g,program,cast)
 const guard=clubDoor(g,program,skin,portrait)
- function frame(cam,figures,t,beat){
+ function frame(cam,figures,t,beat,consoles){
   ;[x,y,z,yaw,pitch]=cam
   actors.prepare(figures,cam,t,beat,c.width/c.height);guard?.prepare(cam,t)
   g.useProgram(main);g.uniform3f(U('show'),t,beat,0)
+  if(consoles)g.uniform4fv(U('consoleData[0]'),consoles)
   g.uniform1fv(U('slide[0]'),Berlin.wc.travel)
   render()
  }

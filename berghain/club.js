@@ -2918,11 +2918,19 @@ function ClubLive({canvas,frame}){
   }
   return actor
  }
- function rhythm(state,time){
+ const consoleData=new Float32Array(8)
+ function rhythm(state,time,hallIndex){
   const [a,b]=state.decks
   const left=a.on?a.gain*(1-state.fade):0,right=b.on?b.gain*state.fade:0
   const main=left>=right?a:b,power=Math.min(1,left+right)
   const beat=power>.003?ClubRoom.position(main,time)*(Tracks[main.track]?.bpm||120)/60:time*.00025
+  // Spin at 33 1/3 rpm in playback time. LEDs follow the musical grid and mix.
+  for(let i=0;i<2;i++){
+   const deck=state.decks[i],pos=ClubRoom.position(deck,time)
+   const phase=pos*(Tracks[deck.track]?.bpm||120)/60
+   consoleData[4*hallIndex+i]=(pos%1.8)*2*PI/1.8
+   consoleData[4*hallIndex+i+2]=Math.sqrt(i?right:left)*(.66+.39*Math.pow(.5+.5*cos(phase*2*PI),4))
+  }
   return {beat,power,pulse:power*Math.pow(.5+.5*cos(beat*2*PI),4)}
  }
  const crowd=Berlin.guests,outings=clubOutings(Berlin)
@@ -2965,7 +2973,7 @@ function ClubLive({canvas,frame}){
   let cam,beat=(preview?(time-previewStart)*.001:s)*Tracks[0].bpm/60,power=.62,figures=[]
   if(active){
    move(dt,t);updateZone();updateDoors(dt);seatHUD(s);mixer.tick(time);sound.check()
-   const rhythms=stages.map(stage=>rhythm(stage.mix,time))
+   const rhythms=stages.map((stage,i)=>rhythm(stage.mix,time,i))
    beat=rhythms[hall].beat;power=rhythms[hall].power
    beats=rhythms.map(r=>r.beat)
    {
@@ -3043,7 +3051,7 @@ function ClubLive({canvas,frame}){
    figures.push({...ClubRoom.booth,id:-207,dj:true,npc:true,style:1,beat:beats?.[0]??beat})
   if(!stages[1]?.dj)
    figures.push({...ClubRoom.consoles[1].booth,id:-208,dj:true,npc:true,style:3,beat:beats?.[1]??beat})
-  frame(cam,figures,s,pulse??(power*Math.pow(.5+.5*cos(beat*2*PI),4)))
+  frame(cam,figures,s,pulse??(power*Math.pow(.5+.5*cos(beat*2*PI),4)),consoleData)
  }
  requestAnimationFrame(scene)
 }
@@ -3083,14 +3091,28 @@ layout(location=5) in vec2 turn;
 uniform vec3 eye,rightV,upV,front;
 
 uniform highp vec3 show;uniform highp float slide[12];
+uniform vec4 consoleData[2];
 uniform vec2 size;
 uniform highp int pass;
 void main(){
  st=uv0;P=position/480.;N=normal/126.;I=int(index);
  // Opaque panels carry door number and travel instead of texture coordinates.
- if(I<36&&st.x>0.01){
+ if(I<36&&st.x>0.02){
   int doorId=clamp(int(round(st.x*32.))-1,0,11);
   P.x+=(st.y-.5)*3.*slide[doorId];
+ }
+ // Small UV tags identify rotating labels and the two banks of LED meters.
+ if(I<36 && st.x>0. && st.x<.02){
+   int tag=int(round(st.x*256.));
+   bool pano=P.z>4.;
+   vec4 state=consoleData[pano?1:0];
+   if(tag==1){
+     vec2 hub=(pano?vec2(-18.2,7.856):vec2(0.,9.206))+vec2(.068+mix(-1.222,1.222,st.y),0.);
+     float a=st.y>.5?state.x:state.y;
+     mat2 r=mat2(cos(a),-sin(a),sin(a),cos(a));
+     P.xy=hub+r*(P.xy-hub);
+     N.xy=r*N.xy;
+   }else if(st.y>(tag==2?state.w:state.z)) I=5;
  }
  // Raise the slats together for a brief wash of morning light.
  if(I==10 && abs(P.x+23.41)<.077 && P.z>4.7 && P.z<8.57){
@@ -3249,7 +3271,7 @@ function program(v,f){
  g.linkProgram(p);if(!g.getProgramParameter(p,g.LINK_STATUS))throw Error(g.getProgramInfoLog(p));return p
 }
 const assets= Promise.all([
- retryFile('berlin.bin?v=54084f0877f6',path=>unpack(path,42,14)),
+ retryFile('berlin.bin?v=5c2239c13eff',path=>unpack(path,42,14)),
  retryFile('berlin-props.bin?v=7040ccd45eb5',unpack),
  retryFile('cast.bin?v=b503f225bde5',path=>unpack(path,1,16)),
  retryFile('sven.bin?v=e513c9b70504',path=>unpack(path,1)),
@@ -3385,10 +3407,11 @@ function render(){
 
 const actors=clubPeople(g,program,cast)
 const guard=clubDoor(g,program,skin,portrait)
- function frame(cam,figures,t,beat){
+ function frame(cam,figures,t,beat,consoles){
   ;[x,y,z,yaw,pitch]=cam
   actors.prepare(figures,cam,t,beat,c.width/c.height);guard?.prepare(cam,t)
   g.useProgram(main);g.uniform3f(U('show'),t,beat,0)
+  if(consoles)g.uniform4fv(U('consoleData[0]'),consoles)
   g.uniform1fv(U('slide[0]'),Berlin.wc.travel)
   render()
  }

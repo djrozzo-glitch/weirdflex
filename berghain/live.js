@@ -709,11 +709,19 @@ function ClubLive({canvas,frame}){
   }
   return actor
  }
- function rhythm(state,time){
+ const consoleData=new Float32Array(8)
+ function rhythm(state,time,hallIndex){
   const [a,b]=state.decks
   const left=a.on?a.gain*(1-state.fade):0,right=b.on?b.gain*state.fade:0
   const main=left>=right?a:b,power=Math.min(1,left+right)
   const beat=power>.003?ClubRoom.position(main,time)*(Tracks[main.track]?.bpm||120)/60:time*.00025
+  // Spin at 33 1/3 rpm in playback time. LEDs follow the musical grid and mix.
+  for(let i=0;i<2;i++){
+   const deck=state.decks[i],pos=ClubRoom.position(deck,time)
+   const phase=pos*(Tracks[deck.track]?.bpm||120)/60
+   consoleData[4*hallIndex+i]=(pos%1.8)*2*PI/1.8
+   consoleData[4*hallIndex+i+2]=Math.sqrt(i?right:left)*(.66+.39*Math.pow(.5+.5*cos(phase*2*PI),4))
+  }
   return {beat,power,pulse:power*Math.pow(.5+.5*cos(beat*2*PI),4)}
  }
  const crowd=Berlin.guests,outings=clubOutings(Berlin)
@@ -756,7 +764,7 @@ function ClubLive({canvas,frame}){
   let cam,beat=(preview?(time-previewStart)*.001:s)*Tracks[0].bpm/60,power=.62,figures=[]
   if(active){
    move(dt,t);updateZone();updateDoors(dt);seatHUD(s);mixer.tick(time);sound.check()
-   const rhythms=stages.map(stage=>rhythm(stage.mix,time))
+   const rhythms=stages.map((stage,i)=>rhythm(stage.mix,time,i))
    beat=rhythms[hall].beat;power=rhythms[hall].power
    beats=rhythms.map(r=>r.beat)
    {
@@ -834,7 +842,7 @@ function ClubLive({canvas,frame}){
    figures.push({...ClubRoom.booth,id:-207,dj:true,npc:true,style:1,beat:beats?.[0]??beat})
   if(!stages[1]?.dj)
    figures.push({...ClubRoom.consoles[1].booth,id:-208,dj:true,npc:true,style:3,beat:beats?.[1]??beat})
-  frame(cam,figures,s,pulse??(power*Math.pow(.5+.5*cos(beat*2*PI),4)))
+  frame(cam,figures,s,pulse??(power*Math.pow(.5+.5*cos(beat*2*PI),4)),consoleData)
  }
  requestAnimationFrame(scene)
 }
