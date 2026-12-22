@@ -136,7 +136,7 @@ const Berlin=(()=>{
     if(y< -9.61||y>9.6||inside(x,y,-13,-4.75,2.3,8.05)||inside(x,y,-15.53,-8.29,3.46,1)||
        inside(x,y,-18.2,7.64,4.23,1.39)||inside(x,y,-21.99,-8.77,1.89,1.79)||
        inside(x,y,-22.57,8.01,1.19,1.4)||inside(x,y,-13.93,8.01,1.19,1.4)||
-       inside(x,y,-12.4,6.63,1.25,3)||inside(x,y,-14,6.6,1.1,1.1))return NaN
+       inside(x,y,-12.4,6.63,1.25,3)||Math.hypot(x+14.19,y-6.6)<.85)return NaN
     return 4
    }
    if(x< -10.76)return y>.46&&y<2.96?4:NaN
@@ -311,7 +311,7 @@ const Berlin=(()=>{
  }
  const places={
   sofa_02:[[-12.4,6.63,4,0,-1]],
-  coffee_table_round_01:[[-14,6.6,4,1,0]],
+  coffee_table_round_01:[[-14.19,6.6,4,.9,0]],
   metal_trash_can:[[-2.81,-19.44,-5,1,0],[10.61,-9,0,1,0]],
   trashbag:[[-3.23,-19.36,-5,.82,.35]],
   wall_clock:[[-5.34,-10+0.36,2.71,-1.84,0]],
@@ -337,7 +337,33 @@ const Berlin=(()=>{
   }
   return null
  }
- Object.assign(ground,{spawn,wall,hallAt,wc,barAt,drinks})
- return {door,wc,blend,hallAt,spawn,ground,walk,walkable,zone,stops,wall,acoustics,barAt,drinks,barStaff,guests,walkers,walkGuest,props,lobby}
+ // Each seat has a cushion centre, facing, and a clear point for standing up.
+ const seats=[]
+ function seat(name,x,y,z,yaw,height,reach,dy=0){
+  const X=x+Math.sin(yaw)*reach,Y=y+Math.cos(yaw)*reach+dy
+  if(ground(X,Y,z)===z)seats.push({id:seats.length,name,x,y,z,yaw,height,X,Y})
+ }
+ for(const s of [-1,1]){
+  seat('Lounge',-21.99+s*.403,-8.18,4,0,.605,.83)
+  seat('Pipe',-9.68,s===1?-3.6:-7.3,-5,Math.PI/2,.68,1.16)
+  seat('Klobar',-11.82,-12.83+s*.36,0,Math.PI/2,.53,.85)
+ }
+ for(const d of [-.73,0,.73])seat('Sofa',-12.61,6.63+d,4,-Math.PI/2,.53,.71,d>0?-.37:0)
+ for(const d of [-1.17,-.39,.39,1.17])seat('Panorama',-21.6+d,-10.65,4,Math.PI,.56,.64)
+ for(const [x,y] of [[26.5,-5.7],[33.6,-10.07]])
+  for(const s of [-1,1])for(const d of [-.91,0,.91])
+   seat('Picnic',x+s*.82,y+d,-5,-s*Math.PI/2,.508,-.77)
+ for(const [x,y] of [[26.3,-9.41],[33.7,-5.21],[33.7,-14.5],[26.3,-1.5]])
+  for(let i=0;i<8;i++){
+   const yaw=i*Math.PI/4
+   seat('Tree',x+1.33*Math.sin(yaw),y+1.33*Math.cos(yaw),-5,yaw,.556,.79)
+  }
+ function seatDistance(p,b){
+  if(!b||Math.abs(p.z-b.z)>.1)return Infinity
+  const d=Math.hypot(p.x-b.X,p.y-b.Y)
+  return d<1.04&&Math.hypot(p.x-b.x,p.y-b.y)<1.72&&walkable(p.x,p.y,b.X,b.Y,b.z)?d:Infinity
+ }
+ Object.assign(ground,{seats,seatDistance,spawn,wall,hallAt,wc,barAt,drinks})
+ return {seats,seatDistance,door,wc,blend,hallAt,spawn,ground,walk,walkable,zone,stops,wall,acoustics,barAt,drinks,barStaff,guests,walkers,walkGuest,props,lobby}
 })()
 if(typeof module!=='undefined')module.exports=Berlin

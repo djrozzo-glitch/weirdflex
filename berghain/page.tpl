@@ -130,6 +130,7 @@
  <div id="hudbottom">
   <div id="now"><i class="bars"></i><div><b id="track"></b><span id="artist"></span></div></div>
   <div id="actions"><button id="move"><svg><use href="#dance"/></svg><span>Dance</span><kbd>Space</kbd></button>
+   <button id="seat" hidden><svg viewBox="0 0 24 24"><path d="M5 11V5h14v6M5 15h14M3 11h2v8h14v-8h2M6 19v2m12-2v2"/></svg><span>Sit</span><kbd>C</kbd></button>
    <button id="slide" hidden><svg viewBox="0 0 24 24"><path d="M3 21V3h18v18M6 3v18h12V3M14 11v3"/></svg><span>Open</span><kbd>F</kbd></button>
    <button id="booth"><svg><use href="#disc"/></svg><span>DJ booth</span><kbd>E</kbd></button>
   </div>

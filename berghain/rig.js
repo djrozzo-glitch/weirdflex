@@ -32,8 +32,9 @@ const ClubRig=(()=>{
   const chat=h.social?Math.max(0,sin(time*.92+h.id*1.76))**2:0
   const gesture=chat*(.82+.18*sin(5*time+h.id))
   const swing=.024*gesture+.045*wipe+travel*u+walk*.025*cw+rest*.009*breath
+  const sit=h.sit||0
   const z=.931-.04*walk+.031*walk*cw*cw-dance*(.028+.046*down)-.036*shuffle-.025*dj+rest*.003*breath
-  const hip=[swing,-dance*.033-down*.018*groove,z]
+  const hip=[swing,-dance*.033-down*.018*groove,z+(sit?(h.height+.095-z)*sit:0)]
   const pelvis=angles(-.017+.072*v*wave,-.047*u*dance,(.104*dance+.101*wave)*v+.126*walk*sw)
   const root=angles(0,0,-h.yaw)
   const height=h.preview?1:1+sin(h.id*5.49)*.026
@@ -48,7 +49,7 @@ const ClubRig=(()=>{
    out[q++]=pos[0];out[q++]=pos[1];out[q++]=pos[2];out[q]=1
   }
   joint(0,pelvis,hip,[0,0,.94])
-  const lean=-.105*serve-.016-.096*walk-.37*dj-.12*groove-.067*side-.105*shuffle+.117*wave*sin(t+.7)-.039*down*dance+.021*rest*breath
+  const lean=-.12*sit-.105*serve-.016-.096*walk-.37*dj-.12*groove-.067*side-.105*shuffle+.117*wave*sin(t+.7)-.039*down*dance+.021*rest*breath
   const rock=.117*side*v+.08*groove*u+.122*wave*sin(t-.7)+.043*hands*u-.045*walk*cw+.037*dj*sin(t*.5)
   const twist=.17*gesture+.15*wipe-.19*groove*v-.13*hands*v-.22*side*v-.17*shuffle*v+.213*wave*u-.154*walk*sw+.107*dj*sin(t*.5)
   const torso=angles(lean,rock,twist)
@@ -66,7 +67,7 @@ const ClubRig=(()=>{
    const serving=h.staff ? (s===(h.id%2?1:-1)?serve:1-serve)*.63+.37 : 0
    const signal=s===1?h.signal||0:0
    const talk=s===(h.id%2?1:-1)?gesture:0
-   const upper=.93*signal+.52*talk+1.13*serving+(-.073*rest+.465*walk*sw*s+.18*dance+1.26*dj+.193*groove*s*v+.19*shuffle*s*u-.24*raise)
+   const upper=.38*sit+.93*signal+.52*talk+1.13*serving+(-.073*rest+.465*walk*sw*s+.18*dance+1.26*dj+.193*groove*s*v+.19*shuffle*s*u-.24*raise)
    const spread=.145+.042*rest+.031*walk+.11*dj+.26*dance+.162*side*s*u+.32*groove*bounce+1.86*raise+1.89*fan
    const turn=.29*wipe+s*(.17*dance+.125*walk+.01*dj-.41*raise-.26*fan)
    const carry=h.cup&&s===1&&!h.dj
@@ -75,7 +76,7 @@ const ClubRig=(()=>{
    const shoulder=top(x,1.415)
    joint(j,R,shoulder,[x,0,1.415])
    const elbow=plus(shoulder,rotate(R,[0,0,-.297]))
-   const flex=1.58*signal+1.13*talk+(h.staff?1.18-.32*serving:.24)*rest+.423*walk+(1.113+.09*sin(.5*t+s))*dj+groove*(1.15+.41*s*u)+side*(1.47+.4*s*v)+shuffle*(1.04+.39*s*v)+.225*hands+.24*wave
+   const flex=.84*sit+1.58*signal+1.13*talk+(h.staff?1.18-.32*serving:.24)*rest+.423*walk+(1.113+.09*sin(.5*t+s))*dj+groove*(1.15+.41*s*u)+side*(1.47+.4*s*v)+shuffle*(1.04+.39*s*v)+.225*hands+.24*wave
    const lateral=1.16*raise+.46*fan+wave*.51*sin(t+s*.88-.7)
    const lower=combine(R,carry?angles(1.38+1.02*sip-.67*reach,0,.18+.21*sip):angles(flex,-s*lateral,s*(.42*groove+.36*side+.06*dj+.11*rest+.18*shuffle)))
    joint(j+1,lower,elbow,[x,0,1.118])
@@ -87,7 +88,7 @@ const ClubRig=(()=>{
    const start=plus(hip,rotate(pelvis,[hx,0,0]))
    const step=max(0,s*v),lift=max(0,s*cw)
    const travelX=s*(.124+.046*dance+.076*side*step*step-.026*walk)+.071*shuffle*u
-   const travelY=.036*s*(1-walk)+.285*s*walk*sw+shuffle*.205*s*u+.043*s*groove
+   const travelY=.41*sit+.036*s*(1-walk)+.285*s*walk*sw+shuffle*.205*s*u+.043*s*groove
    const high=.112*walk*lift+.04*step*(side+hands+groove)+shuffle*.144*step*step+.019*wave*bounce
    const goal=[travelX,travelY,.092+high],delta=sub(goal,start),dist=hypot(...delta)
    const dir=norm(delta),len=min(.8475,dist)

@@ -6,7 +6,7 @@
 <meta name="description" content="Explore Berghain, take the decks in the main hall or Panorama Bar. An unofficial 3D reconstruction based on clubgoers’ memories. Bring friends or explore on your own.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2313101c'/%3E%3Cpath d='M4 23 10 9M12 23 18 9M20 23 26 9' stroke='%23d4ff39' stroke-width='5'/%3E%3C/svg%3E">
 <title>Afterparty · Berghain · Berlin</title>
-<link rel="preload" as="script" href="club.js?v=9a7502ca94c9" fetchpriority="high">
+<link rel="preload" as="script" href="club.js?v=d2a33125e5c0" fetchpriority="high">
 <link rel="preload" as="fetch" crossorigin href="berlin.bin?v=39249801d566">
 <link rel="preload" as="fetch" crossorigin href="cast.bin?v=b503f225bde5">
 <link rel="preload" as="fetch" crossorigin href="sven.bin?v=e513c9b70504">
@@ -734,6 +734,7 @@ input[type=range]::-moz-range-thumb{background:var(--color,#fff);border:none;bor
  <div id="hudbottom">
   <div id="now"><i class="bars"></i><div><b id="track"></b><span id="artist"></span></div></div>
   <div id="actions"><button id="move"><svg><use href="#dance"/></svg><span>Dance</span><kbd>Space</kbd></button>
+   <button id="seat" hidden><svg viewBox="0 0 24 24"><path d="M5 11V5h14v6M5 15h14M3 11h2v8h14v-8h2M6 19v2m12-2v2"/></svg><span>Sit</span><kbd>C</kbd></button>
    <button id="slide" hidden><svg viewBox="0 0 24 24"><path d="M3 21V3h18v18M6 3v18h12V3M14 11v3"/></svg><span>Open</span><kbd>F</kbd></button>
    <button id="booth"><svg><use href="#disc"/></svg><span>DJ booth</span><kbd>E</kbd></button>
   </div>
@@ -776,7 +777,7 @@ input[type=range]::-moz-range-thumb{background:var(--color,#fff);border:none;bor
    if(!optional.has(path))optional.set(path,load(path).catch(error=>{optional.delete(path);throw error}))
    return optional.get(path)
   }))
-  await load('club.js?v=9a7502ca94c9')
+  await load('club.js?v=d2a33125e5c0')
  })().catch(error=>{
   const status=document.getElementById('load')
   status.textContent='Could not load '+error.message

@@ -136,7 +136,7 @@ const Berlin=(()=>{
     if(y< -9.61||y>9.6||inside(x,y,-13,-4.75,2.3,8.05)||inside(x,y,-15.53,-8.29,3.46,1)||
        inside(x,y,-18.2,7.64,4.23,1.39)||inside(x,y,-21.99,-8.77,1.89,1.79)||
        inside(x,y,-22.57,8.01,1.19,1.4)||inside(x,y,-13.93,8.01,1.19,1.4)||
-       inside(x,y,-12.4,6.63,1.25,3)||inside(x,y,-14,6.6,1.1,1.1))return NaN
+       inside(x,y,-12.4,6.63,1.25,3)||Math.hypot(x+14.19,y-6.6)<.85)return NaN
     return 4
    }
    if(x< -10.76)return y>.46&&y<2.96?4:NaN
@@ -311,7 +311,7 @@ const Berlin=(()=>{
  }
  const places={
   sofa_02:[[-12.4,6.63,4,0,-1]],
-  coffee_table_round_01:[[-14,6.6,4,1,0]],
+  coffee_table_round_01:[[-14.19,6.6,4,.9,0]],
   metal_trash_can:[[-2.81,-19.44,-5,1,0],[10.61,-9,0,1,0]],
   trashbag:[[-3.23,-19.36,-5,.82,.35]],
   wall_clock:[[-5.34,-10+0.36,2.71,-1.84,0]],
@@ -337,8 +337,34 @@ const Berlin=(()=>{
   }
   return null
  }
- Object.assign(ground,{spawn,wall,hallAt,wc,barAt,drinks})
- return {door,wc,blend,hallAt,spawn,ground,walk,walkable,zone,stops,wall,acoustics,barAt,drinks,barStaff,guests,walkers,walkGuest,props,lobby}
+ // Each seat has a cushion centre, facing, and a clear point for standing up.
+ const seats=[]
+ function seat(name,x,y,z,yaw,height,reach,dy=0){
+  const X=x+Math.sin(yaw)*reach,Y=y+Math.cos(yaw)*reach+dy
+  if(ground(X,Y,z)===z)seats.push({id:seats.length,name,x,y,z,yaw,height,X,Y})
+ }
+ for(const s of [-1,1]){
+  seat('Lounge',-21.99+s*.403,-8.18,4,0,.605,.83)
+  seat('Pipe',-9.68,s===1?-3.6:-7.3,-5,Math.PI/2,.68,1.16)
+  seat('Klobar',-11.82,-12.83+s*.36,0,Math.PI/2,.53,.85)
+ }
+ for(const d of [-.73,0,.73])seat('Sofa',-12.61,6.63+d,4,-Math.PI/2,.53,.71,d>0?-.37:0)
+ for(const d of [-1.17,-.39,.39,1.17])seat('Panorama',-21.6+d,-10.65,4,Math.PI,.56,.64)
+ for(const [x,y] of [[26.5,-5.7],[33.6,-10.07]])
+  for(const s of [-1,1])for(const d of [-.91,0,.91])
+   seat('Picnic',x+s*.82,y+d,-5,-s*Math.PI/2,.508,-.77)
+ for(const [x,y] of [[26.3,-9.41],[33.7,-5.21],[33.7,-14.5],[26.3,-1.5]])
+  for(let i=0;i<8;i++){
+   const yaw=i*Math.PI/4
+   seat('Tree',x+1.33*Math.sin(yaw),y+1.33*Math.cos(yaw),-5,yaw,.556,.79)
+  }
+ function seatDistance(p,b){
+  if(!b||Math.abs(p.z-b.z)>.1)return Infinity
+  const d=Math.hypot(p.x-b.X,p.y-b.Y)
+  return d<1.04&&Math.hypot(p.x-b.x,p.y-b.y)<1.72&&walkable(p.x,p.y,b.X,b.Y,b.z)?d:Infinity
+ }
+ Object.assign(ground,{seats,seatDistance,spawn,wall,hallAt,wc,barAt,drinks})
+ return {seats,seatDistance,door,wc,blend,hallAt,spawn,ground,walk,walkable,zone,stops,wall,acoustics,barAt,drinks,barStaff,guests,walkers,walkGuest,props,lobby}
 })()
 if(typeof module!=='undefined')module.exports=Berlin
 
@@ -818,6 +844,21 @@ const ClubRoom=(()=>{
    if(++link.count>85)return
    link.seen=t
    if(m.t==='ping'&&Number.isFinite(m.sent)){link.send({t:'pong',sent:m.sent,now:t});return}
+   if(m.t==='seat'&&ground.seats){
+    if(m.id===null){
+     if(p.seat==null)return
+     delete p.seat
+    }else{
+     const b=Number.isInteger(m.id)&&ground.seats[m.id]
+     if(!b||p.seat!=null||role(id)>=0||!Number.isFinite(ground.seatDistance(p,b))||
+        roster().some(q=>q.seat===b.id)||ground.resting?.(b.id,t*.001)){
+      link.send({t:'blocked',message:'Seat unavailable'});return
+     }
+     Object.assign(p,{seat:b.id,x:b.X,y:b.Y,yaw:b.yaw,dance:0})
+    }
+    changed=true;tick();return
+   }
+   if(p.seat!=null&&['move','dance','booth','order','slide'].includes(m.t))return
    if(ground.barAt&&(m.t==='order'||m.t==='sip')){
     if(m.t==='order'){
      if(!Number.isInteger(m.kind)||!ground.drinks[m.kind]||p.cup||!ground.barAt(p)){
@@ -1284,8 +1325,9 @@ const ClubRig=(()=>{
   const chat=h.social?Math.max(0,sin(time*.92+h.id*1.76))**2:0
   const gesture=chat*(.82+.18*sin(5*time+h.id))
   const swing=.024*gesture+.045*wipe+travel*u+walk*.025*cw+rest*.009*breath
+  const sit=h.sit||0
   const z=.931-.04*walk+.031*walk*cw*cw-dance*(.028+.046*down)-.036*shuffle-.025*dj+rest*.003*breath
-  const hip=[swing,-dance*.033-down*.018*groove,z]
+  const hip=[swing,-dance*.033-down*.018*groove,z+(sit?(h.height+.095-z)*sit:0)]
   const pelvis=angles(-.017+.072*v*wave,-.047*u*dance,(.104*dance+.101*wave)*v+.126*walk*sw)
   const root=angles(0,0,-h.yaw)
   const height=h.preview?1:1+sin(h.id*5.49)*.026
@@ -1300,7 +1342,7 @@ const ClubRig=(()=>{
    out[q++]=pos[0];out[q++]=pos[1];out[q++]=pos[2];out[q]=1
   }
   joint(0,pelvis,hip,[0,0,.94])
-  const lean=-.105*serve-.016-.096*walk-.37*dj-.12*groove-.067*side-.105*shuffle+.117*wave*sin(t+.7)-.039*down*dance+.021*rest*breath
+  const lean=-.12*sit-.105*serve-.016-.096*walk-.37*dj-.12*groove-.067*side-.105*shuffle+.117*wave*sin(t+.7)-.039*down*dance+.021*rest*breath
   const rock=.117*side*v+.08*groove*u+.122*wave*sin(t-.7)+.043*hands*u-.045*walk*cw+.037*dj*sin(t*.5)
   const twist=.17*gesture+.15*wipe-.19*groove*v-.13*hands*v-.22*side*v-.17*shuffle*v+.213*wave*u-.154*walk*sw+.107*dj*sin(t*.5)
   const torso=angles(lean,rock,twist)
@@ -1318,7 +1360,7 @@ const ClubRig=(()=>{
    const serving=h.staff ? (s===(h.id%2?1:-1)?serve:1-serve)*.63+.37 : 0
    const signal=s===1?h.signal||0:0
    const talk=s===(h.id%2?1:-1)?gesture:0
-   const upper=.93*signal+.52*talk+1.13*serving+(-.073*rest+.465*walk*sw*s+.18*dance+1.26*dj+.193*groove*s*v+.19*shuffle*s*u-.24*raise)
+   const upper=.38*sit+.93*signal+.52*talk+1.13*serving+(-.073*rest+.465*walk*sw*s+.18*dance+1.26*dj+.193*groove*s*v+.19*shuffle*s*u-.24*raise)
    const spread=.145+.042*rest+.031*walk+.11*dj+.26*dance+.162*side*s*u+.32*groove*bounce+1.86*raise+1.89*fan
    const turn=.29*wipe+s*(.17*dance+.125*walk+.01*dj-.41*raise-.26*fan)
    const carry=h.cup&&s===1&&!h.dj
@@ -1327,7 +1369,7 @@ const ClubRig=(()=>{
    const shoulder=top(x,1.415)
    joint(j,R,shoulder,[x,0,1.415])
    const elbow=plus(shoulder,rotate(R,[0,0,-.297]))
-   const flex=1.58*signal+1.13*talk+(h.staff?1.18-.32*serving:.24)*rest+.423*walk+(1.113+.09*sin(.5*t+s))*dj+groove*(1.15+.41*s*u)+side*(1.47+.4*s*v)+shuffle*(1.04+.39*s*v)+.225*hands+.24*wave
+   const flex=.84*sit+1.58*signal+1.13*talk+(h.staff?1.18-.32*serving:.24)*rest+.423*walk+(1.113+.09*sin(.5*t+s))*dj+groove*(1.15+.41*s*u)+side*(1.47+.4*s*v)+shuffle*(1.04+.39*s*v)+.225*hands+.24*wave
    const lateral=1.16*raise+.46*fan+wave*.51*sin(t+s*.88-.7)
    const lower=combine(R,carry?angles(1.38+1.02*sip-.67*reach,0,.18+.21*sip):angles(flex,-s*lateral,s*(.42*groove+.36*side+.06*dj+.11*rest+.18*shuffle)))
    joint(j+1,lower,elbow,[x,0,1.118])
@@ -1339,7 +1381,7 @@ const ClubRig=(()=>{
    const start=plus(hip,rotate(pelvis,[hx,0,0]))
    const step=max(0,s*v),lift=max(0,s*cw)
    const travelX=s*(.124+.046*dance+.076*side*step*step-.026*walk)+.071*shuffle*u
-   const travelY=.036*s*(1-walk)+.285*s*walk*sw+shuffle*.205*s*u+.043*s*groove
+   const travelY=.41*sit+.036*s*(1-walk)+.285*s*walk*sw+shuffle*.205*s*u+.043*s*groove
    const high=.112*walk*lift+.04*step*(side+hands+groove)+shuffle*.144*step*step+.019*wave*bounce
    const goal=[travelX,travelY,.092+high],delta=sub(goal,start),dist=hypot(...delta)
    const dir=norm(delta),len=min(.8475,dist)
@@ -1945,7 +1987,21 @@ function clubMixer(audio,send){
 function clubOutings(venue){
  const {guests,barStaff,drinks,ground}=venue
  const {PI,hypot,atan2,cos,sin}=Math
- const trips=new Map()
+ const trips=new Map(),rests=new Map()
+ const spot=(name,x,y)=>venue.seats.find(b=>b.name===name&&hypot(b.x-x,b.y-y)<.2)
+ const pipe=spot('Pipe',-9.68,-3.6)
+ const breaks={
+  4:[1,spot('Lounge',-21.59,-8.18),8,[-16.7,-6.42,4]],
+  6:[6,spot('Klobar',-11.82,-12.47),10],
+  7:[1,spot('Picnic',27.32,-4.79),11]
+ }
+ function rest(h,b,u,duration){
+  h.rest=b.id;h.dance=0;h.social=false
+  h.sit=ease(Math.min(u,duration-u)/.82)
+  const dt=u-duration*.42
+  if(dt>0&&dt<1.6)h.sip=sin(PI*dt/1.6)**2
+  if(dt>=1.6&&h.cup)h.cup.left=2
+ }
  const ease=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)}
  const turn=(a,b,t)=>a+atan2(sin(b-a),cos(b-a))*ease(t)
  function plan(home,server,waypoints,offset,period,speed){
@@ -1978,10 +2034,21 @@ function clubOutings(venue){
   for(let n=path.length-1;n>0;n--){
    travel(path[n],path[n-1])
    const stop=path[n-1]
+   if(breaks[server]?.[0]===n-1){
+    const [,b,delay,...via]=breaks[server]
+    const pathToSeat=[stop,...via,[b.X,b.Y,b.z]]
+    for(let k=1;k<pathToSeat.length;k++)travel(pathToSeat[k-1],pathToSeat[k])
+    const anchor=pathToSeat.at(-1)
+    const start=time
+    rests.set(b.id,t=>{const u=(t+offset)%period-start;return u>=0&&u<delay})
+    add('rest',delay,anchor,anchor,b.yaw)
+    for(let k=pathToSeat.length-1;k>0;k--)travel(pathToSeat[k],pathToSeat[k-1])
+   }
    if(stop[3])add('visit',stop[3],stop,stop,0)
   }
   add('dance',period-time,path[0],path[0],yaw)
-  trips.set(i,{steps,period,offset,server,bar,pickup})
+  const pause=steps.find(s=>s.action==='rest')
+  trips.set(i,{steps,period,offset,server,bar,pickup,stood:pause?pause.start+pause.duration:Infinity})
  }
  // Separate lanes to and from Panorama. The fourth coordinate is a dance
  // break in the other hall on the way back from the counter.
@@ -1995,13 +2062,13 @@ function clubOutings(venue){
   [9.18,-2.02,0],[12.96,-2.14,0]
  ],43,120,1.36)
  plan([4.8,3.7,0],3,[[6.1,4.46,0],[8.46,4.48,0],[12,4.49,0],[12.97,3.54,0]],4,40,1.18)
- plan([-16.39,-4.12,4],4,[[-15.72,-5.7,4],[-14.49,-6.48,4]],15,32,1.08)
+ plan([-16.39,-4.12,4],4,[[-15.72,-5.7,4],[-14.49,-6.48,4]],15,48,1.08)
  plan([.73,.61,0],0,[[.88,-.65,0],[.88,-10.51,-5],[4.82,-10.51,-5],[6,-8.47,-5],[8.27,-8,-5]],29,80,1.24)
  plan([-4.61,1.3,0],6,[[-5.63,.32,0],[-5.85,-1.94,0],[-7.96,-2.21,0],[-7.96,-8.49,0],[-9.55,-8.77,0],[-9.55,-11.99,0],[-6.3,-13.45,0],[-3.94,-13.31,0]],6,80,1.13)
  plan([29.01,-3.87,-5],7,[[28.85,-2.04,-5],[29.87,-1.26,-5]],1,40,1.02)
 
  function sample(i,clock){
-  const {steps,period,offset,server,pickup}=trips.get(i)
+  const {steps,period,offset,server,pickup,stood}=trips.get(i)
   const cycle=Math.floor((clock+offset)/period)
   const t=clock+offset-cycle*period
   const n=steps.findIndex(s=>t<s.start+s.duration)
@@ -2016,14 +2083,17 @@ function clubOutings(venue){
   if(t>=pickup){
    let left=3
    if(action==='dance'){
-    for(const at of [.17,.46,.74]){
+    if(breaks[server])left=2
+    for(const at of (left===2?[.17,.65]:[.17,.46,.74])){
      const dt=u-at*duration
      if(dt>=0&&dt<1.6)h.sip=sin(PI*dt/1.6)**2
      if(dt>=1.6)left--
     }
    }
-   if(left)h.cup={kind,left}
+   if(left>0)h.cup={kind,left}
   }
+  if(action==='rest')rest(h,breaks[server][1],u,duration)
+  if(t>=stood&&walk)h.cup.left=2
   return h
  }
  function orderAt(h,server,u){
@@ -2045,18 +2115,21 @@ function clubOutings(venue){
   const {server,duration,leg,offset}=venue.walkers[i]
   if(server==null)return h
   h.z=guests[i][2]
-  const t=(time+offset)%(leg*2),rest=t-leg-duration
+  const t=(time+offset)%(leg*2),pause=t-leg-duration
   if(t>=duration&&t<leg){
    h.social=false
    orderAt(h,server,t-duration)
   }
-  if(t>=duration+2.6&&rest<1.6){
-   h.cup={kind:Math.floor((time+offset)/(leg*2))%drinks.length,left:rest>=0?1:3}
-   if(rest>=0)h.sip=sin(PI*rest/1.6)**2
+  if(t>=duration+2.6&&pause<leg-duration){
+   h.cup={kind:Math.floor((time+offset)/(leg*2))%drinks.length,left:3}
+   if(pause>=0)rest(h,pipe,pause,leg-duration)
   }
   return h
  }
- return {trips,sample,local}
+ const regular=venue.walkers.find(w=>w?.server!=null)
+ rests.set(pipe.id,t=>(t+regular.offset)%(2*regular.leg)>=regular.leg+regular.duration)
+ const resting=(id,t)=>!!rests.get(id)?.(t)
+ return {trips,sample,local,resting}
 }
 if(typeof module!=='undefined')module.exports=clubOutings
 
@@ -2100,7 +2173,7 @@ function ClubLive({canvas,frame}){
  const {sin,cos,PI}=Math,wall=()=>performance.now()
  const colors=['#ff552d','#4c7bff','#b774ff','#36cda4','#f1e7ce','#ff579a'],styles=['Bomber','Denim','Ultraviolet','Mint','Sand','Fuchsia']
  const guest=()=>({x:0,y:-9.75,z:0,yaw:0,pitch:.055,dance:0,walk:false,stride:0})
- let cameraFloor=0
+ let cameraFloor=0,seatView=null,lowering=0
  let session=null,active=false,solo=false,isHost=false,self=guest(),myID,style=0,people=[],dj=null,queue=[],mix=null,mode='home',muted=false,preview=false
  let nextSend=0,lastPose='',msgTimeout,keys={},joy=[0,0],previewStart=0,lastFrame=0
  const remotes=new Map(),contacts=new Map()
@@ -2288,7 +2361,7 @@ function ClubLive({canvas,frame}){
  let sipUntil=0
  function barHUD(third){
   const cup=self.cup,hand=$('hand')
-  const hideOrder=!!cup||wall()<sipUntil||!Berlin.barAt(self)
+  const hideOrder=self.seat!=null||!!cup||wall()<sipUntil||!Berlin.barAt(self)
   if($('order').hidden!==hideOrder)$('order').hidden=hideOrder
   if($('sip').hidden!==!cup)$('sip').hidden=!cup
   const hide=third||held()||(!cup&&wall()>=sipUntil)
@@ -2391,7 +2464,7 @@ function ClubLive({canvas,frame}){
   autoTimer=setInterval(updateAuto,50)
   active=true;mode='play';myID=id;self=guest();self.style=style;cameraFloor=0
   hall=0;stages=[];lastZone=-2;sipUntil=0
-  lastPose='';nextSend=0;people=[];mix=null;dj=null;queue=[];returnSpot=null;boothRequestedUntil=0
+  seatView=null;lowering=0;sitPending=false;lastPose='';nextSend=0;people=[];mix=null;dj=null;queue=[];returnSpot=null;boothRequestedUntil=0
   $('lobby').hidden=true;$('session').hidden=false
   $('roomID').textContent=room
   if(!solo)history.replaceState(null,'','#room='+room)
@@ -2424,6 +2497,14 @@ function ClubLive({canvas,frame}){
  function peers(players){
   for(const p of players){
    if(p.id===myID){
+    if(p.seat!==self.seat){
+     self.seat=p.seat;sitPending=false
+     if(p.seat!=null){
+      Object.assign(self,{x:p.x,y:p.y,yaw:p.yaw,pitch:0,dance:0,walk:false})
+      resetInput()
+     }
+     actions()
+    }
     if((p.cup?.left!==self.cup?.left||p.cup?.kind!==self.cup?.kind)){
      const old=self.cup
      self.cup=p.cup
@@ -2507,7 +2588,7 @@ function ClubLive({canvas,frame}){
    return
   }
   if(m.t==='doors')receiveDoors(m.doors)
-  if(m.t==='blocked')toast(m.message)
+  if(m.t==='blocked'){sitPending=false;toast(m.message)}
   if(m.t==='poses'){peers(m.people);voice?.sync(people)}
   if(m.t==='state'){
    const first=!people.length,previous=dj,oldQueue=queue
@@ -2611,6 +2692,7 @@ function ClubLive({canvas,frame}){
   sym('volume',muted?'silent':'sound');$('volume').setAttribute('aria-label',muted?'Unmute audio':'Mute audio')
  }
  function pose(force=false){
+  if(self.seat!=null||sitPending)return
   const p={t:'move',x:+self.x.toFixed(3),y:+self.y.toFixed(3),z:self.z,yaw:+self.yaw.toFixed(3)}
   const key=JSON.stringify(p)
   if(force||lastPose!==key){lastPose=key;send(p)}
@@ -2626,6 +2708,7 @@ function ClubLive({canvas,frame}){
   return dist
  }
  function dance(d){
+  if(self.seat!=null||sitPending)return
   if(dj===myID)return
   if(d&&!self.dance){
    orbit=0
@@ -2643,13 +2726,15 @@ function ClubLive({canvas,frame}){
   for(const [i,b] of Array.from($('dances').children).entries())b.setAttribute('aria-pressed',String(i===self.dance))
   if(booth.querySelector('span').textContent!==caption)booth.querySelector('span').textContent=caption
   booth.classList.toggle('hot',near())
-  $('move').hidden=dj===myID
+  $('move').hidden=dj===myID||self.seat!=null
   $('move').querySelector('span').textContent=move;$('move').classList.toggle('hot',!!self.dance)
  }
  function place(point){
+  if(self.seat!=null||sitPending){send({t:'seat',id:null});self.seat=undefined;sitPending=false}
   boothRequestedUntil=0
   resetInput()
   Object.assign(self,point,{dance:0,walk:false})
+  seatView=null;lowering=0
   cameraFloor=self.z=Berlin.ground(self.x,self.y,point.z)
   pose(true);sound.distance(self.x,self.y,self.z)
   updateZone()
@@ -2671,6 +2756,7 @@ function ClubLive({canvas,frame}){
   if(self.dance===1)toast('Drag to rotate. Move to stop dancing.',2600)
  }
  $('booth').onclick=()=>{
+  if(self.seat!=null||sitPending)return
   if(dj===myID){atBooth();consoleOpen(true);return}
   if(queue.includes(myID)){send({t:'release'});return}
   if(wall()<boothRequestedUntil)return
@@ -2711,6 +2797,7 @@ function ClubLive({canvas,frame}){
   keys[e.code]=1
   if(['Space','ArrowUp','ArrowDown','ArrowRight','ArrowLeft'].includes(e.code))e.preventDefault()
   if(e.repeat)return
+  if(e.code==='KeyC'&&!$('seat').hidden)$('seat').click()
   if(e.code==='KeyB'&&!$('order').hidden)$('order').click()
   if(e.code==='KeyR'&&!$('sip').hidden)$('sip').click()
   if(e.code==='KeyF'&&!$('slide').hidden)$('slide').click()
@@ -2749,6 +2836,10 @@ function ClubLive({canvas,frame}){
   let r=k('KeyD')-k('KeyA')+joy[0]
   self.yaw+=(k('ArrowRight')-k('ArrowLeft'))*dt*1.94
   self.walk=false
+  if(self.seat!=null||sitPending){
+   if((f||r)&&!held()&&!sitPending)toggleSeat()
+   return
+  }
   if((f||r)&&!held()){
    if(self.dance)dance(0)
    const speed=k('ShiftLeft')||k('ShiftRight')||Math.hypot(...joy)>1.65?4.65:2.87
@@ -2763,14 +2854,18 @@ function ClubLive({canvas,frame}){
   if(t>nextSend){pose();nextSend=t+65}
  }
  function remotePose(p,dt,beat,cam){
+  const b=Berlin.seats[p.seat]
   const a=remotes.get(p.id),distance=Math.hypot(p.x-a.x,p.y-a.y)
   const f=distance>1.3?1:1-Math.exp(-dt*13)
   a.x+=(p.x-a.x)*f;a.y+=(p.y-a.y)*f;a.stride+=distance*f*4.2
   a.yaw+=Math.atan2(sin(p.yaw-a.yaw),cos(p.yaw-a.yaw))*f
   a.cup=p.cup;a.walk=distance>.065;a.dance=p.dance;a.dj=atDesk(p.id);a.beat=beat
   a.z=Berlin.ground(a.x,a.y,p.z)
+  a.sit=Math.max(0,Math.min(1,(a.sit||0)+(b?1:-1)*dt*1.9))
+  if(b){a.cushion=b;a.height=b.height;a.yaw=b.yaw;a.walk=false}
   if(!Number.isFinite(a.z))a.z=p.z
-  const [x,y,z,yaw,pitch]=cam,dx=a.x-x,dy=a.y-y,dz=a.z+1.91-z,u=dx*sin(yaw)+dy*cos(yaw)
+  const actor=a.sit?{...a,x:a.x+(a.cushion.x-a.x)*a.sit,y:a.y+(a.cushion.y-a.y)*a.sit}:a
+  const [x,y,z,yaw,pitch]=cam,dx=actor.x-x,dy=actor.y-y,dz=a.z+1.91-z-.31*a.sit,u=dx*sin(yaw)+dy*cos(yaw)
   const depth=u*cos(pitch)+dz*sin(pitch),zoom=Math.min(1.52,Math.max(1,.685*innerHeight/innerWidth)),focal=.565*innerWidth*zoom
   const sx=innerWidth*.5+(dx*cos(yaw)-dy*sin(yaw))*focal/depth
   const sy=innerHeight*.5-(dz*cos(pitch)-u*sin(pitch))*focal/depth
@@ -2783,7 +2878,7 @@ function ClubLive({canvas,frame}){
    a.el.style.transform='translate('+sx+'px,'+sy+'px) translate(-50%,-100%)'
    a.el.style.borderBottom='2px solid '+colors[a.style]
   }
-  return a
+  return actor
  }
  function rhythm(state,time){
   const [a,b]=state.decks
@@ -2793,6 +2888,34 @@ function ClubLive({canvas,frame}){
   return {beat,power,pulse:power*Math.pow(.5+.5*cos(beat*2*PI),4)}
  }
  const crowd=Berlin.guests,outings=clubOutings(Berlin)
+ Berlin.ground.resting=outings.resting
+ let sitPending=false,nearest=null
+ const yielding=new Map()
+ const occupied=id=>people.some(p=>p.seat===id)
+ function seatHUD(s){
+  const button=$('seat'),sitting=self.seat!=null
+  nearest=null
+  if(!sitting&&stageOf(myID)<0&&$('slide').hidden){
+   let best=Infinity
+   for(const b of Berlin.seats){
+    const d=Berlin.seatDistance(self,b)
+    if(d<best&&!occupied(b.id)&&!outings.resting(b.id,s)){best=d;nearest=b}
+   }
+  }
+  button.hidden=!sitting&&!nearest
+  button.disabled=sitPending
+  const caption=sitting?'Stand up':'Sit'
+  if(button.querySelector('span').textContent!==caption)button.querySelector('span').textContent=caption
+  $('booth').hidden=sitting||!$('slide').hidden
+ }
+ function toggleSeat(){
+  if(!active||held()||sitPending||(!nearest&&self.seat==null))return
+  const id=self.seat!=null?null:nearest.id
+  pose(true);sitPending=true
+  send({t:'seat',id})
+  canvas.focus()
+ }
+ $('seat').onclick=toggleSeat
  function scene(t){
   requestAnimationFrame(scene)
   if(document.hidden||t-lastFrame<(active?16:33))return
@@ -2802,7 +2925,7 @@ function ClubLive({canvas,frame}){
   let beats=null,pulse=null
   let cam,beat=(preview?(time-previewStart)*.001:s)*Tracks[0].bpm/60,power=.62,figures=[]
   if(active){
-   move(dt,t);updateZone();updateDoors(dt);mixer.tick(time);sound.check()
+   move(dt,t);updateZone();updateDoors(dt);seatHUD(s);mixer.tick(time);sound.check()
    const rhythms=stages.map(stage=>rhythm(stage.mix,time))
    beat=rhythms[hall].beat;power=rhythms[hall].power
    beats=rhythms.map(r=>r.beat)
@@ -2814,6 +2937,14 @@ function ClubLive({canvas,frame}){
    const z=self.z
    cameraFloor+=(z-cameraFloor)*(1-Math.exp(-dt*22))
    cam=[self.x,self.y,cameraFloor+1.61+(self.walk?.017*sin(self.stride*2):0),self.yaw,self.pitch]
+   const seat=Berlin.seats[self.seat]
+   if(seat)seatView=seat
+   lowering=Math.max(0,Math.min(1,lowering+dt*(seat?2.45:-3.8)))
+   if(seatView&&lowering){
+    const f=lowering*lowering*(3-2*lowering)
+    cam[0]+=(seatView.x-cam[0])*f;cam[1]+=(seatView.y-cam[1])*f
+    cam[2]+=(seatView.z+seatView.height+.78-cam[2])*f
+   }
    if(dj===myID&&!$('mixer').hidden){
     const focal=.565*innerWidth*Math.min(1.52,Math.max(1,.685*innerHeight/innerWidth))
     const center=(Math.max(64,$('hudtop').getBoundingClientRect().bottom)+$('mixer').getBoundingClientRect().top)*.5
@@ -2839,13 +2970,29 @@ function ClubLive({canvas,frame}){
    const [startX,startY,startZ,heading,still]=crowd[i]
    const walker=outings.trips.has(i)?outings.sample(i,s):
     Berlin.walkers[i]?outings.local(i,s,active?self:null):null
+   if(walker?.rest!=null){
+    const b=Berlin.seats[walker.rest]
+    // Give a seated visitor a clear view while the regular finishes a sip.
+    const prev=yielding.get(i)??Number(occupied(b.id))
+    const aside=prev+(Number(occupied(b.id))-prev)*(1-Math.exp(-dt*5))
+    yielding.set(i,aside)
+    const shift=walker.sit*aside
+    walker.sit-=shift
+    walker.height=b.height
+    walker.x+=(b.x-walker.x)*walker.sit
+    walker.y+=(b.y-walker.y)*walker.sit
+    if(b.name==='Lounge')walker.x+=1.17*shift
+    else walker.y+=(b.name==='Klobar'?1.1:-1.16)*shift
+    walker.yaw+=Math.atan2(sin(b.yaw-walker.yaw),cos(b.yaw-walker.yaw))*walker.sit
+   }
+   else yielding.delete(i)
    const z=walker?.z??startZ
    if(walker?.server!=null)service[walker.server]=walker.serve
    const x=walker?.x??startX,y=walker?.y??startY
    if(mode==='setup'&&(Math.hypot(x-3.56,y)<4||z<0))continue
    const floorZ=z
    if(active&&(Math.hypot(x-cam[0],y-cam[1])<.65&&Math.abs(floorZ+1-cam[2])<1.6||
-      people.some(p=>Math.abs(p.z-floorZ)<1&&Math.hypot(x-p.x,y-p.y)<.57)))continue
+      people.some(p=>p.seat==null&&Math.abs(p.z-floorZ)<1&&Math.hypot(x-p.x,y-p.y)<.57)))continue
    if(mode==='setup'&&y< -3.2)continue
    figures.push({id:-(i+1),x,y,z:floorZ,style:still?(i*5+2)%6:(i*5+2+Math.floor(i/6))%6,npc:true,social:still&&!walker?.walk,dance:still?0:1+(i+Math.floor(i/4)*2)%5,yaw:heading,...walker,beat:(beats?.[x< -11.2&&z>=4?1:0]??beat)*(i%4===0?.5:1)+(i%3)*2})
   }

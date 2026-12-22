@@ -2,7 +2,7 @@ function ClubLive({canvas,frame}){
  const {sin,cos,PI}=Math,wall=()=>performance.now()
  const colors=['#ff552d','#4c7bff','#b774ff','#36cda4','#f1e7ce','#ff579a'],styles=['Bomber','Denim','Ultraviolet','Mint','Sand','Fuchsia']
  const guest=()=>({x:0,y:-9.75,z:0,yaw:0,pitch:.055,dance:0,walk:false,stride:0})
- let cameraFloor=0
+ let cameraFloor=0,seatView=null,lowering=0
  let session=null,active=false,solo=false,isHost=false,self=guest(),myID,style=0,people=[],dj=null,queue=[],mix=null,mode='home',muted=false,preview=false
  let nextSend=0,lastPose='',msgTimeout,keys={},joy=[0,0],previewStart=0,lastFrame=0
  const remotes=new Map(),contacts=new Map()
@@ -190,7 +190,7 @@ function ClubLive({canvas,frame}){
  let sipUntil=0
  function barHUD(third){
   const cup=self.cup,hand=$('hand')
-  const hideOrder=!!cup||wall()<sipUntil||!Berlin.barAt(self)
+  const hideOrder=self.seat!=null||!!cup||wall()<sipUntil||!Berlin.barAt(self)
   if($('order').hidden!==hideOrder)$('order').hidden=hideOrder
   if($('sip').hidden!==!cup)$('sip').hidden=!cup
   const hide=third||held()||(!cup&&wall()>=sipUntil)
@@ -293,7 +293,7 @@ function ClubLive({canvas,frame}){
   autoTimer=setInterval(updateAuto,50)
   active=true;mode='play';myID=id;self=guest();self.style=style;cameraFloor=0
   hall=0;stages=[];lastZone=-2;sipUntil=0
-  lastPose='';nextSend=0;people=[];mix=null;dj=null;queue=[];returnSpot=null;boothRequestedUntil=0
+  seatView=null;lowering=0;sitPending=false;lastPose='';nextSend=0;people=[];mix=null;dj=null;queue=[];returnSpot=null;boothRequestedUntil=0
   $('lobby').hidden=true;$('session').hidden=false
   $('roomID').textContent=room
   if(!solo)history.replaceState(null,'','#room='+room)
@@ -326,6 +326,14 @@ function ClubLive({canvas,frame}){
  function peers(players){
   for(const p of players){
    if(p.id===myID){
+    if(p.seat!==self.seat){
+     self.seat=p.seat;sitPending=false
+     if(p.seat!=null){
+      Object.assign(self,{x:p.x,y:p.y,yaw:p.yaw,pitch:0,dance:0,walk:false})
+      resetInput()
+     }
+     actions()
+    }
     if((p.cup?.left!==self.cup?.left||p.cup?.kind!==self.cup?.kind)){
      const old=self.cup
      self.cup=p.cup
@@ -409,7 +417,7 @@ function ClubLive({canvas,frame}){
    return
   }
   if(m.t==='doors')receiveDoors(m.doors)
-  if(m.t==='blocked')toast(m.message)
+  if(m.t==='blocked'){sitPending=false;toast(m.message)}
   if(m.t==='poses'){peers(m.people);voice?.sync(people)}
   if(m.t==='state'){
    const first=!people.length,previous=dj,oldQueue=queue
@@ -513,6 +521,7 @@ function ClubLive({canvas,frame}){
   sym('volume',muted?'silent':'sound');$('volume').setAttribute('aria-label',muted?'Unmute audio':'Mute audio')
  }
  function pose(force=false){
+  if(self.seat!=null||sitPending)return
   const p={t:'move',x:+self.x.toFixed(3),y:+self.y.toFixed(3),z:self.z,yaw:+self.yaw.toFixed(3)}
   const key=JSON.stringify(p)
   if(force||lastPose!==key){lastPose=key;send(p)}
@@ -528,6 +537,7 @@ function ClubLive({canvas,frame}){
   return dist
  }
  function dance(d){
+  if(self.seat!=null||sitPending)return
   if(dj===myID)return
   if(d&&!self.dance){
    orbit=0
@@ -545,13 +555,15 @@ function ClubLive({canvas,frame}){
   for(const [i,b] of Array.from($('dances').children).entries())b.setAttribute('aria-pressed',String(i===self.dance))
   if(booth.querySelector('span').textContent!==caption)booth.querySelector('span').textContent=caption
   booth.classList.toggle('hot',near())
-  $('move').hidden=dj===myID
+  $('move').hidden=dj===myID||self.seat!=null
   $('move').querySelector('span').textContent=move;$('move').classList.toggle('hot',!!self.dance)
  }
  function place(point){
+  if(self.seat!=null||sitPending){send({t:'seat',id:null});self.seat=undefined;sitPending=false}
   boothRequestedUntil=0
   resetInput()
   Object.assign(self,point,{dance:0,walk:false})
+  seatView=null;lowering=0
   cameraFloor=self.z=Berlin.ground(self.x,self.y,point.z)
   pose(true);sound.distance(self.x,self.y,self.z)
   updateZone()
@@ -573,6 +585,7 @@ function ClubLive({canvas,frame}){
   if(self.dance===1)toast('Drag to rotate. Move to stop dancing.',2600)
  }
  $('booth').onclick=()=>{
+  if(self.seat!=null||sitPending)return
   if(dj===myID){atBooth();consoleOpen(true);return}
   if(queue.includes(myID)){send({t:'release'});return}
   if(wall()<boothRequestedUntil)return
@@ -613,6 +626,7 @@ function ClubLive({canvas,frame}){
   keys[e.code]=1
   if(['Space','ArrowUp','ArrowDown','ArrowRight','ArrowLeft'].includes(e.code))e.preventDefault()
   if(e.repeat)return
+  if(e.code==='KeyC'&&!$('seat').hidden)$('seat').click()
   if(e.code==='KeyB'&&!$('order').hidden)$('order').click()
   if(e.code==='KeyR'&&!$('sip').hidden)$('sip').click()
   if(e.code==='KeyF'&&!$('slide').hidden)$('slide').click()
@@ -651,6 +665,10 @@ function ClubLive({canvas,frame}){
   let r=k('KeyD')-k('KeyA')+joy[0]
   self.yaw+=(k('ArrowRight')-k('ArrowLeft'))*dt*1.94
   self.walk=false
+  if(self.seat!=null||sitPending){
+   if((f||r)&&!held()&&!sitPending)toggleSeat()
+   return
+  }
   if((f||r)&&!held()){
    if(self.dance)dance(0)
    const speed=k('ShiftLeft')||k('ShiftRight')||Math.hypot(...joy)>1.65?4.65:2.87
@@ -665,14 +683,18 @@ function ClubLive({canvas,frame}){
   if(t>nextSend){pose();nextSend=t+65}
  }
  function remotePose(p,dt,beat,cam){
+  const b=Berlin.seats[p.seat]
   const a=remotes.get(p.id),distance=Math.hypot(p.x-a.x,p.y-a.y)
   const f=distance>1.3?1:1-Math.exp(-dt*13)
   a.x+=(p.x-a.x)*f;a.y+=(p.y-a.y)*f;a.stride+=distance*f*4.2
   a.yaw+=Math.atan2(sin(p.yaw-a.yaw),cos(p.yaw-a.yaw))*f
   a.cup=p.cup;a.walk=distance>.065;a.dance=p.dance;a.dj=atDesk(p.id);a.beat=beat
   a.z=Berlin.ground(a.x,a.y,p.z)
+  a.sit=Math.max(0,Math.min(1,(a.sit||0)+(b?1:-1)*dt*1.9))
+  if(b){a.cushion=b;a.height=b.height;a.yaw=b.yaw;a.walk=false}
   if(!Number.isFinite(a.z))a.z=p.z
-  const [x,y,z,yaw,pitch]=cam,dx=a.x-x,dy=a.y-y,dz=a.z+1.91-z,u=dx*sin(yaw)+dy*cos(yaw)
+  const actor=a.sit?{...a,x:a.x+(a.cushion.x-a.x)*a.sit,y:a.y+(a.cushion.y-a.y)*a.sit}:a
+  const [x,y,z,yaw,pitch]=cam,dx=actor.x-x,dy=actor.y-y,dz=a.z+1.91-z-.31*a.sit,u=dx*sin(yaw)+dy*cos(yaw)
   const depth=u*cos(pitch)+dz*sin(pitch),zoom=Math.min(1.52,Math.max(1,.685*innerHeight/innerWidth)),focal=.565*innerWidth*zoom
   const sx=innerWidth*.5+(dx*cos(yaw)-dy*sin(yaw))*focal/depth
   const sy=innerHeight*.5-(dz*cos(pitch)-u*sin(pitch))*focal/depth
@@ -685,7 +707,7 @@ function ClubLive({canvas,frame}){
    a.el.style.transform='translate('+sx+'px,'+sy+'px) translate(-50%,-100%)'
    a.el.style.borderBottom='2px solid '+colors[a.style]
   }
-  return a
+  return actor
  }
  function rhythm(state,time){
   const [a,b]=state.decks
@@ -695,6 +717,34 @@ function ClubLive({canvas,frame}){
   return {beat,power,pulse:power*Math.pow(.5+.5*cos(beat*2*PI),4)}
  }
  const crowd=Berlin.guests,outings=clubOutings(Berlin)
+ Berlin.ground.resting=outings.resting
+ let sitPending=false,nearest=null
+ const yielding=new Map()
+ const occupied=id=>people.some(p=>p.seat===id)
+ function seatHUD(s){
+  const button=$('seat'),sitting=self.seat!=null
+  nearest=null
+  if(!sitting&&stageOf(myID)<0&&$('slide').hidden){
+   let best=Infinity
+   for(const b of Berlin.seats){
+    const d=Berlin.seatDistance(self,b)
+    if(d<best&&!occupied(b.id)&&!outings.resting(b.id,s)){best=d;nearest=b}
+   }
+  }
+  button.hidden=!sitting&&!nearest
+  button.disabled=sitPending
+  const caption=sitting?'Stand up':'Sit'
+  if(button.querySelector('span').textContent!==caption)button.querySelector('span').textContent=caption
+  $('booth').hidden=sitting||!$('slide').hidden
+ }
+ function toggleSeat(){
+  if(!active||held()||sitPending||(!nearest&&self.seat==null))return
+  const id=self.seat!=null?null:nearest.id
+  pose(true);sitPending=true
+  send({t:'seat',id})
+  canvas.focus()
+ }
+ $('seat').onclick=toggleSeat
  function scene(t){
   requestAnimationFrame(scene)
   if(document.hidden||t-lastFrame<(active?16:33))return
@@ -704,7 +754,7 @@ function ClubLive({canvas,frame}){
   let beats=null,pulse=null
   let cam,beat=(preview?(time-previewStart)*.001:s)*Tracks[0].bpm/60,power=.62,figures=[]
   if(active){
-   move(dt,t);updateZone();updateDoors(dt);mixer.tick(time);sound.check()
+   move(dt,t);updateZone();updateDoors(dt);seatHUD(s);mixer.tick(time);sound.check()
    const rhythms=stages.map(stage=>rhythm(stage.mix,time))
    beat=rhythms[hall].beat;power=rhythms[hall].power
    beats=rhythms.map(r=>r.beat)
@@ -716,6 +766,14 @@ function ClubLive({canvas,frame}){
    const z=self.z
    cameraFloor+=(z-cameraFloor)*(1-Math.exp(-dt*22))
    cam=[self.x,self.y,cameraFloor+1.61+(self.walk?.017*sin(self.stride*2):0),self.yaw,self.pitch]
+   const seat=Berlin.seats[self.seat]
+   if(seat)seatView=seat
+   lowering=Math.max(0,Math.min(1,lowering+dt*(seat?2.45:-3.8)))
+   if(seatView&&lowering){
+    const f=lowering*lowering*(3-2*lowering)
+    cam[0]+=(seatView.x-cam[0])*f;cam[1]+=(seatView.y-cam[1])*f
+    cam[2]+=(seatView.z+seatView.height+.78-cam[2])*f
+   }
    if(dj===myID&&!$('mixer').hidden){
     const focal=.565*innerWidth*Math.min(1.52,Math.max(1,.685*innerHeight/innerWidth))
     const center=(Math.max(64,$('hudtop').getBoundingClientRect().bottom)+$('mixer').getBoundingClientRect().top)*.5
@@ -741,13 +799,29 @@ function ClubLive({canvas,frame}){
    const [startX,startY,startZ,heading,still]=crowd[i]
    const walker=outings.trips.has(i)?outings.sample(i,s):
     Berlin.walkers[i]?outings.local(i,s,active?self:null):null
+   if(walker?.rest!=null){
+    const b=Berlin.seats[walker.rest]
+    // Give a seated visitor a clear view while the regular finishes a sip.
+    const prev=yielding.get(i)??Number(occupied(b.id))
+    const aside=prev+(Number(occupied(b.id))-prev)*(1-Math.exp(-dt*5))
+    yielding.set(i,aside)
+    const shift=walker.sit*aside
+    walker.sit-=shift
+    walker.height=b.height
+    walker.x+=(b.x-walker.x)*walker.sit
+    walker.y+=(b.y-walker.y)*walker.sit
+    if(b.name==='Lounge')walker.x+=1.17*shift
+    else walker.y+=(b.name==='Klobar'?1.1:-1.16)*shift
+    walker.yaw+=Math.atan2(sin(b.yaw-walker.yaw),cos(b.yaw-walker.yaw))*walker.sit
+   }
+   else yielding.delete(i)
    const z=walker?.z??startZ
    if(walker?.server!=null)service[walker.server]=walker.serve
    const x=walker?.x??startX,y=walker?.y??startY
    if(mode==='setup'&&(Math.hypot(x-3.56,y)<4||z<0))continue
    const floorZ=z
    if(active&&(Math.hypot(x-cam[0],y-cam[1])<.65&&Math.abs(floorZ+1-cam[2])<1.6||
-      people.some(p=>Math.abs(p.z-floorZ)<1&&Math.hypot(x-p.x,y-p.y)<.57)))continue
+      people.some(p=>p.seat==null&&Math.abs(p.z-floorZ)<1&&Math.hypot(x-p.x,y-p.y)<.57)))continue
    if(mode==='setup'&&y< -3.2)continue
    figures.push({id:-(i+1),x,y,z:floorZ,style:still?(i*5+2)%6:(i*5+2+Math.floor(i/6))%6,npc:true,social:still&&!walker?.walk,dance:still?0:1+(i+Math.floor(i/4)*2)%5,yaw:heading,...walker,beat:(beats?.[x< -11.2&&z>=4?1:0]??beat)*(i%4===0?.5:1)+(i%3)*2})
   }

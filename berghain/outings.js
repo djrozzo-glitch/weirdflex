@@ -3,7 +3,21 @@
 function clubOutings(venue){
  const {guests,barStaff,drinks,ground}=venue
  const {PI,hypot,atan2,cos,sin}=Math
- const trips=new Map()
+ const trips=new Map(),rests=new Map()
+ const spot=(name,x,y)=>venue.seats.find(b=>b.name===name&&hypot(b.x-x,b.y-y)<.2)
+ const pipe=spot('Pipe',-9.68,-3.6)
+ const breaks={
+  4:[1,spot('Lounge',-21.59,-8.18),8,[-16.7,-6.42,4]],
+  6:[6,spot('Klobar',-11.82,-12.47),10],
+  7:[1,spot('Picnic',27.32,-4.79),11]
+ }
+ function rest(h,b,u,duration){
+  h.rest=b.id;h.dance=0;h.social=false
+  h.sit=ease(Math.min(u,duration-u)/.82)
+  const dt=u-duration*.42
+  if(dt>0&&dt<1.6)h.sip=sin(PI*dt/1.6)**2
+  if(dt>=1.6&&h.cup)h.cup.left=2
+ }
  const ease=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)}
  const turn=(a,b,t)=>a+atan2(sin(b-a),cos(b-a))*ease(t)
  function plan(home,server,waypoints,offset,period,speed){
@@ -36,10 +50,21 @@ function clubOutings(venue){
   for(let n=path.length-1;n>0;n--){
    travel(path[n],path[n-1])
    const stop=path[n-1]
+   if(breaks[server]?.[0]===n-1){
+    const [,b,delay,...via]=breaks[server]
+    const pathToSeat=[stop,...via,[b.X,b.Y,b.z]]
+    for(let k=1;k<pathToSeat.length;k++)travel(pathToSeat[k-1],pathToSeat[k])
+    const anchor=pathToSeat.at(-1)
+    const start=time
+    rests.set(b.id,t=>{const u=(t+offset)%period-start;return u>=0&&u<delay})
+    add('rest',delay,anchor,anchor,b.yaw)
+    for(let k=pathToSeat.length-1;k>0;k--)travel(pathToSeat[k],pathToSeat[k-1])
+   }
    if(stop[3])add('visit',stop[3],stop,stop,0)
   }
   add('dance',period-time,path[0],path[0],yaw)
-  trips.set(i,{steps,period,offset,server,bar,pickup})
+  const pause=steps.find(s=>s.action==='rest')
+  trips.set(i,{steps,period,offset,server,bar,pickup,stood:pause?pause.start+pause.duration:Infinity})
  }
  // Separate lanes to and from Panorama. The fourth coordinate is a dance
  // break in the other hall on the way back from the counter.
@@ -53,13 +78,13 @@ function clubOutings(venue){
   [9.18,-2.02,0],[12.96,-2.14,0]
  ],43,120,1.36)
  plan([4.8,3.7,0],3,[[6.1,4.46,0],[8.46,4.48,0],[12,4.49,0],[12.97,3.54,0]],4,40,1.18)
- plan([-16.39,-4.12,4],4,[[-15.72,-5.7,4],[-14.49,-6.48,4]],15,32,1.08)
+ plan([-16.39,-4.12,4],4,[[-15.72,-5.7,4],[-14.49,-6.48,4]],15,48,1.08)
  plan([.73,.61,0],0,[[.88,-.65,0],[.88,-10.51,-5],[4.82,-10.51,-5],[6,-8.47,-5],[8.27,-8,-5]],29,80,1.24)
  plan([-4.61,1.3,0],6,[[-5.63,.32,0],[-5.85,-1.94,0],[-7.96,-2.21,0],[-7.96,-8.49,0],[-9.55,-8.77,0],[-9.55,-11.99,0],[-6.3,-13.45,0],[-3.94,-13.31,0]],6,80,1.13)
  plan([29.01,-3.87,-5],7,[[28.85,-2.04,-5],[29.87,-1.26,-5]],1,40,1.02)
 
  function sample(i,clock){
-  const {steps,period,offset,server,pickup}=trips.get(i)
+  const {steps,period,offset,server,pickup,stood}=trips.get(i)
   const cycle=Math.floor((clock+offset)/period)
   const t=clock+offset-cycle*period
   const n=steps.findIndex(s=>t<s.start+s.duration)
@@ -74,14 +99,17 @@ function clubOutings(venue){
   if(t>=pickup){
    let left=3
    if(action==='dance'){
-    for(const at of [.17,.46,.74]){
+    if(breaks[server])left=2
+    for(const at of (left===2?[.17,.65]:[.17,.46,.74])){
      const dt=u-at*duration
      if(dt>=0&&dt<1.6)h.sip=sin(PI*dt/1.6)**2
      if(dt>=1.6)left--
     }
    }
-   if(left)h.cup={kind,left}
+   if(left>0)h.cup={kind,left}
   }
+  if(action==='rest')rest(h,breaks[server][1],u,duration)
+  if(t>=stood&&walk)h.cup.left=2
   return h
  }
  function orderAt(h,server,u){
@@ -103,17 +131,20 @@ function clubOutings(venue){
   const {server,duration,leg,offset}=venue.walkers[i]
   if(server==null)return h
   h.z=guests[i][2]
-  const t=(time+offset)%(leg*2),rest=t-leg-duration
+  const t=(time+offset)%(leg*2),pause=t-leg-duration
   if(t>=duration&&t<leg){
    h.social=false
    orderAt(h,server,t-duration)
   }
-  if(t>=duration+2.6&&rest<1.6){
-   h.cup={kind:Math.floor((time+offset)/(leg*2))%drinks.length,left:rest>=0?1:3}
-   if(rest>=0)h.sip=sin(PI*rest/1.6)**2
+  if(t>=duration+2.6&&pause<leg-duration){
+   h.cup={kind:Math.floor((time+offset)/(leg*2))%drinks.length,left:3}
+   if(pause>=0)rest(h,pipe,pause,leg-duration)
   }
   return h
  }
- return {trips,sample,local}
+ const regular=venue.walkers.find(w=>w?.server!=null)
+ rests.set(pipe.id,t=>(t+regular.offset)%(2*regular.leg)>=regular.leg+regular.duration)
+ const resting=(id,t)=>!!rests.get(id)?.(t)
+ return {trips,sample,local,resting}
 }
 if(typeof module!=='undefined')module.exports=clubOutings

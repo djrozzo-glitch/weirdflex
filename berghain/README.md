@@ -46,6 +46,7 @@ Up to 15 people can join, including the host. Background dancers do not count. T
 | WASD / Shift | Walk / run |
 | Drag | Look around or orbit while dancing |
 | Space / 1–5 | Cycle through dances or choose one. Walk to stop. |
+| C | Sit at a nearby free seat or stand up. Moving also gets you up. Press R to sip while seated. |
 | F | Operate a stall door in Berlin |
 | G | Open the Berlin map |
 | E | Take the decks, show or hide your controller, join or leave a queue |

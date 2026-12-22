@@ -171,6 +171,21 @@ const ClubRoom=(()=>{
    if(++link.count>85)return
    link.seen=t
    if(m.t==='ping'&&Number.isFinite(m.sent)){link.send({t:'pong',sent:m.sent,now:t});return}
+   if(m.t==='seat'&&ground.seats){
+    if(m.id===null){
+     if(p.seat==null)return
+     delete p.seat
+    }else{
+     const b=Number.isInteger(m.id)&&ground.seats[m.id]
+     if(!b||p.seat!=null||role(id)>=0||!Number.isFinite(ground.seatDistance(p,b))||
+        roster().some(q=>q.seat===b.id)||ground.resting?.(b.id,t*.001)){
+      link.send({t:'blocked',message:'Seat unavailable'});return
+     }
+     Object.assign(p,{seat:b.id,x:b.X,y:b.Y,yaw:b.yaw,dance:0})
+    }
+    changed=true;tick();return
+   }
+   if(p.seat!=null&&['move','dance','booth','order','slide'].includes(m.t))return
    if(ground.barAt&&(m.t==='order'||m.t==='sip')){
     if(m.t==='order'){
      if(!Number.isInteger(m.kind)||!ground.drinks[m.kind]||p.cup||!ground.barAt(p)){
