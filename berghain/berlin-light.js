@@ -99,18 +99,20 @@ const BerlinLight=`
    }
    haze=vec3(.058,.072,.097)*min(1.,dist*.014);
   }else if(pano){
-   float dawn=.28+.64*pow(.5+.5*sin(.42*t),5.);
-   float slit=smoothstep(.56,.91,sin(33.*(P.z+.284*P.x)+.31*t));
    bool lounge=I==40;
-   if(lounge)slit=.32;
-   float sun=dawn*(.42+.85*slit)*exp(-.22*abs(P.x+23.4));
-   lit=vec3(.22,.071,.089)+vec3(1.,.57,.31)*sun*2.7;
+   float lift=show.z;
+   float pool=daylight(P,lift)*lift;
+   float bounce=exp(-.16*abs(P.x+23.4));
+   float facing=max(.0,dot(n,normalize(vec3(-1.,-.24,.48))));
+   lit=vec3(.22,.071,.089)+vec3(1.,.54,.32)*.24*bounce;
+   lit+=vec3(1.,.77,.57)*(lift*1.45*bounce+pool*(1.55+5.4*facing));
    lit+=amber*12./(.74+sq((P-vec3(-12.98,-4.75,6.32))*vec3(1.,.23,1.)));
    lit+=vec3(.78,.037,.086)*(1.+beat)*4.9/(1.+sq((P-vec3(-18.2,8.52,6.94))*vec3(.41,.72,1.)));
    float scatter=pow(max(0.,sin(4.7*P.z+7.7*P.x+t)*sin(P.y*8.+t*.37-P.x*3.)),14.);
    if(!lounge)lit+=vec3(1.,.7,.45)*scatter*1.72;
    c=m.rgb*k*lit;
-   if(I==31)c=vec3(1.,.69,.44)*(.8+5.*dawn);
+   if(I==31)c=morning(E,D,t)*(.24+.08*lift);
+   if(I==2)c+=vec3(1.,.73,.46)*pool*.49*grainy;
    if(I>=22&&I<=25)c=m.rgb*(.25+amber*pow(abs(ray.x),6.)*5.+vec3(.98,.85,1.)*pow(max(0.,sin(18.*ray.z+t*2.)),17.)*4.);
    if(I==2)c+=vec3(.68,.23,.09)*pow(max(.0,-ray.x),4.)*.18*grainy;
    haze=vec3(.12,.031,.023)*min(1.,dist*.053);
@@ -173,8 +175,14 @@ const BerlinLight=`
      c+=vec3(.75,.82,1.)*1.03/(.12+sq(q))*smoothstep(length(to)-1.,length(to),dist);
     }
    }else if(E.x> -11.15&&E.y> -10.&&E.z>.5&&E.x<11.3)c+=fogLight(E,D,dist)*.81;
-   else if(E.x< -11.15&&E.z>4.){
-    c+=vec3(.95,.43,.21)*beam(E,D,dist,vec3(-23.,0.,7.8),vec3(1.,.28,-.38),.084)*.54;
+   else if(pano&&E.x< -11.15&&E.z>4.&&E.y> -10.&&P.y> -10.&&show.z>.001){
+    float mist=0.;
+    for(int j=0;j<7;j++){
+     vec3 q=E+D*(dist*(float(j)+.5)/7.);
+     mist+=daylight(q,show.z);
+    }
+    float halo=pow(max(0.,dot(D,normalize(vec3(-1.,-.24,.33)))),5.);
+    c+=vec3(1.,.72,.49)*(I==31?.12:1.)*show.z*min(dist,15.)*(.006+mist*(.006+.021*halo));
    }
   }
   frag=vec4(sqrt(max(c,vec3(0.))/(.87+max(c,vec3(0.)))),opacity);

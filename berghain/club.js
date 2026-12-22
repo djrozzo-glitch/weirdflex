@@ -482,18 +482,20 @@ const BerlinLight=`
    }
    haze=vec3(.058,.072,.097)*min(1.,dist*.014);
   }else if(pano){
-   float dawn=.28+.64*pow(.5+.5*sin(.42*t),5.);
-   float slit=smoothstep(.56,.91,sin(33.*(P.z+.284*P.x)+.31*t));
    bool lounge=I==40;
-   if(lounge)slit=.32;
-   float sun=dawn*(.42+.85*slit)*exp(-.22*abs(P.x+23.4));
-   lit=vec3(.22,.071,.089)+vec3(1.,.57,.31)*sun*2.7;
+   float lift=show.z;
+   float pool=daylight(P,lift)*lift;
+   float bounce=exp(-.16*abs(P.x+23.4));
+   float facing=max(.0,dot(n,normalize(vec3(-1.,-.24,.48))));
+   lit=vec3(.22,.071,.089)+vec3(1.,.54,.32)*.24*bounce;
+   lit+=vec3(1.,.77,.57)*(lift*1.45*bounce+pool*(1.55+5.4*facing));
    lit+=amber*12./(.74+sq((P-vec3(-12.98,-4.75,6.32))*vec3(1.,.23,1.)));
    lit+=vec3(.78,.037,.086)*(1.+beat)*4.9/(1.+sq((P-vec3(-18.2,8.52,6.94))*vec3(.41,.72,1.)));
    float scatter=pow(max(0.,sin(4.7*P.z+7.7*P.x+t)*sin(P.y*8.+t*.37-P.x*3.)),14.);
    if(!lounge)lit+=vec3(1.,.7,.45)*scatter*1.72;
    c=m.rgb*k*lit;
-   if(I==31)c=vec3(1.,.69,.44)*(.8+5.*dawn);
+   if(I==31)c=morning(E,D,t)*(.24+.08*lift);
+   if(I==2)c+=vec3(1.,.73,.46)*pool*.49*grainy;
    if(I>=22&&I<=25)c=m.rgb*(.25+amber*pow(abs(ray.x),6.)*5.+vec3(.98,.85,1.)*pow(max(0.,sin(18.*ray.z+t*2.)),17.)*4.);
    if(I==2)c+=vec3(.68,.23,.09)*pow(max(.0,-ray.x),4.)*.18*grainy;
    haze=vec3(.12,.031,.023)*min(1.,dist*.053);
@@ -556,8 +558,14 @@ const BerlinLight=`
      c+=vec3(.75,.82,1.)*1.03/(.12+sq(q))*smoothstep(length(to)-1.,length(to),dist);
     }
    }else if(E.x> -11.15&&E.y> -10.&&E.z>.5&&E.x<11.3)c+=fogLight(E,D,dist)*.81;
-   else if(E.x< -11.15&&E.z>4.){
-    c+=vec3(.95,.43,.21)*beam(E,D,dist,vec3(-23.,0.,7.8),vec3(1.,.28,-.38),.084)*.54;
+   else if(pano&&E.x< -11.15&&E.z>4.&&E.y> -10.&&P.y> -10.&&show.z>.001){
+    float mist=0.;
+    for(int j=0;j<7;j++){
+     vec3 q=E+D*(dist*(float(j)+.5)/7.);
+     mist+=daylight(q,show.z);
+    }
+    float halo=pow(max(0.,dot(D,normalize(vec3(-1.,-.24,.33)))),5.);
+    c+=vec3(1.,.72,.49)*(I==31?.12:1.)*show.z*min(dist,15.)*(.006+mist*(.006+.021*halo));
    }
   }
   frag=vec4(sqrt(max(c,vec3(0.))/(.87+max(c,vec3(0.)))),opacity);
@@ -634,16 +642,16 @@ if(typeof module!=="undefined")module.exports=Haven
 ;
 // Durations and first beat offsets are in seconds.
 const Tracks=[
- {"name": "Behind The Wall", "artist": "Sigma Lib", "bpm": 142, "file": "music/behind-the-wall.mp3", "offset": 0.167, "duration": 218.044082},
- {"name": "Dubje", "artist": "Sigma Lib", "bpm": 140, "file": "music/dubje.mp3", "offset": 0.293, "duration": 274.520816},
- {"name": "The Promise (Original Mix)", "artist": "rozzo", "bpm": 124, "file": "music/the-promise.mp3", "offset": 0, "duration": 280.80356},
- {"name": "le martini", "artist": "rozzo", "bpm": 125.02, "file": "music/le-martini.mp3", "offset": 0.356, "duration": 265.29},
- {"name": "Every Day", "artist": "Sigma Lib", "bpm": 140.04, "file": "music/every-day.mp3", "offset": 0.287, "duration": 274.938776},
- {"name": "Pomolchi", "artist": "Sigma Lib", "bpm": 138, "file": "music/pomolchi.mp3", "offset": 0.371, "duration": 250.67102},
- {"name": "Push_0X", "artist": "Sigma Lib", "bpm": 142, "file": "music/push_0x.mp3", "offset": 0.331, "duration": 243.800816},
- {"name": "spooky feeling", "artist": "rozzo", "bpm": 128, "file": "music/spooky-feeling.mp3", "offset": 0.103, "duration": 242.051678},
- {"name": "go go go", "artist": "rozzo", "bpm": 130, "file": "music/go-go-go.mp3", "offset": 0.269, "duration": 327.0},
- {"name": "Muralla (Original Mix)", "artist": "rozzo", "bpm": 124.99, "file": "music/muralla.mp3", "offset": 0.065, "duration": 246.92483}
+ {"name": "Behind The Wall", "artist": "Sigma Lib", "bpm": 142, "file": "music/behind-the-wall.mp3", "offset": 0.167, "duration": 218.044082, "lightCues": [160, 320]},
+ {"name": "Dubje", "artist": "Sigma Lib", "bpm": 140, "file": "music/dubje.mp3", "offset": 0.293, "duration": 274.520816, "lightCues": [128, 320]},
+ {"name": "The Promise (Original Mix)", "artist": "rozzo", "bpm": 124, "file": "music/the-promise.mp3", "offset": 0, "duration": 280.80356, "lightCues": [96, 288, 444]},
+ {"name": "le martini", "artist": "rozzo", "bpm": 125.02, "file": "music/le-martini.mp3", "offset": 0.356, "duration": 265.29, "lightCues": [160, 320]},
+ {"name": "Every Day", "artist": "Sigma Lib", "bpm": 140.04, "file": "music/every-day.mp3", "offset": 0.287, "duration": 274.938776, "lightCues": [256, 384]},
+ {"name": "Pomolchi", "artist": "Sigma Lib", "bpm": 138, "file": "music/pomolchi.mp3", "offset": 0.371, "duration": 250.67102, "lightCues": [160, 384]},
+ {"name": "Push_0X", "artist": "Sigma Lib", "bpm": 142, "file": "music/push_0x.mp3", "offset": 0.331, "duration": 243.800816, "lightCues": [132, 256]},
+ {"name": "spooky feeling", "artist": "rozzo", "bpm": 128, "file": "music/spooky-feeling.mp3", "offset": 0.103, "duration": 242.051678, "lightCues": [132, 352]},
+ {"name": "go go go", "artist": "rozzo", "bpm": 130, "file": "music/go-go-go.mp3", "offset": 0.269, "duration": 327.0, "lightCues": [64, 448]},
+ {"name": "Muralla (Original Mix)", "artist": "rozzo", "bpm": 124.99, "file": "music/muralla.mp3", "offset": 0.065, "duration": 246.92483, "lightCues": [192, 320]}
 ]
 if(typeof module!=='undefined')module.exports=Tracks
 
@@ -1590,7 +1598,7 @@ function clubPeople(g,program,bytes){
  in vec3 P,N,base,rest;
  flat in highp int kind;
  uniform vec3 eye;
- uniform float pulse,clock;
+ uniform float pulse,clock,lift;
  out vec4 color;
  void main(){
   vec3 n=normalize(N),v=normalize(eye-P),r=reflect(-v,n);
@@ -1622,6 +1630,10 @@ function clubPeople(g,program,bytes){
   float fold=kind==5||kind==0?.97+.03*sin(31.*rest.x+4.*sin(16.*rest.z+13.*rest.y)):1.;
   vec3 a=base*light*fold*(.58+.42*smoothstep(.04,1.02,rest.z));
   a+=shine*gloss+rim*(.25+gloss)*edge;
+  if(P.x< -11.2&&P.y> -10.&&P.z>3.9){
+   float glow=lift*exp(-.14*abs(P.x+23.4));
+   a+=vec3(1.,.76,.54)*glow*(base*(.68+3.5*cold)+rim*(.14+.92*cold)+.035*min(dist,9.));
+  }
   if(kind==1)a+=base*vec3(.165,.102,.056);
   a+=min(dist*.047,1.)*${typeof Berlin!=='undefined'?'(P.y< -18.?vec3(.036,.043,.058):P.x< -11.2?vec3(.088,.022,.018):vec3(.053,.018,.048))':'vec3(.064,.013,.081)'};
   color=vec4(sqrt(a/(.87+a)),1.);
@@ -1715,10 +1727,12 @@ function clubPeople(g,program,bytes){
  const cam=uniforms(p),shadowCam=uniforms(shadow)
  const poseLoc=loc(p,'bones[0]'),footLoc=loc(shadow,'foot[0]'),passLoc=loc(p,'pass'),tintLoc=loc(p,'tint'),timeLoc=loc(p,'clock'),beatLoc=loc(p,'pulse')
  const {sin,cos,hypot}=Math
- let camera,time,beat
+ let camera,time,beat,lift
+ const liftLoc=loc(p,"lift")
  const actors=new Map(),visible=[],seen=new Set()
  const batch=112,feet=new Float32Array(batch*3)
- function prepare(list,view,t,b,aspect){
+ function prepare(list,view,t,b,aspect,opening=0){
+  lift=opening
   const dt=Math.max(.001,Math.min(.1,t-(time??t)))
   camera=view;time=t;beat=b;visible.length=0
   const [x,y,z]=view
@@ -1773,7 +1787,7 @@ function clubPeople(g,program,bytes){
    g.depthMask(true);g.disable(g.BLEND)
   }
   g.useProgram(p);perspective(cam,w,h)
-  g.uniform1f(timeLoc,time);g.uniform1f(beatLoc,beat);g.uniform1i(passLoc,pass)
+  g.uniform1f(liftLoc,lift);g.uniform1f(timeLoc,time);g.uniform1f(beatLoc,beat);g.uniform1i(passLoc,pass)
   for(const a of visible){
    if(!(a.passes&pass))continue
    const mesh=meshes[a.style+((pass===2&&a.detail)?0:1)]
@@ -2207,6 +2221,22 @@ function clubLook(canvas,enabled,rotate){
 }
 
 ;
+// Beat numbers selected from low-frequency energy returns in the club masters.
+// Only the audible Panorama mix drives the windows, even from another floor.
+function panoramaCue(mix,time,tracks,position){
+ let opening=0
+ for(let i=0;i<2;i++){
+  const d=mix.decks[i],song=tracks[d.track]
+  if(!d.on||!song?.lightCues)continue
+  const beat=position(d,time)*song.bpm/60
+  const weight=Math.min(1,d.gain*(i?mix.fade:1-mix.fade)*1.6)
+  for(const cue of song.lightCues){
+   const u=Math.max(0,Math.min(1,(beat-cue+4)/4,(cue+20-beat)/9))
+   opening=Math.max(opening,weight*u*u*(3-2*u))
+  }
+ }
+ return opening
+}
 function ClubLive({canvas,frame}){
  const {sin,cos,PI}=Math,wall=()=>performance.now()
  const colors=['#ff552d','#4c7bff','#b774ff','#36cda4','#f1e7ce','#ff579a'],styles=['Bomber','Denim','Ultraviolet','Mint','Sand','Fuchsia']
@@ -2215,6 +2245,7 @@ function ClubLive({canvas,frame}){
  let session=null,active=false,solo=false,isHost=false,self=guest(),myID,style=0,people=[],dj=null,queue=[],mix=null,mode='home',muted=false,preview=false
  let nextSend=0,lastPose='',msgTimeout,keys={},joy=[0,0],previewStart=0,lastFrame=0
  const remotes=new Map(),contacts=new Map()
+ let shutters=0
  let stages=[],hall=0,autoTimer
  const desk=()=>ClubRoom.consoles[hall]
  const near=()=>desk().near(self)
@@ -3051,7 +3082,9 @@ function ClubLive({canvas,frame}){
    figures.push({...ClubRoom.booth,id:-207,dj:true,npc:true,style:1,beat:beats?.[0]??beat})
   if(!stages[1]?.dj)
    figures.push({...ClubRoom.consoles[1].booth,id:-208,dj:true,npc:true,style:3,beat:beats?.[1]??beat})
-  frame(cam,figures,s,pulse??(power*Math.pow(.5+.5*cos(beat*2*PI),4)),consoleData)
+  const target=active&&stages[1]?panoramaCue(stages[1].mix,time,Tracks,ClubRoom.position):0
+  shutters+=(target-shutters)*(1-Math.exp(-dt*3.8))
+  frame(cam,figures,s,pulse??(power*Math.pow(.5+.5*cos(beat*2*PI),4)),consoleData,shutters)
  }
  requestAnimationFrame(scene)
 }
@@ -3116,7 +3149,7 @@ void main(){
  }
  // Raise the slats together for a brief wash of morning light.
  if(I==10 && abs(P.x+23.41)<.077 && P.z>4.7 && P.z<8.57){
-   float openAmount=pow(.5+.5*sin(.42*show.x),5.);
+   float openAmount=show.z;
    P.z=mix(P.z,8.56,.86*openAmount);
  }
  if(I>=40 && I!=58){
@@ -3146,7 +3179,7 @@ uniform vec2 size;uniform vec3 eye,front;
 uniform sampler2D mirrorMap,grain,ink,surface,detail,leather,furniture,finishMap;
 float noise(vec2 p){return texture(grain,p/256.).r;}
 float hash(vec2 p){return fract(52.982*fract(dot(p,vec2(.06711056,.00583715))));}
-uniform vec3 show; // time, beat accent, movement
+uniform vec3 show; // time, beat accent, Panorama blind lift
 float beam(vec3 E,vec3 D,float len,vec3 start,vec3 axis,float spread){
  vec3 ray=normalize(axis),q=E-start;
  float a=dot(D,ray),c=dot(q,ray),t=clamp((c*a-dot(q,D))/max(.001,1.-a*a),0.,len);
@@ -3155,6 +3188,40 @@ float beam(vec3 E,vec3 D,float len,vec3 start,vec3 axis,float spread){
  vec3 v=q+t*D-depth*ray;
  float u=dot(v,v)/(r*r);
  return (exp(-u*2.)+.07*exp(-u*.21))*(.2+.8/(1.+r*r))*(1.-smoothstep(14.,21.,depth))*smoothstep(-.1,.4,depth)*smoothstep(0.,2.,t);
+}
+// Two depth planes give the silhouettes parallax as the viewer crosses a window.
+vec3 morning(vec3 eyePos,vec3 dir,float t){
+ vec2 slope=dir.yz/max(.06,-dir.x);
+ float glow=exp(-3.2*length(slope-vec2(-.28,.19)));
+ float cloud=noise(slope*vec2(23.,68.)+vec2(t*.3,0.))*.3+
+             noise(slope*vec2(7.,21.)+vec2(t*.12,0.))*.7;
+ vec3 sky=mix(vec3(3.9,2.25,1.35),vec3(.56,1.21,2.1),smoothstep(.03,.85,slope.y+.28*(cloud-.5)));
+ sky+=vec3(5.,2.8,1.1)*glow+cloud*.43;
+ for(int i=0;i<2;i++){
+  float depth=i==0?105.:39.;
+  vec2 q=eyePos.yz+slope*(depth+eyePos.x+23.49);
+  float block=i==0?16.:12.;
+  float id=floor(q.x/block);
+  float u=fract(q.x/block);
+  float h=(i==0?6.:1.7)+(i==0?9.:4.)*hash(vec2(id,float(i)+.9));
+  float roof=h+1.35*(1.-abs(u*2.-1.));
+  roof+=step(.42,u)*step(u,.51)*2.1+step(.73,u)*step(u,.754)*3.1;
+  float mask=1.-smoothstep(roof-.35,roof+.35,q.y);
+  vec3 wall=i==0?vec3(.86,.74,.76):vec3(.26,.205,.226);
+  vec2 pane=fract(q/vec2(2.1,2.65));
+  wall+=.15*step(.61,pane.x)*step(.55,pane.y)*step(q.y,h-.5);
+  sky=mix(sky,wall+vec3(1.,.61,.39)*(.3+glow*1.6),mask);
+ }
+ return sky;
+}
+// Project each of the five apertures onto the room, softening with distance.
+float daylight(vec3 p,float lift){
+ float x=max(0.,p.x+23.41);
+ float y=p.y-.24*x,z=p.z+.48*x;
+ float side=abs(y-3.86*clamp(round(y/3.86),-2.,2.));
+ float blur=.12+.105*x;
+ float edge=min(1.38-side,min(z-4.76,4.76+3.26*lift-z));
+ return smoothstep(-blur,blur,edge)*exp(-.105*x);
 }
 vec3 fogLight(vec3 E,vec3 D,float len){
  float t=show.x*.58,b=show.y;
@@ -3407,10 +3474,10 @@ function render(){
 
 const actors=clubPeople(g,program,cast)
 const guard=clubDoor(g,program,skin,portrait)
- function frame(cam,figures,t,beat,consoles){
+ function frame(cam,figures,t,beat,consoles,lift=0){
   ;[x,y,z,yaw,pitch]=cam
-  actors.prepare(figures,cam,t,beat,c.width/c.height);guard?.prepare(cam,t)
-  g.useProgram(main);g.uniform3f(U('show'),t,beat,0)
+  actors.prepare(figures,cam,t,beat,c.width/c.height,lift);guard?.prepare(cam,t)
+  g.useProgram(main);g.uniform3f(U('show'),t,beat,lift)
   if(consoles)g.uniform4fv(U('consoleData[0]'),consoles)
   g.uniform1fv(U('slide[0]'),Berlin.wc.travel)
   render()

@@ -1,3 +1,19 @@
+// Beat numbers selected from low-frequency energy returns in the club masters.
+// Only the audible Panorama mix drives the windows, even from another floor.
+function panoramaCue(mix,time,tracks,position){
+ let opening=0
+ for(let i=0;i<2;i++){
+  const d=mix.decks[i],song=tracks[d.track]
+  if(!d.on||!song?.lightCues)continue
+  const beat=position(d,time)*song.bpm/60
+  const weight=Math.min(1,d.gain*(i?mix.fade:1-mix.fade)*1.6)
+  for(const cue of song.lightCues){
+   const u=Math.max(0,Math.min(1,(beat-cue+4)/4,(cue+20-beat)/9))
+   opening=Math.max(opening,weight*u*u*(3-2*u))
+  }
+ }
+ return opening
+}
 function ClubLive({canvas,frame}){
  const {sin,cos,PI}=Math,wall=()=>performance.now()
  const colors=['#ff552d','#4c7bff','#b774ff','#36cda4','#f1e7ce','#ff579a'],styles=['Bomber','Denim','Ultraviolet','Mint','Sand','Fuchsia']
@@ -6,6 +22,7 @@ function ClubLive({canvas,frame}){
  let session=null,active=false,solo=false,isHost=false,self=guest(),myID,style=0,people=[],dj=null,queue=[],mix=null,mode='home',muted=false,preview=false
  let nextSend=0,lastPose='',msgTimeout,keys={},joy=[0,0],previewStart=0,lastFrame=0
  const remotes=new Map(),contacts=new Map()
+ let shutters=0
  let stages=[],hall=0,autoTimer
  const desk=()=>ClubRoom.consoles[hall]
  const near=()=>desk().near(self)
@@ -842,7 +859,9 @@ function ClubLive({canvas,frame}){
    figures.push({...ClubRoom.booth,id:-207,dj:true,npc:true,style:1,beat:beats?.[0]??beat})
   if(!stages[1]?.dj)
    figures.push({...ClubRoom.consoles[1].booth,id:-208,dj:true,npc:true,style:3,beat:beats?.[1]??beat})
-  frame(cam,figures,s,pulse??(power*Math.pow(.5+.5*cos(beat*2*PI),4)),consoleData)
+  const target=active&&stages[1]?panoramaCue(stages[1].mix,time,Tracks,ClubRoom.position):0
+  shutters+=(target-shutters)*(1-Math.exp(-dt*3.8))
+  frame(cam,figures,s,pulse??(power*Math.pow(.5+.5*cos(beat*2*PI),4)),consoleData,shutters)
  }
  requestAnimationFrame(scene)
 }

@@ -55,7 +55,7 @@ function clubPeople(g,program,bytes){
  in vec3 P,N,base,rest;
  flat in highp int kind;
  uniform vec3 eye;
- uniform float pulse,clock;
+ uniform float pulse,clock,lift;
  out vec4 color;
  void main(){
   vec3 n=normalize(N),v=normalize(eye-P),r=reflect(-v,n);
@@ -87,6 +87,10 @@ function clubPeople(g,program,bytes){
   float fold=kind==5||kind==0?.97+.03*sin(31.*rest.x+4.*sin(16.*rest.z+13.*rest.y)):1.;
   vec3 a=base*light*fold*(.58+.42*smoothstep(.04,1.02,rest.z));
   a+=shine*gloss+rim*(.25+gloss)*edge;
+  if(P.x< -11.2&&P.y> -10.&&P.z>3.9){
+   float glow=lift*exp(-.14*abs(P.x+23.4));
+   a+=vec3(1.,.76,.54)*glow*(base*(.68+3.5*cold)+rim*(.14+.92*cold)+.035*min(dist,9.));
+  }
   if(kind==1)a+=base*vec3(.165,.102,.056);
   a+=min(dist*.047,1.)*${typeof Berlin!=='undefined'?'(P.y< -18.?vec3(.036,.043,.058):P.x< -11.2?vec3(.088,.022,.018):vec3(.053,.018,.048))':'vec3(.064,.013,.081)'};
   color=vec4(sqrt(a/(.87+a)),1.);
@@ -180,10 +184,12 @@ function clubPeople(g,program,bytes){
  const cam=uniforms(p),shadowCam=uniforms(shadow)
  const poseLoc=loc(p,'bones[0]'),footLoc=loc(shadow,'foot[0]'),passLoc=loc(p,'pass'),tintLoc=loc(p,'tint'),timeLoc=loc(p,'clock'),beatLoc=loc(p,'pulse')
  const {sin,cos,hypot}=Math
- let camera,time,beat
+ let camera,time,beat,lift
+ const liftLoc=loc(p,"lift")
  const actors=new Map(),visible=[],seen=new Set()
  const batch=112,feet=new Float32Array(batch*3)
- function prepare(list,view,t,b,aspect){
+ function prepare(list,view,t,b,aspect,opening=0){
+  lift=opening
   const dt=Math.max(.001,Math.min(.1,t-(time??t)))
   camera=view;time=t;beat=b;visible.length=0
   const [x,y,z]=view
@@ -238,7 +244,7 @@ function clubPeople(g,program,bytes){
    g.depthMask(true);g.disable(g.BLEND)
   }
   g.useProgram(p);perspective(cam,w,h)
-  g.uniform1f(timeLoc,time);g.uniform1f(beatLoc,beat);g.uniform1i(passLoc,pass)
+  g.uniform1f(liftLoc,lift);g.uniform1f(timeLoc,time);g.uniform1f(beatLoc,beat);g.uniform1i(passLoc,pass)
   for(const a of visible){
    if(!(a.passes&pass))continue
    const mesh=meshes[a.style+((pass===2&&a.detail)?0:1)]

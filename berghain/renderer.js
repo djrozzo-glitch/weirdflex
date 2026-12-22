@@ -37,7 +37,7 @@ void main(){
  }
  // Raise the slats together for a brief wash of morning light.
  if(I==10 && abs(P.x+23.41)<.077 && P.z>4.7 && P.z<8.57){
-   float openAmount=pow(.5+.5*sin(.42*show.x),5.);
+   float openAmount=show.z;
    P.z=mix(P.z,8.56,.86*openAmount);
  }
  if(I>=40 && I!=58){
@@ -67,7 +67,7 @@ uniform vec2 size;uniform vec3 eye,front;
 uniform sampler2D mirrorMap,grain,ink,surface,detail,leather,furniture,finishMap;
 float noise(vec2 p){return texture(grain,p/256.).r;}
 float hash(vec2 p){return fract(52.982*fract(dot(p,vec2(.06711056,.00583715))));}
-uniform vec3 show; // time, beat accent, movement
+uniform vec3 show; // time, beat accent, Panorama blind lift
 float beam(vec3 E,vec3 D,float len,vec3 start,vec3 axis,float spread){
  vec3 ray=normalize(axis),q=E-start;
  float a=dot(D,ray),c=dot(q,ray),t=clamp((c*a-dot(q,D))/max(.001,1.-a*a),0.,len);
@@ -76,6 +76,40 @@ float beam(vec3 E,vec3 D,float len,vec3 start,vec3 axis,float spread){
  vec3 v=q+t*D-depth*ray;
  float u=dot(v,v)/(r*r);
  return (exp(-u*2.)+.07*exp(-u*.21))*(.2+.8/(1.+r*r))*(1.-smoothstep(14.,21.,depth))*smoothstep(-.1,.4,depth)*smoothstep(0.,2.,t);
+}
+// Two depth planes give the silhouettes parallax as the viewer crosses a window.
+vec3 morning(vec3 eyePos,vec3 dir,float t){
+ vec2 slope=dir.yz/max(.06,-dir.x);
+ float glow=exp(-3.2*length(slope-vec2(-.28,.19)));
+ float cloud=noise(slope*vec2(23.,68.)+vec2(t*.3,0.))*.3+
+             noise(slope*vec2(7.,21.)+vec2(t*.12,0.))*.7;
+ vec3 sky=mix(vec3(3.9,2.25,1.35),vec3(.56,1.21,2.1),smoothstep(.03,.85,slope.y+.28*(cloud-.5)));
+ sky+=vec3(5.,2.8,1.1)*glow+cloud*.43;
+ for(int i=0;i<2;i++){
+  float depth=i==0?105.:39.;
+  vec2 q=eyePos.yz+slope*(depth+eyePos.x+23.49);
+  float block=i==0?16.:12.;
+  float id=floor(q.x/block);
+  float u=fract(q.x/block);
+  float h=(i==0?6.:1.7)+(i==0?9.:4.)*hash(vec2(id,float(i)+.9));
+  float roof=h+1.35*(1.-abs(u*2.-1.));
+  roof+=step(.42,u)*step(u,.51)*2.1+step(.73,u)*step(u,.754)*3.1;
+  float mask=1.-smoothstep(roof-.35,roof+.35,q.y);
+  vec3 wall=i==0?vec3(.86,.74,.76):vec3(.26,.205,.226);
+  vec2 pane=fract(q/vec2(2.1,2.65));
+  wall+=.15*step(.61,pane.x)*step(.55,pane.y)*step(q.y,h-.5);
+  sky=mix(sky,wall+vec3(1.,.61,.39)*(.3+glow*1.6),mask);
+ }
+ return sky;
+}
+// Project each of the five apertures onto the room, softening with distance.
+float daylight(vec3 p,float lift){
+ float x=max(0.,p.x+23.41);
+ float y=p.y-.24*x,z=p.z+.48*x;
+ float side=abs(y-3.86*clamp(round(y/3.86),-2.,2.));
+ float blur=.12+.105*x;
+ float edge=min(1.38-side,min(z-4.76,4.76+3.26*lift-z));
+ return smoothstep(-blur,blur,edge)*exp(-.105*x);
 }
 vec3 fogLight(vec3 E,vec3 D,float len){
  float t=show.x*.58,b=show.y;
@@ -328,10 +362,10 @@ function render(){
 
 const actors=clubPeople(g,program,cast)
 const guard=clubDoor(g,program,skin,portrait)
- function frame(cam,figures,t,beat,consoles){
+ function frame(cam,figures,t,beat,consoles,lift=0){
   ;[x,y,z,yaw,pitch]=cam
-  actors.prepare(figures,cam,t,beat,c.width/c.height);guard?.prepare(cam,t)
-  g.useProgram(main);g.uniform3f(U('show'),t,beat,0)
+  actors.prepare(figures,cam,t,beat,c.width/c.height,lift);guard?.prepare(cam,t)
+  g.useProgram(main);g.uniform3f(U('show'),t,beat,lift)
   if(consoles)g.uniform4fv(U('consoleData[0]'),consoles)
   g.uniform1fv(U('slide[0]'),Berlin.wc.travel)
   render()
