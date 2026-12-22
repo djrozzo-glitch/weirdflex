@@ -7,14 +7,14 @@ const gear=[new Set(),new Set()]
 const panels=cubicles.map(()=>new Set()),stairs=new Set()
 for(let i=0;i<mesh.length;i+=14){
  const x=mesh.readInt16LE(i)/480,y=mesh.readInt16LE(i+2)/480,z=mesh.readInt16LE(i+4)/480
- if(Math.abs(x+13.24)<1.07&&y<-11.54&&y>-15.76&&mesh.readInt8(i+8)===126)stairs.add(z)
+ if(Math.abs(x-9.2)<1.64&&y<-10&&y>-17.21&&mesh.readInt8(i+8)===126)stairs.add(z)
  if(mesh[i+9]===36||!mesh.readUInt16LE(i+10))continue
  // The first door starts at 1/32. Smaller tags belong to the two DJ booths.
  if(mesh.readUInt16LE(i+10)/65535<.02){
   const tag=mesh.readUInt16LE(i+10)/256,level=mesh.readUInt16LE(i+12)/65535
-  const hall=Number(z>4),localX=x+(hall?18.2:0)
+  const hall=Number(z>4),localX=hall?5.3-x:x
   assert.ok([1,2,3].includes(tag))
-  assert.ok(Math.abs(y-(hall?7.86:9.21))<.32&&Math.abs(z-(hall?5.23:1.9))<.08)
+  assert.ok(Math.abs(y-(hall?-35.06:9.21))<.32&&Math.abs(z-(hall?5.23:1.9))<.08)
   if(tag===1){
    assert.ok(level===0||level===1)
    assert.ok(Math.abs(localX-.068-(level?1.222:-1.222))<.065)
@@ -32,7 +32,7 @@ for(let i=0;i<mesh.length;i+=14){
 }
 for(const booth of gear)assert.equal(booth.size,2+2*13)
 for(const p of panels)assert.deepEqual([...p].sort((a,b)=>a-b),[-118,-59])
-for(let n=1;n<=20;n++)assert.ok(stairs.has(n/5))
+for(let n=1;n<=24;n++)assert.ok(stairs.has(n/6))
 const dist=(a,b)=>Math.hypot(...a.map((v,i)=>v-b[i]))
 function route(steps){
  for(const path of [steps,[...steps].reverse()]){
@@ -45,21 +45,11 @@ function route(steps){
   }
  }
 }
-const main=[-9.55,-12,0],pano=[-18.54,-12,4],lower=[5.56,1,-5]
-route([[0,-.45,0],[-3.14,-.45,0],[-3.14,-8.25,0],[-9.55,-8.25,0],main])
-route([[-12.31,-8.6,4],[-18.54,-8.6,4],pano])
-route([[0,-12.63,-5],[5.56,-12.63,-5],lower])
-route([main,[-9.55,-10.85,0],[-13.24,-10.85,0],[-13.24,-16.43,4],[-15.17,-16.43,4],[-15.17,-12,4],pano])
-let p=[-13.24,-10.85,0],prev=0
-for(let i=1;i<=110;i++){
- p=B.walk(...p,0,-.05)
- const q=B.blend(...p)
- assert.ok(q>=prev&&q-prev<.02)
- prev=q
-}
-assert.equal(prev,1)
+const main=[-4.05,-12,0],pano=[4.66,-15.2,4]
+route([[0,-8.25,0],[-4.05,-8.25,0],main])
+route([[9.2,-19,4],[4.66,-19,4],pano])
 for(const [i,r] of rooms.entries()){
- const start=[main,pano,lower][i]
+ const start=[main,pano][i]
  assert.equal(B.zone(...start),7+i)
  assert.equal(B.hallAt({x:r.x,y:start[1],z:r.z}),+(i===1))
  const music=B.acoustics(...start),outside=B.acoustics(r.entry,r.y+r.s*.6,r.z)
@@ -110,4 +100,4 @@ assert.equal(b.last().doors[c.id],true)
 hub.leave(a.id)
 b.slide(c,false)
 assert.equal(late.last().doors[c.id],false)
-console.log('PASS · three WC routes, connecting stair, 12 paired doors, occupancy, late join and muffling')
+console.log('PASS · two WC routes, Panorama stair, 9 paired doors, occupancy, late join and muffling')

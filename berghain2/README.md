@@ -2,42 +2,36 @@
 
 [Berghain 2.0](https://weirdflex.online/berghain2/) · [Original](https://weirdflex.online/berghain/)
 
-## North hall
+## Three levels
 
-Face the main decks and follow the right wall past the stage to the HALLE sign. Both concrete stairs lead down. Press G to jump to either level. Multiplayer room codes are isolated from the original build.
-
-[Halle am Berghain](https://www.karhard.de/projects/halle-am-berghain) informed the adjacent boiler house, 21 m height, hoppers, three openings and two straight stairs. The side entrance from the stage, exact dimensions, lighting, stair direction and permanent access are design choices for this simulation. The [Säule project](https://www.karhard.de/projects/s%C3%A4ule) informed the raised steel and glass bar screens. They are static here.
-
-[Nader’s virtual tour](https://nader.io/projects/berghain/?view=panorama&time=morning) provided visual context for the unmarked entrance, rows of supports, steel stairs, crane runway and shuttered windows. Its nine viewpoints are another interpretation. The entrance now sits below Panorama, with a left-hand flight from the desk, a west courtyard and a single-storey Kantine. The main floor now spans the former central stairwell. The yard, Kantine stage, extra passages and orientation of Halle are interpretive. No tour assets are included.
+The three hand-drawn plans define the two opposite flights of stairs, the entrance, garden, bars and DJ positions. Dimensions and the retained Klobar are interpretive. The architecture uses board-marked concrete, steel, aluminium, rubber and brass inspired by [studio karhard](https://www.karhard.de/projects/berghain). [Nader’s tour](https://nader.io/projects/berghain/?view=panorama&time=morning) informed window placement and daylight. No tour assets are included.
 
 ## A night in Berghain
-Seven dancers take turns visiting the five bars. Guests crossing between Berghain and Panorama Bar dance in the other hall before returning. The regular crossing the ground floor also orders at Säule. Routes and handoffs in `outings.js` use the shared room clock.
 
+Six dancers visit four bars. Guests crossing between Berghain and Panorama Bar dance in the other hall before returning. Routes and handoffs in `outings.js` use the shared room clock.
 
 This unofficial 3D reconstruction combines visitors’ recollections from different years. The scale, lighting and some routes are artistic interpretations. Use the map for the game only.
 
 Choose **Free roam** to start in the queue without a nickname or room. The site downloads the game and music. Solo play stays local and does not request microphone access. Imported MP3s and deck settings reset when you leave.
 
-Walk straight past Sven at the entrance. Bartenders work behind the counters at Säule, Eisbar, Panorama Bar, Klobar and Garten. Press **B** or tap **Order drink** at a counter. Pick water, mate or pils with **1–3**. Walk or dance with your cup and use **R** or **Sip** for each of three sips. Other guests in the room can see your cup. You can order again when it is empty.
+Walk straight past Sven at the entrance. Bartenders work behind the counters at Eisbar, Panorama Bar, Klobar and Garten. Press **B** or tap **Order drink** at a counter. Pick water, mate or pils with **1–3**. Walk or dance with your cup and use **R** or **Sip** for each of three sips. Other guests in the room can see your cup. You can order again when it is empty.
 
 ### Find your way
 
-Turn right at the desk for the cloakroom and walk past the counter to the Biergarten and Kantine. Säule and the east Garten are optional side rooms on this level. Turn slightly left at the desk and take the steel stairs directly to Berghain. With your back to the DJ, head to the far left corner. Follow the green sign up to the open gallery at the rear of Panorama Bar. Facing the Panorama DJ, the windows are on your left and the long bar is on your right.
+From the entrance, the coat check is ahead on the right. The door in the right wall leads to the garden. Take the steel stairs on the left straight up to Berghain. Facing the DJ, Eisbar is on your right. The staircase in the opposite rear corner leads to Panorama Bar. At the top, look toward the DJ to see windows on your left and the bar on your right.
 
 Press **G** or tap the floor name to open the map. It shows both sets and the music changes smoothly as you walk between floors. End your set or leave the DJ queue before jumping to another floor.
 
 | Restroom | Route |
 | --- | --- |
-| Berghain | Under the Panorama gallery. Look behind the Klobar counter for five stalls. |
-| Panorama | Across from the DJ near the façade, between the sofa and the bar. Four stalls, a bench and stairs back to Klobar. |
-| Säule | From coat check, follow the bar on the right to the back wall. Three stalls. |
+| Berghain | Between the two staircases. Look behind the Klobar counter for five stalls. |
+| Panorama | Four stalls and a bench along the rear wall beside the stairs. |
 
-Press **F** or tap a stall number to slide its door. Everyone sees the door move. Step clear of the threshold to close it. The game prevents other guests from opening an occupied stall. Music is muffled inside. The twelve sliding doors, connecting stairs, lighting and graffiti were designed for the game.
+Press **F** or tap a stall number to slide its door. Everyone sees the door move. Step clear of the threshold to close it. The game prevents other guests from opening an occupied stall. Music is muffled inside. The nine sliding doors, lighting and graffiti were designed for the game.
 
 ### References
 
 - [studio karhard’s restroom project](https://www.karhard.de/projects/berghain-toiletten) describes the materials and renovations on three levels.
-- [Klobar and the stairs](https://de.wikipedia.org/wiki/Berghain) and [the route to Panorama Bar](https://kreuzberg24.net/place/berlin/club/berghain/) informed the connection between the upper floors.
 - [Panorama Bar recollections](https://www.magicaldancefloors.com/p/berghain-sweaty-panoramas-part-38) and [visitor discussions](https://www.reddit.com/r/Berghain_Community/comments/10j80a9) informed the benches and restroom locations.
 - [Chrisse Kunst’s diagrams and Luis Manuel Garcia’s field notes](https://lmgmblog.wordpress.com/2010/07/06/draft-profile-berghain-panorama-bar/) and [FAZEmag’s cross section](https://www.fazemag.de/aktenzeichen-xy-geloest-so-sieht-das-berghain-von-innen-aus/) informed the floor layout.
 - [studio karhard](https://www.karhard.de/projects/berghain) and [GROOVE](https://artsandculture.google.com/story/berghain-the-king-of-clubs/VgUxAXPfZqCUIw) helped establish proportions, lighting and routes.
@@ -106,7 +100,7 @@ Run `python3 -m http.server 8247 --bind 127.0.0.1` from the project root and ope
 - `mixer.js` and `mixer.css` implement the controller, `sound.js` handles playback and `library.js` transfers MP3 chunks. Add permanent files under `music/` with entries in `tracks.js`. Set duration and first beat offset in seconds. Keep at least two tracks per featured artist.
 - `renderer.js` handles WebGL, the camera and venue rendering.
 - `berlin.bin` holds gzipped Blender triangles. Each 14-byte vertex includes signed 16-bit positions at 1/480 m and signed 8-bit normals. `berlin-props.bin` uses 1/4096 m for local meshes. `haven.js` stores mesh ranges.
-- `furniture.jpg` and `finish.jpg` contain six 512 px tiles each, with baked ambient occlusion, normal XY and roughness. The two garden tables and three benches share their meshes across instances.
+- `furniture.jpg` and `finish.jpg` contain six 512 px tiles each, with baked ambient occlusion, normal XY and roughness. The two garden tables and two benches share their meshes across instances.
 - `surface.jpg` and `detail.jpg` pack 20 materials into 4 × 5 atlases for shaded color, normal XY and roughness. `ink.webp` contains 16 poster, graffiti, sign and wear textures.
 
 Run `for f in *test.cjs; do node "$f" || exit 1; done` for the navigation, doors, multiplayer, music, voice and solo checks.

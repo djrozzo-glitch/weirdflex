@@ -6,8 +6,8 @@
 <meta name="description" content="Explore Berghain, take the decks in the main hall or Panorama Bar. An unofficial reconstruction inspired by architectural studies and clubgoers’ memories. Bring friends or explore on your own.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2313101c'/%3E%3Cpath d='M4 23 10 9M12 23 18 9M20 23 26 9' stroke='%23d4ff39' stroke-width='5'/%3E%3C/svg%3E">
 <title>Afterparty · Berghain 2.0 · Berlin</title>
-<link rel="preload" as="script" href="club.js?v=f5acfe7d31d0" fetchpriority="high">
-<link rel="preload" as="fetch" crossorigin href="berlin.bin?v=1affd2078c04">
+<link rel="preload" as="script" href="club.js?v=1a4bd381a840" fetchpriority="high">
+<link rel="preload" as="fetch" crossorigin href="berlin.bin?v=67265e0210f5">
 <link rel="preload" as="fetch" crossorigin href="cast.bin?v=b503f225bde5">
 <link rel="preload" as="fetch" crossorigin href="sven.bin?v=e513c9b70504">
 <link rel="preload" as="fetch" crossorigin href="berlin-props.bin?v=7040ccd45eb5">
@@ -658,7 +658,7 @@ input[type=range]::-moz-range-thumb{background:var(--color,#fff);border:none;bor
    <button id="join"><svg><use href="#invite"/></svg>Join with code</button></div>
   </div>
  </main>
- <div id="floorline"><span><b>01</b> Berghain <i>/</i> <b>02</b> Panorama Bar <i>/</i> <b>03</b> Halle</span>
+ <div id="floorline"><span><b>01</b> Berghain <i>/</i> <b>02</b> Panorama Bar</span>
  <button id="listen"><svg><use href="#sound"/></svg><span>Preview set</span><i class="bars"></i></button></div>
  <form hidden id="setup">
   <button type="button" class="plain" id="cancel">Back</button>
@@ -794,7 +794,7 @@ input[type=range]::-moz-range-thumb{background:var(--color,#fff);border:none;bor
    if(!optional.has(path))optional.set(path,load(path).catch(error=>{optional.delete(path);throw error}))
    return optional.get(path)
   }))
-  await load('club.js?v=f5acfe7d31d0')
+  await load('club.js?v=1a4bd381a840')
  })().catch(error=>{
   const status=document.getElementById('load')
   status.textContent='Could not load '+error.message

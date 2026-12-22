@@ -13,15 +13,15 @@ const ClubRoom=(()=>{
   const offset=back?.82+.60*Math.floor(index/2):1.22+.69*Math.floor((index-8)/2)
   return {x:side*offset,y:back?10.79:10.16,z:.68,yaw:Math.PI+side*.49,dance:0}
  })
- const panorama=Object.freeze({x:-18.2,y:8.96,z:4,yaw:Math.PI,dance:0})
+ const panorama=Object.freeze({x:5.3,y:-36.16,z:4,yaw:0,dance:0})
  const consoles=[
   {name:'Berghain',booth,near,waitingSpots},
   {name:'Panorama Bar',booth:panorama,
-   near:p=>!!p&&p.z===4&&Math.abs(p.x-panorama.x)<3.05&&p.y>=8.62&&p.y<=9.6,
+   near:p=>!!p&&p.z===4&&Math.abs(p.x-panorama.x)<3.05&&p.y<=-35.82&&p.y>=-36.8,
    waitingSpots:waitingSpots.map((_,i)=>{
     const side=i%2?1:-1
     const dist=i<8?.77+.62*Math.floor(i/2):1.09+.62*Math.floor((i-8)/2)
-    return {...panorama,x:panorama.x+side*dist,y:i<8?9.47:8.79,yaw:Math.PI+side*.49}
+    return {...panorama,x:panorama.x+side*dist,y:i<8?-36.67:-35.99,yaw:side*.49}
    })}
  ]
  function position(d,t){
@@ -343,7 +343,7 @@ const ClubRoom=(()=>{
   let peer,conn,hub,id,delta=0,best=Infinity,done=false,ready=false,interval,deadline,retry,last=now()
   const transfers=new Set()
   const download=ClubLibrary.receiver(send,song=>tell('library',{song}))
-  const key='berlin-gallery-v2-'+room
+  const key='berlin-sketch-v2-'+room
   const tell=(type,data={})=>{if(!done)event({t:type,...data})}
   function stop(){
    if(done)return

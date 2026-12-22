@@ -8,7 +8,7 @@ for(const x of [12.99,13,13.01]){
  assert.equal(B.ground(x,-2.62),0)
  assert.ok(dancers.every(h=>visible(h)&2),'Eisbar line of sight')
 }
-for(const [,,x,y,z] of [...B.stops,['stairs','',-10,1,4]]){
+for(const [,,x,y,z] of [...B.stops,['stairs','',9.2,-17.2,4]]){
  for(const h of dancers){
   const yaw=Math.atan2(h.x-x,h.y-y)
   const pitch=Math.atan2(h.z+1-z-1.61,Math.hypot(h.x-x,h.y-y))
@@ -16,8 +16,8 @@ for(const [,,x,y,z] of [...B.stops,['stairs','',-10,1,4]]){
    assert.ok(frustum([x,y,z+1.61,yaw,pitch],ratio,false)(h)&2)
  }
 }
-assert.equal(B.barStaff.length,8)
-assert.equal(new Set(B.barStaff.map(row=>row[0])).size,5)
+assert.equal(B.barStaff.length,6)
+assert.equal(new Set(B.barStaff.map(row=>row[0])).size,4)
 for(const [i,[bar,x,y,z,style]] of B.barStaff.entries()){
  assert.ok(!Number.isFinite(B.ground(x,y,z)),bar)
  const h={id:-300-i,x,y,z,style,staff:true,npc:true,beat:0,yaw:0}
@@ -45,7 +45,7 @@ assert.equal(draws,225)
 assert.deepEqual(batches,[112,112,1])
 console.log('Crowd view, shadow batches and bar staff OK')
 
-const lower=B.guests.filter(([x,y,z])=>z===-5&&y>=-18&&x<11&&x> -11.54)
+const lower=B.guests.filter(([x,y,z])=>z===-5&&y>=-38&&x<11&&x> -11.54)
 assert.ok(lower.length<=8)
 assert.equal(B.guests.filter(g=>g[2]===4&&!g[4]).length,25)
 assert.equal(dancers.length,54)
@@ -63,7 +63,7 @@ B.walkers.forEach((w,i)=>{
   })
  }
 })
-console.log('PASS dance floor density and seven walkable NPC routes')
+console.log('PASS dance floor density and walkable NPC routes')
 const crossing=B.walkers.findIndex(w=>w&&w.x<0&&w.X>0)
 const path=B.walkers[crossing]
 const mid=path.duration/2-path.offset
@@ -72,6 +72,6 @@ const passing=B.walkGuest(crossing,mid,{...guest,z:-5})
 assert.ok(Math.abs(guest.y-passing.y)>.9)
 assert.equal(B.ground(passing.x,passing.y,-5),-5)
 assert.deepEqual(B.walkGuest(crossing,mid,{...guest,z:-2}),guest)
-const upperMirror=frustum([-18,0,5.6,0,-.4],16/9,true)
-assert.ok(upperMirror({x:-18,y:5,z:4})&1)
-assert.equal(upperMirror({x:-18,y:5,z:0})&1,0)
+const upperMirror=frustum([5,-21,5.6,Math.PI,-.4],16/9,true)
+assert.ok(upperMirror({x:5,y:-26,z:4})&1)
+assert.equal(upperMirror({x:5,y:-26,z:0})&1,0)

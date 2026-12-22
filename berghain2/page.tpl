@@ -37,7 +37,7 @@
    <button id="join"><svg><use href="#invite"/></svg>Join with code</button></div>
   </div>
  </main>
- <div id="floorline"><span><b>01</b> Berghain <i>/</i> <b>02</b> Panorama Bar <i>/</i> <b>03</b> Halle</span>
+ <div id="floorline"><span><b>01</b> Berghain <i>/</i> <b>02</b> Panorama Bar</span>
  <button id="listen"><svg><use href="#sound"/></svg><span>Preview set</span><i class="bars"></i></button></div>
  <form hidden id="setup">
   <button type="button" class="plain" id="cancel">Back</button>

@@ -33,13 +33,9 @@ for(const [i,p] of trips){
  assert.deepEqual(sample(i,t),late.sample(i,t))
 }
 assert.deepEqual(visits,new Set(['0>4','4>0']))
-assert.equal(bars.size,5)
-const j=B.walkers.findIndex(w=>w?.server!=null),w=B.walkers[j]
-const regular=local(j,w.duration-w.offset+3)
-assert.ok(regular.counter&&regular.cup&&regular.serve>.9)
-staff.add(regular.server)
+assert.equal(bars.size,4)
 assert.equal(staff.size,B.barStaff.length)
-// Sample the full common cycle of the seven dance-floor routes.
+// Sample the full common cycle of the six dance-floor routes.
 const last=new Map()
 for(let tick=0;tick<4800;tick++){
  const t=tick/10,actors=[]
@@ -57,4 +53,4 @@ for(let tick=0;tick<4800;tick++){
   assert.ok(Math.hypot(p.x-h.x,p.y-h.y,p.z-h.z)>.58)
  }
 }
-console.log('PASS cross-hall visits, five bars, handoffs, return dances, route clearance and shared clock')
+console.log('PASS cross-hall visits, four bars, handoffs, return dances, route clearance and shared clock')

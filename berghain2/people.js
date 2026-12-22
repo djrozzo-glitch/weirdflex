@@ -1,6 +1,6 @@
 function mirrorPlane(x,y,z){
+ if(y<=-17.2&&z>4.1)return 4
  if(y<=-10)return -1
- if(x< -11.2&&z>4.1)return 4
  return x>=-11.2&&z>.1&&x<16?0:-1
 }
 // Conservative actor bounds in the same camera basis as project(). Keep the
@@ -75,13 +75,13 @@ function clubPeople(g,program,bytes){
   light+=vec3(.79,.27,.11)*clamp((P.x-4.)*.52,0.,1.);
   if(P.y< -12.)light=P.x<0.?vec3(.97,.43,.22):vec3(.29,.64,.76);
   ${typeof Berlin!=='undefined'?`
-  if(P.x< -24.2){
+  if(P.y< -38.){
    hot=vec3(.99,.52,.24);blue=vec3(.42,.56,.81);
-   light=blue*(.14+.52*max(0.,n.z))+(hot+.42)*max(.0,n.x+.16)*(.31+7./(2.+abs(P.x+25.2)));
+   light=blue*(.14+.52*max(0.,n.z))+(hot+.42)*max(.0,n.y+.16)*(.31+7./(2.+abs(P.y+39.)));
   }else if(P.z<-.31){
    hot=vec3(1.,.22,.072);blue=vec3(.39,.29,.26);
    light=vec3(.28,.11,.08)+hot*max(.06,n.z+.21)+blue*cold;
-  }else if(P.x< -11.2){
+  }else if(P.y< -17.2){
    hot=vec3(.86,.093,.019);blue=vec3(1.,.59,.32);
    light=vec3(.34,.074,.061)+hot*stage+blue*cold*.91;
   }else if(P.y> -10.&&P.z>-.3&&abs(P.x)<10.){
@@ -99,12 +99,12 @@ function clubPeople(g,program,bytes){
   float fold=kind==5||kind==0?.97+.03*sin(31.*rest.x+4.*sin(16.*rest.z+13.*rest.y)):1.;
   vec3 a=base*light*fold*(.58+.42*smoothstep(.04,1.02,rest.z));
   a+=shine*gloss+rim*(.25+gloss)*edge;
-  if(P.x< -11.2&&P.y> -10.&&P.z>3.9){
-   float glow=lift*exp(-.14*abs(P.x+23.4));
+  if(P.y< -17.2&&P.z>3.9){
+   float glow=lift*exp(-.14*abs(P.x-10.5));
    a+=vec3(1.,.76,.54)*glow*(base*(.68+3.5*cold)+rim*(.14+.92*cold)+.035*min(dist,9.));
   }
   if(kind==1)a+=base*vec3(.165,.102,.056);
-  a+=min(dist*.047,1.)*${typeof Berlin!=='undefined'?'(P.x< -24.2?vec3(.036,.043,.058):P.x< -11.2?vec3(.088,.022,.018):vec3(.053,.018,.048))':'vec3(.064,.013,.081)'};
+  a+=min(dist*.047,1.)*${typeof Berlin!=='undefined'?'(P.y< -38.?vec3(.036,.043,.058):P.y< -17.2?vec3(.088,.022,.018):vec3(.053,.018,.048))':'vec3(.064,.013,.081)'};
   if(pass==2)a=smoke(a,eye,P,clock,lift);
   color=vec4(sqrt(a/(.87+a)),1.);
  }`
