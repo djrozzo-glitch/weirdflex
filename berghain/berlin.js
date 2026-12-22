@@ -131,10 +131,13 @@ const Berlin=(()=>{
    for(const a of [3.68,7.36])for(const b of [-16,-11.4,-7.3,-3.3])if(inside(u,y,a,b,.75,.81))return NaN
    return -5
   }
+  // The Panorama landing is overhead here. Only the main floor can
+  // enter below the stringers, with clearance for the head and shoulders.
+  if(level===0&&x>=-11.04&&x<=-8&&y>=-2.36&&y<3.54)return 0
   if(x<=-8){
    if(x< -11.65){
     if(y< -9.61||y>9.6||inside(x,y,-13,-4.75,2.3,8.05)||inside(x,y,-15.53,-8.29,3.46,1)||
-       inside(x,y,-18.2,7.64,4.23,1.39)||inside(x,y,-21.99,-8.77,1.89,1.79)||
+       inside(x,y,-18.2,7.64,4.23,1.39)||inside(x,y,-21.54,-8.62,2.75,1.04)||
        inside(x,y,-22.57,8.01,1.19,1.4)||inside(x,y,-13.93,8.01,1.19,1.4)||
        inside(x,y,-12.4,6.63,1.25,3)||Math.hypot(x+14.19,y-6.6)<.85)return NaN
     return 4
@@ -192,6 +195,12 @@ const Berlin=(()=>{
   if(z<-.01)return y< -10||(z> -4.9&&Math.abs(x)<2.53)?1:2
   if(x< -8&&z>0)return 5
   return x>11?4:3
+ }
+ function deckHall({x,y,z}){
+  const area=zone(x,y,z)
+  if(area===5&&z===4&&x< -11.65)return 1
+  if(area===3&&z>=0&&x<=10.77&&!(Math.abs(x)<2.53&&y< -1))return 0
+  return -1
  }
  function wall(a,b){
   const A=washroom(a.x,a.y,a.z),B=washroom(b.x,b.y,b.z)
@@ -310,7 +319,7 @@ const Berlin=(()=>{
    stride:u*length*4.2}
  }
  const places={
-  sofa_02:[[-12.4,6.63,4,0,-1]],
+  sofa_02:[[-12.4,6.63,4,0,-1],[-21.54,-8.62,4,-1,0]],
   coffee_table_round_01:[[-14.19,6.6,4,.9,0]],
   metal_trash_can:[[-2.81,-19.44,-5,1,0],[10.61,-9,0,1,0]],
   trashbag:[[-3.23,-19.36,-5,.82,.35]],
@@ -344,7 +353,7 @@ const Berlin=(()=>{
   if(ground(X,Y,z)===z)seats.push({id:seats.length,name,x,y,z,yaw,height,X,Y})
  }
  for(const s of [-1,1]){
-  seat('Lounge',-21.99+s*.403,-8.18,4,0,.605,.83)
+  seat('Lounge',-21.54+s*.74,-8.39,4,0,.53,.88)
   seat('Pipe',-9.68,s===1?-3.6:-7.3,-5,Math.PI/2,.68,1.16)
   seat('Klobar',-11.82,-12.83+s*.36,0,Math.PI/2,.53,.85)
  }
@@ -358,12 +367,13 @@ const Berlin=(()=>{
    const yaw=i*Math.PI/4
    seat('Tree',x+1.33*Math.sin(yaw),y+1.33*Math.cos(yaw),-5,yaw,.556,.79)
   }
+ seat('Lounge',-21.54,-8.39,4,0,.53,.88)
  function seatDistance(p,b){
   if(!b||Math.abs(p.z-b.z)>.1)return Infinity
   const d=Math.hypot(p.x-b.X,p.y-b.Y)
   return d<1.04&&Math.hypot(p.x-b.x,p.y-b.y)<1.72&&walkable(p.x,p.y,b.X,b.Y,b.z)?d:Infinity
  }
- Object.assign(ground,{seats,seatDistance,spawn,wall,hallAt,wc,barAt,drinks})
- return {seats,seatDistance,door,wc,blend,hallAt,spawn,ground,walk,walkable,zone,stops,wall,acoustics,barAt,drinks,barStaff,guests,walkers,walkGuest,props,lobby}
+ Object.assign(ground,{deckHall,seats,seatDistance,spawn,wall,hallAt,wc,barAt,drinks})
+ return {deckHall,seats,seatDistance,door,wc,blend,hallAt,spawn,ground,walk,walkable,zone,stops,wall,acoustics,barAt,drinks,barStaff,guests,walkers,walkGuest,props,lobby}
 })()
 if(typeof module!=='undefined')module.exports=Berlin

@@ -50,7 +50,7 @@ in vec2 st;in vec3 P,N;flat in highp int I;
 out vec4 frag;
 uniform vec4 pal[40];uniform highp int pass;
 uniform vec2 size;uniform vec3 eye,front;
-uniform sampler2D mirrorMap,grain,ink,surface,detail;
+uniform sampler2D mirrorMap,grain,ink,surface,detail,leather;
 float noise(vec2 p){return texture(grain,p/256.).r;}
 float hash(vec2 p){return fract(52.982*fract(dot(p,vec2(.06711056,.00583715))));}
 uniform vec3 show; // time, beat accent, movement
@@ -165,7 +165,7 @@ const assets= Promise.all([
  retryFile('cast.bin',path=>unpack(path,1,16)),
  retryFile('sven.bin',path=>unpack(path,1)),
  picture('sven.webp'),
- picture('ink.webp'),picture('surface.jpg'),picture('detail.jpg')
+ picture('ink.webp'),picture('surface.jpg'),picture('detail.jpg'),picture('leather.jpg')
 ])
 const main=program(vs,fs),post=program(vs2,fs2),U=name=>g.getUniformLocation(main,name)
 g.useProgram(main)
@@ -192,7 +192,7 @@ async function unpack(name,unit=42,stride=0){
  if(!bytes.length||bytes.length%unit)throw Error('Damaged model '+name)
  return bytes
 }
-const [bytes,props,cast,skin,portrait,atlas,surface,detail]=await assets
+const [bytes,props,cast,skin,portrait,atlas,surface,detail,leather]=await assets
 // Separate the translucent print layer from the opaque venue before upload.
 const transparent=i=>i===36||i===58
 const packed=new Uint8Array(bytes.length)
@@ -231,7 +231,7 @@ const decals=g.createTexture();bind(3,decals)
 g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL,true)
 g.texImage2D(T,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,atlas)
 g.generateMipmap(T);g.uniform1i(U('ink'),3)
-for(const [unit,name,picture] of [[4,'surface',surface],[5,'detail',detail]]){
+for(const [unit,name,picture] of [[4,'surface',surface],[7,'leather',leather],[5,'detail',detail]]){
  bind(unit,g.createTexture())
  if(unit===5)g.pixelStorei(g.UNPACK_COLORSPACE_CONVERSION_WEBGL,g.NONE)
  g.texImage2D(T,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,picture)

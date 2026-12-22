@@ -7,7 +7,7 @@ function clubOutings(venue){
  const spot=(name,x,y)=>venue.seats.find(b=>b.name===name&&hypot(b.x-x,b.y-y)<.2)
  const pipe=spot('Pipe',-9.68,-3.6)
  const breaks={
-  4:[1,spot('Lounge',-21.59,-8.18),8,[-16.7,-6.42,4]],
+  4:[1,spot('Lounge',-21.54,-8.39),8,[-16.7,-6.42,4]],
   6:[6,spot('Klobar',-11.82,-12.47),10],
   7:[1,spot('Picnic',27.32,-4.79),11]
  }

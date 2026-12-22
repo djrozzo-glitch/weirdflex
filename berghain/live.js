@@ -172,7 +172,7 @@ function ClubLive({canvas,frame}){
   if(key===promptKey)return
   promptKey=key
   const b=$('slide')
-  b.hidden=!c;$('booth').hidden=!!c
+  b.hidden=!c
   if(!c)return
   b.disabled=!!busy
   b.querySelector('span').textContent=(busy?'Occupied':doors[id]?'Close':'Open')+' · '+String(id-wc.rooms[c.room].first+1).padStart(2,'0')
@@ -417,7 +417,7 @@ function ClubLive({canvas,frame}){
    return
   }
   if(m.t==='doors')receiveDoors(m.doors)
-  if(m.t==='blocked'){sitPending=false;toast(m.message)}
+  if(m.t==='blocked'){boothRequestedUntil=0;sitPending=false;toast(m.message)}
   if(m.t==='poses'){peers(m.people);voice?.sync(people)}
   if(m.t==='state'){
    const first=!people.length,previous=dj,oldQueue=queue
@@ -585,7 +585,7 @@ function ClubLive({canvas,frame}){
   if(self.dance===1)toast('Drag to rotate. Move to stop dancing.',2600)
  }
  $('booth').onclick=()=>{
-  if(self.seat!=null||sitPending)return
+  if(self.seat!=null||sitPending||Berlin.deckHall(self)!==hall)return
   if(dj===myID){atBooth();consoleOpen(true);return}
   if(queue.includes(myID)){send({t:'release'});return}
   if(wall()<boothRequestedUntil)return
@@ -735,7 +735,8 @@ function ClubLive({canvas,frame}){
   button.disabled=sitPending
   const caption=sitting?'Stand up':'Sit'
   if(button.querySelector('span').textContent!==caption)button.querySelector('span').textContent=caption
-  $('booth').hidden=sitting||!$('slide').hidden
+  const booth=$('booth')
+  booth.disabled=sitting||sitPending||Berlin.deckHall(self)!==hall
  }
  function toggleSeat(){
   if(!active||held()||sitPending||(!nearest&&self.seat==null))return

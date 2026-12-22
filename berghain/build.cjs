@@ -5,7 +5,7 @@ const write=(file,data)=>fs.writeFileSync(__dirname+'/'+file,data)
 const url=file=>file+'?v='+crypto.createHash('sha256').update(fs.readFileSync(__dirname+'/'+file)).digest('hex').slice(0,12)
 const scripts=['berlin','berlin-light','haven','tracks','library','room','sound','rig','sven','people','mixer','outings','look','live','geometry','renderer']
 const styles=['live','mixer','berlin','techno'].map(s=>read(s+'.css')).join('\n')
-const assets=['berlin.bin','cast.bin','sven.bin','berlin-props.bin','ink.webp','surface.jpg','detail.jpg','sven.webp']
+const assets=['berlin.bin','cast.bin','sven.bin','berlin-props.bin','ink.webp','surface.jpg','detail.jpg','leather.jpg','sven.webp']
 let code=scripts.map(s=>read(s+'.js')).join('\n;\n')
 const hints=assets.map(file=>{
  const src=url(file)

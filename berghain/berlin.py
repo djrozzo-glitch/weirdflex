@@ -301,8 +301,8 @@ for side in [-1,1]:
    B(side*x,y,-2.65,.69,.76,4.7,cement)
    B(side*x,y,-.73,1.04,1.09,.55,stone)
    B(side*x,y,-4.58,.75,.81,.82,iron)
-   B(side*x,y-.418,-2.79,.063,.053,1.47,sodium if y<-10 else tape)
-   art(C([0,2,3,7]),side*x,y-.388,-3.81,.47,.68,0,.054)
+   B(side*x,y-.385,-2.69,.063,.01,1.28,sodium if y<-10 else tape)
+   art(C([0,2,3,7]),side*x,y-.396,-3.81,.47,.68,0,.054)
  for k in range(3):
   x=side*(2.73+.31*k)
   rod((x,-17.6,-.83),(x,-1,-.83),.105,red if k==1 else iron,12)
@@ -391,9 +391,9 @@ for x in [-7.12,7.12]:
   B(x,y,16.76,1.32,1.44,.76,stone)
   for j in [-1,1]:
    B(x+j*.331,y-.445,4.2,.051,.041,8.3,iron)
-  B(x,y-.477,3.21,.051,.036,1.38,tape if x<0 else blue)
-  art(9,x,y-.45,5.8,.72,3.8)
-  for j in range(3):art(C([0,2,3,7]),x,y-.45-j*.01,1.39+j*.4,.47,.71,0,R(-.15,.15))
+  B(x,y-.445,3.21,.051,.01,1.26,tape if x<0 else blue)
+  art(9,x,y-.458,5.8,.59,3.8)
+  for j in range(3):art(C([0,2,3,7]),x,y-.458-j*.01,1.39+j*.4,.47,.71,0,R(-.15,.15))
  for y in [-8,-3,2,7,11]:
   B(0,y,16.51,22,.33,.72,iron)
   for j in range(10):beam((-11+j*2.2,y,16.11),(-8.8+j*2.2,y,17.42),.12,.12)
@@ -459,14 +459,7 @@ for x in [-15,-19,-21]:
  for y in range(-9,9,3):rod((x,y,8.84),(x,y+.072,8.84),.24,silver,12)
 backbar(-13.41,-4.75,4,8,sodium)
 B(-15.53,-8.29,4.53,3.46,.92,1.06,black);B(-15.53,-8.29,5.108,3.46,1,.119,iron)
-# The lounge ends just inside the projecting window sill (x = -22.985).
-x=-21.99
-B(x,-8.77,4.21,1.86,1.79,.42,wood)
-B(x,-9.49,4.91,1.86,.31,1.03,red)
-for side in [-1,1]:
- B(x+side*.88,-8.77,4.42,.13,1.79,.84,wood)
- B(x+side*.403,-8.62,4.513,.788,1.393,.183,black)
- B(x+side*.403,-9.29,4.974,.788,.14,.739,red,(-.08,0,0))
+# Both Panorama sofas use the instanced, UV-mapped Sofa 02 in the web build.
 for x in [-22.57,-13.93]:
  B(x,8.01,5.2,1.19,1.15,2.41,black)
  for z in [4.57,5.62]:
@@ -776,7 +769,7 @@ for x,y in [(26.5,-5.7),(33.6,-10.07)]:
   for j in [-1,1]:
    B(x+k*.82,y+j*1.07,-4.79,.084,.085,.42,iron)
    B(x+k*.25,y+j*1.07,-4.59,.092,.084,.82,iron)
-for y in [-14,-8,-2]:
+for y in [-11.94,-8,-2]:
  for x in [24.5,35.42]:cyl(x,y,-2.54,.065,4.92,iron,9)
  wire((24.5,y,-.08),(35.42,y,-.08),.93,.018)
  for i in range(13):

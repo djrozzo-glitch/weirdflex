@@ -131,10 +131,13 @@ const Berlin=(()=>{
    for(const a of [3.68,7.36])for(const b of [-16,-11.4,-7.3,-3.3])if(inside(u,y,a,b,.75,.81))return NaN
    return -5
   }
+  // The Panorama landing is overhead here. Only the main floor can
+  // enter below the stringers, with clearance for the head and shoulders.
+  if(level===0&&x>=-11.04&&x<=-8&&y>=-2.36&&y<3.54)return 0
   if(x<=-8){
    if(x< -11.65){
     if(y< -9.61||y>9.6||inside(x,y,-13,-4.75,2.3,8.05)||inside(x,y,-15.53,-8.29,3.46,1)||
-       inside(x,y,-18.2,7.64,4.23,1.39)||inside(x,y,-21.99,-8.77,1.89,1.79)||
+       inside(x,y,-18.2,7.64,4.23,1.39)||inside(x,y,-21.54,-8.62,2.75,1.04)||
        inside(x,y,-22.57,8.01,1.19,1.4)||inside(x,y,-13.93,8.01,1.19,1.4)||
        inside(x,y,-12.4,6.63,1.25,3)||Math.hypot(x+14.19,y-6.6)<.85)return NaN
     return 4
@@ -192,6 +195,12 @@ const Berlin=(()=>{
   if(z<-.01)return y< -10||(z> -4.9&&Math.abs(x)<2.53)?1:2
   if(x< -8&&z>0)return 5
   return x>11?4:3
+ }
+ function deckHall({x,y,z}){
+  const area=zone(x,y,z)
+  if(area===5&&z===4&&x< -11.65)return 1
+  if(area===3&&z>=0&&x<=10.77&&!(Math.abs(x)<2.53&&y< -1))return 0
+  return -1
  }
  function wall(a,b){
   const A=washroom(a.x,a.y,a.z),B=washroom(b.x,b.y,b.z)
@@ -310,7 +319,7 @@ const Berlin=(()=>{
    stride:u*length*4.2}
  }
  const places={
-  sofa_02:[[-12.4,6.63,4,0,-1]],
+  sofa_02:[[-12.4,6.63,4,0,-1],[-21.54,-8.62,4,-1,0]],
   coffee_table_round_01:[[-14.19,6.6,4,.9,0]],
   metal_trash_can:[[-2.81,-19.44,-5,1,0],[10.61,-9,0,1,0]],
   trashbag:[[-3.23,-19.36,-5,.82,.35]],
@@ -344,7 +353,7 @@ const Berlin=(()=>{
   if(ground(X,Y,z)===z)seats.push({id:seats.length,name,x,y,z,yaw,height,X,Y})
  }
  for(const s of [-1,1]){
-  seat('Lounge',-21.99+s*.403,-8.18,4,0,.605,.83)
+  seat('Lounge',-21.54+s*.74,-8.39,4,0,.53,.88)
   seat('Pipe',-9.68,s===1?-3.6:-7.3,-5,Math.PI/2,.68,1.16)
   seat('Klobar',-11.82,-12.83+s*.36,0,Math.PI/2,.53,.85)
  }
@@ -358,13 +367,14 @@ const Berlin=(()=>{
    const yaw=i*Math.PI/4
    seat('Tree',x+1.33*Math.sin(yaw),y+1.33*Math.cos(yaw),-5,yaw,.556,.79)
   }
+ seat('Lounge',-21.54,-8.39,4,0,.53,.88)
  function seatDistance(p,b){
   if(!b||Math.abs(p.z-b.z)>.1)return Infinity
   const d=Math.hypot(p.x-b.X,p.y-b.Y)
   return d<1.04&&Math.hypot(p.x-b.x,p.y-b.y)<1.72&&walkable(p.x,p.y,b.X,b.Y,b.z)?d:Infinity
  }
- Object.assign(ground,{seats,seatDistance,spawn,wall,hallAt,wc,barAt,drinks})
- return {seats,seatDistance,door,wc,blend,hallAt,spawn,ground,walk,walkable,zone,stops,wall,acoustics,barAt,drinks,barStaff,guests,walkers,walkGuest,props,lobby}
+ Object.assign(ground,{deckHall,seats,seatDistance,spawn,wall,hallAt,wc,barAt,drinks})
+ return {deckHall,seats,seatDistance,door,wc,blend,hallAt,spawn,ground,walk,walkable,zone,stops,wall,acoustics,barAt,drinks,barStaff,guests,walkers,walkGuest,props,lobby}
 })()
 if(typeof module!=='undefined')module.exports=Berlin
 
@@ -472,13 +482,8 @@ const BerlinLight=`
   }else if(pano){
    float dawn=.28+.64*pow(.5+.5*sin(.42*t),5.);
    float slit=smoothstep(.56,.91,sin(33.*(P.z+.284*P.x)+.31*t));
-   // Keep the blind pattern off the upholstery and timber.
-   bool lounge=P.x< -20.99&&P.x> -22.97&&P.y< -7.8&&P.y> -9.72&&P.z>4.01&&P.z<5.5;
-   if(lounge){
-    slit=.32;
-    k=clamp(.98+.33*(f-.5)+.19*(det-.5),.76,1.22);
-    if(I==32)k*=.89+.21*noise(p*vec2(4.,62.));
-   }
+   bool lounge=I==40;
+   if(lounge)slit=.32;
    float sun=dawn*(.42+.85*slit)*exp(-.22*abs(P.x+23.4));
    lit=vec3(.22,.071,.089)+vec3(1.,.57,.31)*sun*2.7;
    lit+=amber*12./(.74+sq((P-vec3(-12.98,-4.75,6.32))*vec3(1.,.23,1.)));
@@ -517,6 +522,14 @@ const BerlinLight=`
     c+=shine*shine*(.16+.21*f);
    }
    haze=mix(vec3(.033,.044,.088),vec3(.116,.011,.013),smoothstep(0.,1.,D.y))*min(1.,dist*.06);
+  }
+  // Keep the sofa mesh's baked seams and normal map under the leather grain.
+  if(I==40||(I==11&&P.x< -9.35&&P.x> -10.9&&P.z< -4.25&&P.y> -8.3&&P.y< -2.6)){
+   vec3 hide=texture(leather,p*.87).rgb;
+   vec3 dye=P.x< -18.?vec3(.39,.052,.043):vec3(.118,.066,.059);
+   float crease=I==40?clamp(.24+1.62*sqrt(m.r),.28,1.3):1.;
+   float sheen=pow(max(0.,dot(ray,normalize(vec3(.44,.55,.72)))),12.);
+   c=lit*(dye*crease*(.16+2.35*hide.r*hide.r)+(.018+.17*sheen)*(1.-rough));
   }
   if(I==15||I==16)c=fire*(I==15?7.:1.76);
   if(I==17)c=vec3(2.51,1.28,.56);
@@ -907,7 +920,8 @@ const ClubRoom=(()=>{
     if(text&&t-link.chat>=420){link.chat=t;all({t:'say',id,name:p.name,text})}
    }else if(m.t==='booth'){
     // Derive the target from the host's validated pose. One guest has at most one role.
-    const hall=dual?ground.hallAt(p):0
+    const hall=ground.deckHall?ground.deckHall(p):dual?ground.hallAt(p):0
+    if(hall<0){link.send({t:'blocked',message:'Enter a dance hall to take the decks.'});return}
     if((m.hall!==undefined&&m.hall!==hall)||role(id)!==-1)return
     const s=stages[hall],desk=consoles[hall]
     if(!s.dj){
@@ -1991,7 +2005,7 @@ function clubOutings(venue){
  const spot=(name,x,y)=>venue.seats.find(b=>b.name===name&&hypot(b.x-x,b.y-y)<.2)
  const pipe=spot('Pipe',-9.68,-3.6)
  const breaks={
-  4:[1,spot('Lounge',-21.59,-8.18),8,[-16.7,-6.42,4]],
+  4:[1,spot('Lounge',-21.54,-8.39),8,[-16.7,-6.42,4]],
   6:[6,spot('Klobar',-11.82,-12.47),10],
   7:[1,spot('Picnic',27.32,-4.79),11]
  }
@@ -2343,7 +2357,7 @@ function ClubLive({canvas,frame}){
   if(key===promptKey)return
   promptKey=key
   const b=$('slide')
-  b.hidden=!c;$('booth').hidden=!!c
+  b.hidden=!c
   if(!c)return
   b.disabled=!!busy
   b.querySelector('span').textContent=(busy?'Occupied':doors[id]?'Close':'Open')+' · '+String(id-wc.rooms[c.room].first+1).padStart(2,'0')
@@ -2588,7 +2602,7 @@ function ClubLive({canvas,frame}){
    return
   }
   if(m.t==='doors')receiveDoors(m.doors)
-  if(m.t==='blocked'){sitPending=false;toast(m.message)}
+  if(m.t==='blocked'){boothRequestedUntil=0;sitPending=false;toast(m.message)}
   if(m.t==='poses'){peers(m.people);voice?.sync(people)}
   if(m.t==='state'){
    const first=!people.length,previous=dj,oldQueue=queue
@@ -2756,7 +2770,7 @@ function ClubLive({canvas,frame}){
   if(self.dance===1)toast('Drag to rotate. Move to stop dancing.',2600)
  }
  $('booth').onclick=()=>{
-  if(self.seat!=null||sitPending)return
+  if(self.seat!=null||sitPending||Berlin.deckHall(self)!==hall)return
   if(dj===myID){atBooth();consoleOpen(true);return}
   if(queue.includes(myID)){send({t:'release'});return}
   if(wall()<boothRequestedUntil)return
@@ -2906,7 +2920,8 @@ function ClubLive({canvas,frame}){
   button.disabled=sitPending
   const caption=sitting?'Stand up':'Sit'
   if(button.querySelector('span').textContent!==caption)button.querySelector('span').textContent=caption
-  $('booth').hidden=sitting||!$('slide').hidden
+  const booth=$('booth')
+  booth.disabled=sitting||sitPending||Berlin.deckHall(self)!==hall
  }
  function toggleSeat(){
   if(!active||held()||sitPending||(!nearest&&self.seat==null))return
@@ -3082,7 +3097,7 @@ in vec2 st;in vec3 P,N;flat in highp int I;
 out vec4 frag;
 uniform vec4 pal[40];uniform highp int pass;
 uniform vec2 size;uniform vec3 eye,front;
-uniform sampler2D mirrorMap,grain,ink,surface,detail;
+uniform sampler2D mirrorMap,grain,ink,surface,detail,leather;
 float noise(vec2 p){return texture(grain,p/256.).r;}
 float hash(vec2 p){return fract(52.982*fract(dot(p,vec2(.06711056,.00583715))));}
 uniform vec3 show; // time, beat accent, movement
@@ -3192,12 +3207,12 @@ function program(v,f){
  g.linkProgram(p);if(!g.getProgramParameter(p,g.LINK_STATUS))throw Error(g.getProgramInfoLog(p));return p
 }
 const assets= Promise.all([
- retryFile('berlin.bin?v=39249801d566',path=>unpack(path,42,14)),
+ retryFile('berlin.bin?v=efccd68b928b',path=>unpack(path,42,14)),
  retryFile('berlin-props.bin?v=d2883059ad87',unpack),
  retryFile('cast.bin?v=b503f225bde5',path=>unpack(path,1,16)),
  retryFile('sven.bin?v=e513c9b70504',path=>unpack(path,1)),
  picture('sven.webp?v=4702d5e60ed0'),
- picture('ink.webp?v=5e429fa56e38'),picture('surface.jpg?v=dbb2032ead0e'),picture('detail.jpg?v=177f06603e80')
+ picture('ink.webp?v=5e429fa56e38'),picture('surface.jpg?v=dbb2032ead0e'),picture('detail.jpg?v=177f06603e80'),picture('leather.jpg?v=f2fe24e015f7')
 ])
 const main=program(vs,fs),post=program(vs2,fs2),U=name=>g.getUniformLocation(main,name)
 g.useProgram(main)
@@ -3224,7 +3239,7 @@ async function unpack(name,unit=42,stride=0){
  if(!bytes.length||bytes.length%unit)throw Error('Damaged model '+name)
  return bytes
 }
-const [bytes,props,cast,skin,portrait,atlas,surface,detail]=await assets
+const [bytes,props,cast,skin,portrait,atlas,surface,detail,leather]=await assets
 // Separate the translucent print layer from the opaque venue before upload.
 const transparent=i=>i===36||i===58
 const packed=new Uint8Array(bytes.length)
@@ -3263,7 +3278,7 @@ const decals=g.createTexture();bind(3,decals)
 g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL,true)
 g.texImage2D(T,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,atlas)
 g.generateMipmap(T);g.uniform1i(U('ink'),3)
-for(const [unit,name,picture] of [[4,'surface',surface],[5,'detail',detail]]){
+for(const [unit,name,picture] of [[4,'surface',surface],[7,'leather',leather],[5,'detail',detail]]){
  bind(unit,g.createTexture())
  if(unit===5)g.pixelStorei(g.UNPACK_COLORSPACE_CONVERSION_WEBGL,g.NONE)
  g.texImage2D(T,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,picture)

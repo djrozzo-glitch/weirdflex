@@ -73,3 +73,16 @@
  #barControls:has(#sip:not([hidden])){bottom:max(116px,min(43vw,31vh))}
 }
 @media(max-width:720px){#barControls{bottom:max(70px,calc(env(safe-area-inset-bottom) + 56px))}#session:has(#sip:not([hidden]),#order:not([hidden])) #now{max-width:48vw}}
+
+#hudtop #booth{white-space:nowrap;gap:8px}
+#hudtop #booth:not(:disabled) svg{color:var(--signal)}
+#hudtop #booth:disabled{opacity:.42;cursor:default;background:#070906db;border-color:#dfe6d349}
+@media(max-width:1300px){
+ #session:not(.solo) #where{top:calc(max(env(safe-area-inset-top),var(--pad)) + 53px);left:var(--pad);transform:none}
+}
+@media(max-width:820px){
+ #hudtop #booth{position:absolute;top:51px;right:0;height:34px;font-size:11px}
+ #hudtop #booth svg{display:none}
+ #session:not(.solo) #where{max-width:calc(100% - 155px)}
+ #session.mixing #hudtop #booth{display:none}
+}

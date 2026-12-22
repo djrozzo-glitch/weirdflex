@@ -44,14 +44,26 @@ assert.ok(b.acoustics(0,-30,-5)[0]<b.acoustics(0,-14,-5)[0])
 assert.ok(b.acoustics(0,-14,-5)[0]<b.acoustics(0,4,0)[0])
 let state
 const hub=room.authority(tracks,b.ground)
-for(let i=0;i<15;i++)hub.join({name:'Test'+i},m=>{if(m.t==='state')state={people:m.people,...m.stages[0]}})
+for(let i=0;i<15;i++)hub.join({name:'Test'+i},m=>{if(m.t==='state')state={people:m.people,stages:m.stages,...m.stages[0]}})
 assert.equal(state.people.length,15)
 for(const p of state.people){
  assert.equal(p.z,-5)
  assert.equal(b.ground(p.x,p.y,p.z),-5)
  route([[p.x,p.y,p.z],[p.x,1,0]])
 }
-for(let id=1;id<=15;id++)hub.recv(id,{t:'booth'})
+for(const [i,[name,,x,y,z]] of b.stops.entries()){
+ const hall=i===3?0:i===5?1:-1
+ assert.equal(b.deckHall({x,y,z}),hall,name)
+ if(hall===-1){
+  hub.recv(1,{t:'move',x,y,z,yaw:0})
+  hub.recv(1,{t:'booth'})
+  assert.ok(state.stages.every(s=>s.dj===null),name)
+ }
+}
+for(let id=1;id<=15;id++){
+ hub.recv(id,{t:'move',x:0,y:2,z:0,yaw:0})
+ hub.recv(id,{t:'booth'})
+}
 assert.equal(state.dj,1)
 assert.equal(state.queue.length,14)
 for(const {x,y,z} of state.people)assert.equal(b.ground(x,y,z),.68)
@@ -96,3 +108,38 @@ for(const [id,z] of [[1,-5],[2,stairZ]])levels.recv(id,{t:'move',x:0,y:-4.75,z,y
 levels.tick()
 assert.deepEqual(poses.map(p=>p.z),[-5,stairZ])
 console.log('PASS lower crossing, headroom, railings and simultaneous guests above and below')
+
+// Enter the space under the upper landing from both open sides.
+route([[-9.6,5,0],[-9.6,-2.2,0],[-6,-2.2,0]])
+route([[-10.6,4.2,0],[-10.6,.7,0],[-6,.7,0]])
+assert.ok(b.walk(-9.6,-2,0,0,-2)[1]>-2.4)
+assert.equal(b.ground(-9.6,1,4),4)
+assert.equal(b.deckHall({x:-9.6,y:1,z:4}),-1)
+assert.equal(b.deckHall({x:-9.6,y:1,z:0}),0)
+assert.equal(b.deckHall({x:-9.6,y:-3,z:2}),-1)
+console.log('PASS Panorama underpass and hall-specific deck access')
+
+// Compare the exported poster corners with the actual light strip on every pillar.
+const columns=[]
+for(const side of [-1,1]){
+ for(const x of [3.68,7.36])for(const y of [-16,-11.4,-7.3,-3.3])
+  columns.push({x:x*side,y:y-.39,base:-5})
+ for(const y of [-6.87,-3.6,1.6,6])columns.push({x:7.12*side,y:y-.45,base:0})
+}
+for(const c of columns){c.ink=[];c.light=[]}
+for(let i=0;i<mesh.length;i+=14){
+ const m=mesh[i+9]
+ if(![16,28,30,36].includes(m))continue
+ const [x,y,z]=[0,2,4].map(d=>mesh.readInt16LE(i+d)/480)
+ for(const c of columns){
+  if(Math.abs(x-c.x)>.31||Math.abs(y-c.y)>.05||z<c.base||z>c.base+3.99)continue
+  if(m===36&&z<c.base+2.6)c.ink.push([y,z])
+  else if(m!==36&&Math.abs(x-c.x)<.04)c.light.push([y,z])
+ }
+}
+for(const c of columns){
+ assert.equal(c.ink.length,c.base?6:18)
+ assert.ok(c.light.length)
+ for(const k of [0,1])assert.ok(Math.max(...c.ink.map(a=>a[k]))<Math.min(...c.light.map(a=>a[k])))
+}
+console.log('PASS posters in front of and below the strips on all 24 columns')

@@ -44,6 +44,8 @@ function assertBooth(id){
  assert(Math.cos(who.yaw)<-.999)
  assert.equal(who.dance,0)
 }
+booth(1);assert.equal(latest('state').stages[0].dj,null)
+for(const id of clients)if(id)hub.recv(id,{t:'move',x:0,y:2,z:0,yaw:0})
 hub.recv(3,{t:'dance',d:4})
 booth(3);assertBooth(3)
 for(const i of [5,7]){booth(i);booth(i);assert(Room.near(player(i)));assert.notEqual(player(i).x,0)}

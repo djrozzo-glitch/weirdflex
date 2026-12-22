@@ -10,6 +10,7 @@ const join=()=>hub.join({},m=>{
 const send=(id,t,hall,data={})=>hub.recv(id,{t,hall,...data})
 const upstairs=id=>send(id,'move',1,{x:-18,y:3,z:4,yaw:0})
 const [main,pano,upper,lower]=Array.from({length:4},join)
+for(const id of [main,lower])send(id,'move',0,{x:0,y:2,z:0,yaw:0})
 send(main,'booth',0)
 send(pano,'booth',1)
 upstairs(pano)

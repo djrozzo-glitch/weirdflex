@@ -234,7 +234,8 @@ const ClubRoom=(()=>{
     if(text&&t-link.chat>=420){link.chat=t;all({t:'say',id,name:p.name,text})}
    }else if(m.t==='booth'){
     // Derive the target from the host's validated pose. One guest has at most one role.
-    const hall=dual?ground.hallAt(p):0
+    const hall=ground.deckHall?ground.deckHall(p):dual?ground.hallAt(p):0
+    if(hall<0){link.send({t:'blocked',message:'Enter a dance hall to take the decks.'});return}
     if((m.hall!==undefined&&m.hall!==hall)||role(id)!==-1)return
     const s=stages[hall],desk=consoles[hall]
     if(!s.dj){

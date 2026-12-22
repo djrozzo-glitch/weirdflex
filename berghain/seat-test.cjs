@@ -11,7 +11,7 @@ const move=(id,x,y,z)=>venue.recv(id,{t:'move',x,y,z,yaw:0})
 sit(a,0);assert.equal(person(a).seat,undefined)
 move(a,8.27,-8,-5);venue.recv(a,{t:'order',kind:1})
 assert.equal(person(a).cup.left,3)
-assert.equal(B.seats.length,49)
+assert.equal(B.seats.length,50)
 for(const s of B.seats){
  t+=1300
  while(outings.resting(s.id,t/1000))t+=1000
@@ -42,4 +42,4 @@ for(let n=0;n<1200;n++){
  }
 }
 assert.equal(seen.size,4)
-console.log('PASS 49 seats, exclusive occupancy, sitting with drinks and four NPC breaks')
+console.log('PASS 50 seats, exclusive occupancy, sitting with drinks and four NPC breaks')

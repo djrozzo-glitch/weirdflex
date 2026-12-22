@@ -101,13 +101,8 @@ const BerlinLight=`
   }else if(pano){
    float dawn=.28+.64*pow(.5+.5*sin(.42*t),5.);
    float slit=smoothstep(.56,.91,sin(33.*(P.z+.284*P.x)+.31*t));
-   // Keep the blind pattern off the upholstery and timber.
-   bool lounge=P.x< -20.99&&P.x> -22.97&&P.y< -7.8&&P.y> -9.72&&P.z>4.01&&P.z<5.5;
-   if(lounge){
-    slit=.32;
-    k=clamp(.98+.33*(f-.5)+.19*(det-.5),.76,1.22);
-    if(I==32)k*=.89+.21*noise(p*vec2(4.,62.));
-   }
+   bool lounge=I==40;
+   if(lounge)slit=.32;
    float sun=dawn*(.42+.85*slit)*exp(-.22*abs(P.x+23.4));
    lit=vec3(.22,.071,.089)+vec3(1.,.57,.31)*sun*2.7;
    lit+=amber*12./(.74+sq((P-vec3(-12.98,-4.75,6.32))*vec3(1.,.23,1.)));
@@ -146,6 +141,14 @@ const BerlinLight=`
     c+=shine*shine*(.16+.21*f);
    }
    haze=mix(vec3(.033,.044,.088),vec3(.116,.011,.013),smoothstep(0.,1.,D.y))*min(1.,dist*.06);
+  }
+  // Keep the sofa mesh's baked seams and normal map under the leather grain.
+  if(I==40||(I==11&&P.x< -9.35&&P.x> -10.9&&P.z< -4.25&&P.y> -8.3&&P.y< -2.6)){
+   vec3 hide=texture(leather,p*.87).rgb;
+   vec3 dye=P.x< -18.?vec3(.39,.052,.043):vec3(.118,.066,.059);
+   float crease=I==40?clamp(.24+1.62*sqrt(m.r),.28,1.3):1.;
+   float sheen=pow(max(0.,dot(ray,normalize(vec3(.44,.55,.72)))),12.);
+   c=lit*(dye*crease*(.16+2.35*hide.r*hide.r)+(.018+.17*sheen)*(1.-rough));
   }
   if(I==15||I==16)c=fire*(I==15?7.:1.76);
   if(I==17)c=vec3(2.51,1.28,.56);

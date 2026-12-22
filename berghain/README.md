@@ -49,7 +49,7 @@ Up to 15 people can join, including the host. Background dancers do not count. T
 | C | Sit at a nearby free seat or stand up. Moving also gets you up. Press R to sip while seated. |
 | F | Operate a stall door in Berlin |
 | G | Open the Berlin map |
-| E | Take the decks, show or hide your controller, join or leave a queue |
+| E | In Berghain or Panorama Bar only, take the decks, show or hide your controller, join or leave a queue |
 | V / Enter | Voice panel / room chat |
 | M | Toggle local audio |
 | Esc | Close a panel or open the exit menu |
@@ -66,7 +66,7 @@ Voices fade over seven metres. Wear headphones for direction. Nearby voices lowe
 
 ## Play a set
 
-Press **E** on the Panorama level to take the upstairs decks. Elsewhere in Berlin it takes you to the main booth facing the crowd. You can also walk up the side steps beside the stage. Each floor has its own queue. You can hold only one spot at a time. **End set** hands the mix to the next DJ.
+Press **E** inside Berghain or Panorama Bar to take that hall’s decks facing the crowd. The top-right button stays disabled outside the two halls. You can also walk up the side steps beside the stage. Each floor has its own queue. You can hold only one spot at a time. **End set** hands the mix to the next DJ.
 
 When a booth is free, Berghain cycles through five Sigma Lib tracks at 140 BPM starting with *Behind The Wall*. Panorama Bar plays five rozzo tracks at 126 BPM starting with *The Promise (Original Mix)*. The next track loads 25 seconds before a 16-bar blend with a bass swap. You take over at the current fader and deck positions. Automation resumes when the last DJ leaves.
 
@@ -110,6 +110,7 @@ The game uses [CC0 assets from Poly Haven](https://polyhaven.com/license). Meshe
 
 | Asset | Authors |
 | --- | --- |
+| [Fabric Leather 02](https://polyhaven.com/a/fabric_leather_02) | Poly Haven · CC0, 768 px |
 | [Sofa 02](https://polyhaven.com/a/sofa_02) | Kirill Sannikov |
 | [Coffee Table Round 01](https://polyhaven.com/a/coffee_table_round_01) | Ulan Cabanilla |
 | [Bar Chair Round 01](https://polyhaven.com/a/bar_chair_round_01) | Dairon Sanchez |
