@@ -111,24 +111,14 @@ float daylight(vec3 p,float lift){
  float edge=min(1.38-side,min(z-4.76,4.76+3.26*lift-z));
  return smoothstep(-blur,blur,edge)*exp(-.105*x);
 }
+${trussLight}
 vec3 fogLight(vec3 E,vec3 D,float len){
- float t=show.x*.58,b=show.y;
- vec3 power=vec3(0.);
- for(int j=0;j<2;j++){
-  float s=j==0?1.:-1.;
-  vec3 start=vec3(4.86*s,5.65,6.06);
-  vec3 axis=vec3(s*(-.41+.36*sin(t+.9*s)),-1.,-.43+.12*cos(t*.81));
-  vec3 tint=j==0?vec3(.18,.29,1.):vec3(.24,.56,1.);
-  power+=tint*beam(E,D,len,start,axis,.063)*(.76+.3*b);
-  power+=tint*beam(E,D,len,start+vec3(-s*.4,0.,0.),axis+vec3(-s*.35,0.,.04),.024)*(.4+.26*b);
-  vec3 emitter=vec3(3.96*s,8.27,4.14);
-  for(int k=-1;k<=1;k++){
-   float w=float(k);
-   vec3 aim=vec3(s*(-.26+.26*sin(t*.71)+w*.215),-1.,-.075+.096*cos(t+s+w*.82));
-   power+=vec3(1.,.017,.055)*beam(E,D,len,emitter,aim,.005)*(.82+.23*b);
-  }
+ float shafts=0.;
+ for(int i=0;i<10;i++){
+  vec3 src=headPosition(i),axis=headAxis(src);
+  shafts+=beam(E,D,len,src,axis,.032+.018*rig.z);
  }
- return power;
+ return wash.rgb*(shafts*(1.12+.6*wash.a)+.014*min(len,12.));
 }
 float sq(vec3 v){return dot(v,v);}
 void main(){
@@ -362,10 +352,12 @@ function render(){
 
 const actors=clubPeople(g,program,cast)
 const guard=clubDoor(g,program,skin,portrait)
- function frame(cam,figures,t,beat,consoles,lift=0){
+ function frame(cam,figures,t,beat,consoles,lift=0,lighting){
   ;[x,y,z,yaw,pitch]=cam
-  actors.prepare(figures,cam,t,beat,c.width/c.height,lift);guard?.prepare(cam,t)
+  actors.prepare(figures,cam,t,beat,c.width/c.height,lift,lighting);guard?.prepare(cam,t)
   g.useProgram(main);g.uniform3f(U('show'),t,beat,lift)
+  g.uniform4fv(U('wash'),lighting,0,4)
+  g.uniform4fv(U('rig'),lighting,4,4)
   if(consoles)g.uniform4fv(U('consoleData[0]'),consoles)
   g.uniform1fv(U('slide[0]'),Berlin.wc.travel)
   render()

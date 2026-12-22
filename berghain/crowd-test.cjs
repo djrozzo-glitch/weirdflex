@@ -37,9 +37,9 @@ const gl=new Proxy({
  drawArraysInstanced(mode,first,num,n){batches.push(n)},
  uniform3fv(loc,feet,start,length){assert.ok(length<=feet.length)}
 },{get:(t,k)=>t[k]??(()=>{})})
-const make=vm.runInNewContext(fs.readFileSync(__dirname+'/people.js','utf8')+'\nclubPeople',{ClubRig:Rig,Berlin:B})
+const make=vm.runInNewContext(fs.readFileSync(__dirname+'/main-light.js','utf8')+';'+fs.readFileSync(__dirname+'/people.js','utf8')+'\nclubPeople',{ClubRig:Rig,Berlin:B})
 const renderer=make(gl,()=>({}),Buffer.from(require('./geometry.js')(require('node:zlib').gunzipSync(fs.readFileSync(__dirname+'/cast.bin')),16)))
-renderer.prepare(Array.from({length:225},(_,i)=>({id:i,x:0,y:7+i*.01,z:0,style:1,yaw:0,beat:0,dance:1,npc:true})),[0,0,1.61,0,0],1,1,16/9)
+renderer.prepare(Array.from({length:225},(_,i)=>({id:i,x:0,y:7+i*.01,z:0,style:1,yaw:0,beat:0,dance:1,npc:true})),[0,0,1.61,0,0],1,1,16/9,0,new Float32Array(8))
 renderer.draw(2,1280,720)
 assert.equal(draws,225)
 assert.deepEqual(batches,[112,112,1])

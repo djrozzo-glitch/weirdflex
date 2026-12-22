@@ -56,6 +56,7 @@ function clubPeople(g,program,bytes){
  flat in highp int kind;
  uniform vec3 eye;
  uniform float pulse,clock,lift;
+ ${trussLight}
  out vec4 color;
  void main(){
   vec3 n=normalize(N),v=normalize(eye-P),r=reflect(-v,n);
@@ -77,6 +78,11 @@ function clubPeople(g,program,bytes){
   }else if(P.x< -11.2){
    hot=vec3(.86,.093,.019);blue=vec3(1.,.59,.32);
    light=vec3(.34,.074,.061)+hot*stage+blue*cold*.91;
+  }else if(P.y> -10.&&P.z>-.3&&abs(P.x)<10.){
+   float spot=footprint(P);
+   hot=vec3(.29,.012,.018)+wash.rgb*(.54+spot*1.6);
+   blue=vec3(.055,.078,.15)+wash.rgb*(.68+spot);
+   light=vec3(.088,.064,.125)+hot*stage+blue*cold+wash.rgb*spot*max(0.,n.z)*2.;
   }else light*=vec3(.98,.91,.89);
   `:''}
   float dist=length(eye-P);
@@ -184,11 +190,13 @@ function clubPeople(g,program,bytes){
  const cam=uniforms(p),shadowCam=uniforms(shadow)
  const poseLoc=loc(p,'bones[0]'),footLoc=loc(shadow,'foot[0]'),passLoc=loc(p,'pass'),tintLoc=loc(p,'tint'),timeLoc=loc(p,'clock'),beatLoc=loc(p,'pulse')
  const {sin,cos,hypot}=Math
- let camera,time,beat,lift
+ let camera,time,beat,lift,lighting
+ const washLoc=loc(p,"wash"),rigLoc=loc(p,"rig")
  const liftLoc=loc(p,"lift")
  const actors=new Map(),visible=[],seen=new Set()
  const batch=112,feet=new Float32Array(batch*3)
- function prepare(list,view,t,b,aspect,opening=0){
+ function prepare(list,view,t,b,aspect,opening=0,lights){
+  lighting=lights
   lift=opening
   const dt=Math.max(.001,Math.min(.1,t-(time??t)))
   camera=view;time=t;beat=b;visible.length=0
@@ -244,6 +252,7 @@ function clubPeople(g,program,bytes){
    g.depthMask(true);g.disable(g.BLEND)
   }
   g.useProgram(p);perspective(cam,w,h)
+  g.uniform4fv(washLoc,lighting,0,4);g.uniform4fv(rigLoc,lighting,4,4)
   g.uniform1f(liftLoc,lift);g.uniform1f(timeLoc,time);g.uniform1f(beatLoc,beat);g.uniform1i(passLoc,pass)
   for(const a of visible){
    if(!(a.passes&pass))continue

@@ -726,6 +726,7 @@ function ClubLive({canvas,frame}){
   }
   return actor
  }
+ const lighting=new Float32Array(8),targetLight=new Float32Array(8)
  const consoleData=new Float32Array(8)
  function rhythm(state,time,hallIndex){
   const [a,b]=state.decks
@@ -861,7 +862,11 @@ function ClubLive({canvas,frame}){
    figures.push({...ClubRoom.consoles[1].booth,id:-208,dj:true,npc:true,style:3,beat:beats?.[1]??beat})
   const target=active&&stages[1]?panoramaCue(stages[1].mix,time,Tracks,ClubRoom.position):0
   shutters+=(target-shutters)*(1-Math.exp(-dt*3.8))
-  frame(cam,figures,s,pulse??(power*Math.pow(.5+.5*cos(beat*2*PI),4)),consoleData,shutters)
+  if(active&&stages[0])mainLight(targetLight,stages[0].mix,time,Tracks,ClubRoom.position)
+  else targetLight.set([.06,.15,.46,0,.76,0,0,.42])
+  // Ease deck changes, including cue jumps and stops.
+  for(let i=0;i<8;i++)lighting[i]+=(targetLight[i]-lighting[i])*(1-Math.exp(-dt*(i===4||i===5?4:14)))
+  frame(cam,figures,s,pulse??(power*Math.pow(.5+.5*cos(beat*2*PI),4)),consoleData,shutters,lighting)
  }
  requestAnimationFrame(scene)
 }

@@ -130,10 +130,11 @@ const BerlinLight=`
   }else{
    float bar=11./(1.4+sq((P-vec3(12.32,.9,2.4))*vec3(.84,.24,1.)));
    float stage=16./(2.+sq((P-vec3(0.,10.64,3.7))*vec3(.32,1.,.74)));
-   float sweep=pow(max(0.,sin(.41*P.y-1.15*P.x+t*.83)),7.);
-   lit=vec3(.11,.105,.148)+moon*(.23+.72*beat)*(.42+.51*max(n.z,0.)+.36*abs(n.y));
-   lit+=fire*(stage*(.86+.5*beat)+.26*max(.0,n.y+.06));
-   lit+=ice*bar+vec3(.86,.82,1.)*sweep*(.38+.41*beat);
+   float dance=1.-smoothstep(6.,10.,abs(P.x));
+   float pool=P.z<6.&&dance>.0?footprint(P):0.;
+   lit=vec3(.105,.077,.124)+moon*.13+ice*bar;
+   lit+=fire*(stage*(.51+.27*rig.w)+.12*max(.0,n.y+.06));
+   lit+=wash.rgb*dance*(.58+max(n.z,0.)*.83+pool*5.);
    lit+=amber*5./(1.+sq((P-vec3(-9.5,-2.8,3.))*vec3(.88,.32,1.)));
    lit*=.57+.43*max(n.z,abs(n.y));
    c=m.rgb*k*lit;
@@ -142,7 +143,8 @@ const BerlinLight=`
     vec3 shine=texture(mirrorMap,uv+(vec2(noise(p*24.),noise(p*16.))-.5)*.016,1.38).rgb;
     c+=shine*shine*(.16+.21*f);
    }
-   haze=mix(vec3(.033,.044,.088),vec3(.116,.011,.013),smoothstep(0.,1.,D.y))*min(1.,dist*.06);
+   if(I==2)c+=wash.rgb*pool*grainy*.22;
+   haze=(vec3(.024,.015,.037)+wash.rgb*.075)*min(1.,dist*.06);
   }
   if(furnishing||I==42){
    float edgeLight=pow(1.-clamp(dot(n,-D),0.,1.),3.);
@@ -160,6 +162,7 @@ const BerlinLight=`
    c=lit*(dye*crease*(.16+2.35*hide.r*hide.r)+(.018+.17*sheen)*(1.-rough));
   }
   if(I==15||I==16)c=fire*(I==15?7.:1.76);
+  if(I==16&&abs(P.x)<5.6&&P.z>5.6&&P.z<6.5&&P.y> -4.&&P.y<6.3)c=wash.rgb*2.7;
   if(I==17)c=vec3(2.51,1.28,.56);
   if(I==18)c=vec3(.31,1.8,2.);
   if(I==28)c=vec3(2.,.57,.135);
