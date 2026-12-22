@@ -157,7 +157,7 @@ function ClubLive({canvas,frame}){
   sound.distance(self.x,self.y,self.z)
  }
  function updateDoors(dt){
-  const c=wc.nearDoor(self)
+  const c=self.seat==null?wc.nearDoor(self):null
   let changed=false
   for(let i=0;i<doors.length;i++){
    const to=+doors[i],a=wc.travel[i]
@@ -724,7 +724,7 @@ function ClubLive({canvas,frame}){
  function seatHUD(s){
   const button=$('seat'),sitting=self.seat!=null
   nearest=null
-  if(!sitting&&stageOf(myID)<0&&$('slide').hidden){
+  if(!sitting&&stageOf(myID)<0){
    let best=Infinity
    for(const b of Berlin.seats){
     const d=Berlin.seatDistance(self,b)

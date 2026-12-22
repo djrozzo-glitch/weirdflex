@@ -319,6 +319,8 @@ const Berlin=(()=>{
    stride:u*length*4.2}
  }
  const places={
+  wooden_picnic_table:[[26.5,-5.7,-5,1,0],[33.6,-10.07,-5,1,0]],
+  painted_wooden_bench:[[-11.84,-12.83,0,0,1],[-22.42,-10.57,4,1.05,0],[-20.78,-10.57,4,1.05,0]],
   sofa_02:[[-12.4,6.63,4,0,-1],[-21.54,-8.62,4,-1,0]],
   coffee_table_round_01:[[-14.19,6.6,4,.9,0]],
   metal_trash_can:[[-2.81,-19.44,-5,1,0],[10.61,-9,0,1,0]],
@@ -361,7 +363,7 @@ const Berlin=(()=>{
  for(const d of [-1.17,-.39,.39,1.17])seat('Panorama',-21.6+d,-10.65,4,Math.PI,.56,.64)
  for(const [x,y] of [[26.5,-5.7],[33.6,-10.07]])
   for(const s of [-1,1])for(const d of [-.91,0,.91])
-   seat('Picnic',x+s*.82,y+d,-5,-s*Math.PI/2,.508,-.77)
+   seat('Picnic',x+s*.82,y+d,-5,-s*Math.PI/2,.504,-.77)
  for(const [x,y] of [[26.3,-9.41],[33.7,-5.21],[33.7,-14.5],[26.3,-1.5]])
   for(let i=0;i<8;i++){
    const yaw=i*Math.PI/4
@@ -523,6 +525,13 @@ const BerlinLight=`
    }
    haze=mix(vec3(.033,.044,.088),vec3(.116,.011,.013),smoothstep(0.,1.,D.y))*min(1.,dist*.06);
   }
+  if(furnishing||I==42){
+   float edgeLight=pow(1.-clamp(dot(n,-D),0.,1.),3.);
+   float glint=pow(max(0.,dot(ray,normalize(vec3(.44,.16,.88)))),mix(38.,6.,rough));
+   vec3 bounce=lit/(1.+lit);
+   c=c*(.74+.34*max(0.,n.z)+.1*abs(n.y))+
+      bounce*(.12+edgeLight*.44+glint*.71)*(1.-rough)*(I==38||I==39?.78:.29);
+  }
   // Keep the sofa mesh's baked seams and normal map under the leather grain.
   if(I==40||(I==11&&P.x< -9.35&&P.x> -10.9&&P.z< -4.25&&P.y> -8.3&&P.y< -2.6)){
    vec3 hide=texture(leather,p*.87).rgb;
@@ -603,6 +612,21 @@ const Haven=[
   "model": "wine_bottles_01",
   "first": 59358,
   "count": 1737
+ },
+ {
+  "model": "wooden_picnic_table",
+  "first": 61095,
+  "count": 7878
+ },
+ {
+  "model": "wooden_picnic_table",
+  "first": 68973,
+  "count": 22752
+ },
+ {
+  "model": "painted_wooden_bench",
+  "first": 91725,
+  "count": 1890
  }
 ]
 if(typeof module!=="undefined")module.exports=Haven
@@ -2342,7 +2366,7 @@ function ClubLive({canvas,frame}){
   sound.distance(self.x,self.y,self.z)
  }
  function updateDoors(dt){
-  const c=wc.nearDoor(self)
+  const c=self.seat==null?wc.nearDoor(self):null
   let changed=false
   for(let i=0;i<doors.length;i++){
    const to=+doors[i],a=wc.travel[i]
@@ -2909,7 +2933,7 @@ function ClubLive({canvas,frame}){
  function seatHUD(s){
   const button=$('seat'),sitting=self.seat!=null
   nearest=null
-  if(!sitting&&stageOf(myID)<0&&$('slide').hidden){
+  if(!sitting&&stageOf(myID)<0){
    let best=Infinity
    for(const b of Berlin.seats){
     const d=Berlin.seatDistance(self,b)
@@ -3077,7 +3101,7 @@ void main(){
    mat2 rotation=mat2(turn.x,turn.y,-turn.y,turn.x);
    float scale=length(turn);
    vec3 local=position/4096.;
-   if(I>=65){
+   if(I>=65&&I<=67){
      float angle=6.2831853*(-17220.)/(I==65?3600.:(I==66?43200.:60.));
      mat2 r=mat2(cos(angle),-sin(angle),sin(angle),cos(angle));
      local.xz=r*(local.xz-vec2(0.,.16))+vec2(0.,.16);
@@ -3097,7 +3121,7 @@ in vec2 st;in vec3 P,N;flat in highp int I;
 out vec4 frag;
 uniform vec4 pal[40];uniform highp int pass;
 uniform vec2 size;uniform vec3 eye,front;
-uniform sampler2D mirrorMap,grain,ink,surface,detail,leather;
+uniform sampler2D mirrorMap,grain,ink,surface,detail,leather,furniture,finishMap;
 float noise(vec2 p){return texture(grain,p/256.).r;}
 float hash(vec2 p){return fract(52.982*fract(dot(p,vec2(.06711056,.00583715))));}
 uniform vec3 show; // time, beat accent, movement
@@ -3147,7 +3171,8 @@ void main(){
  float det=noise(p*222.);
  vec4 m=pal[min(I,39)];
  float rough=.64,bulbPower=0.;
- bool mapped=I>=40||I==2||I==0||I==1;
+ bool furnishing=(I>=37&&I<=39)||I>=68;
+ bool mapped=furnishing||I>=40||I==2||I==0||I==1;
  if(mapped){
    // The top row starts at the top of the JPEG. GL uses bottom-up UV coordinates.
    int layer=I<40?15:(I==56?10:(I==57?14:(I==59?11:I-40)));
@@ -3155,13 +3180,30 @@ void main(){
    if(I>=60)layer=I>=65?17:I-44;
    vec2 tile=vec2(layer%4,4-layer/4);
    vec2 unit=vec2(.25,.2);
+   // Scanned furniture uses authored UVs. Built-in counters tile in metres.
+   if(furnishing){
+    layer=I>=68?I-68:I-34;
+    tile=vec2(layer%3,1-layer/3);
+    unit=vec2(1./3.,.5);
+    if(I<40){
+     bool horizontal=abs(n.z)>.65;
+     bool longBar=horizontal&&abs(P.x)<16.&&P.y> -10.;
+     bool slats=I==37&&!horizontal;
+     local=(longBar||slats?p.yx:p)/(I==39?2.45:1.55);
+    }
+   }
    vec2 dx=dFdx(local),dy=dFdy(local);
    vec2 edge=clamp(1.1*max(abs(dx),abs(dy)),vec2(.0016),vec2(.075));
    vec2 tc=(tile+clamp(I<40?fract(local):local,edge,1.-edge))*unit;
-   vec3 base=textureGrad(surface,tc,dx*unit,dy*unit).rgb;
-   vec3 relief=textureGrad(detail,tc,dx*unit,dy*unit).rgb;
+   vec3 base=furnishing?textureGrad(furniture,tc,dx*unit,dy*unit).rgb:textureGrad(surface,tc,dx*unit,dy*unit).rgb;
+   vec3 relief=furnishing?textureGrad(finishMap,tc,dx*unit,dy*unit).rgb:textureGrad(detail,tc,dx*unit,dy*unit).rgb;
    rough=clamp(relief.b,.09,.96);
-   if(I<40){
+   if(furnishing){
+     m.rgb=pow(base,vec3(2.2));
+     if(I==37)m.rgb*=vec3(1.48,1.16,.94);
+     if(I==38)m.rgb=mix(vec3(dot(m.rgb,vec3(.3,.57,.13))),m.rgb,.24)*.73;
+     if(I==39){m.rgb*=vec3(.35,.38,.43);rough*=.46;}
+   }else if(I<40){
      m.rgb*=clamp(mix(vec3(1.),base*base*8.15,I==2?.78:.58),vec3(.23),vec3(2.6));
    }else{
      m=vec4(pow(base,vec3(2.2)),0.);
@@ -3207,12 +3249,12 @@ function program(v,f){
  g.linkProgram(p);if(!g.getProgramParameter(p,g.LINK_STATUS))throw Error(g.getProgramInfoLog(p));return p
 }
 const assets= Promise.all([
- retryFile('berlin.bin?v=efccd68b928b',path=>unpack(path,42,14)),
- retryFile('berlin-props.bin?v=d2883059ad87',unpack),
+ retryFile('berlin.bin?v=54084f0877f6',path=>unpack(path,42,14)),
+ retryFile('berlin-props.bin?v=7040ccd45eb5',unpack),
  retryFile('cast.bin?v=b503f225bde5',path=>unpack(path,1,16)),
  retryFile('sven.bin?v=e513c9b70504',path=>unpack(path,1)),
  picture('sven.webp?v=4702d5e60ed0'),
- picture('ink.webp?v=5e429fa56e38'),picture('surface.jpg?v=dbb2032ead0e'),picture('detail.jpg?v=177f06603e80'),picture('leather.jpg?v=f2fe24e015f7')
+ picture('ink.webp?v=5e429fa56e38'),picture('surface.jpg?v=dbb2032ead0e'),picture('detail.jpg?v=177f06603e80'),picture('leather.jpg?v=f2fe24e015f7'),picture('furniture.jpg?v=ca958fd46508'),picture('finish.jpg?v=ed8c2a6fb6b5')
 ])
 const main=program(vs,fs),post=program(vs2,fs2),U=name=>g.getUniformLocation(main,name)
 g.useProgram(main)
@@ -3239,7 +3281,7 @@ async function unpack(name,unit=42,stride=0){
  if(!bytes.length||bytes.length%unit)throw Error('Damaged model '+name)
  return bytes
 }
-const [bytes,props,cast,skin,portrait,atlas,surface,detail,leather]=await assets
+const [bytes,props,cast,skin,portrait,atlas,surface,detail,leather,furniture,finishMap]=await assets
 // Separate the translucent print layer from the opaque venue before upload.
 const transparent=i=>i===36||i===58
 const packed=new Uint8Array(bytes.length)
@@ -3278,7 +3320,7 @@ const decals=g.createTexture();bind(3,decals)
 g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL,true)
 g.texImage2D(T,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,atlas)
 g.generateMipmap(T);g.uniform1i(U('ink'),3)
-for(const [unit,name,picture] of [[4,'surface',surface],[7,'leather',leather],[5,'detail',detail]]){
+for(const [unit,name,picture] of [[4,'surface',surface],[7,'leather',leather],[8,'furniture',furniture],[5,'detail',detail],[9,'finishMap',finishMap]]){
  bind(unit,g.createTexture())
  if(unit===5)g.pixelStorei(g.UNPACK_COLORSPACE_CONVERSION_WEBGL,g.NONE)
  g.texImage2D(T,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,picture)

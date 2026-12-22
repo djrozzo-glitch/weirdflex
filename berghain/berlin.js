@@ -319,6 +319,8 @@ const Berlin=(()=>{
    stride:u*length*4.2}
  }
  const places={
+  wooden_picnic_table:[[26.5,-5.7,-5,1,0],[33.6,-10.07,-5,1,0]],
+  painted_wooden_bench:[[-11.84,-12.83,0,0,1],[-22.42,-10.57,4,1.05,0],[-20.78,-10.57,4,1.05,0]],
   sofa_02:[[-12.4,6.63,4,0,-1],[-21.54,-8.62,4,-1,0]],
   coffee_table_round_01:[[-14.19,6.6,4,.9,0]],
   metal_trash_can:[[-2.81,-19.44,-5,1,0],[10.61,-9,0,1,0]],
@@ -361,7 +363,7 @@ const Berlin=(()=>{
  for(const d of [-1.17,-.39,.39,1.17])seat('Panorama',-21.6+d,-10.65,4,Math.PI,.56,.64)
  for(const [x,y] of [[26.5,-5.7],[33.6,-10.07]])
   for(const s of [-1,1])for(const d of [-.91,0,.91])
-   seat('Picnic',x+s*.82,y+d,-5,-s*Math.PI/2,.508,-.77)
+   seat('Picnic',x+s*.82,y+d,-5,-s*Math.PI/2,.504,-.77)
  for(const [x,y] of [[26.3,-9.41],[33.7,-5.21],[33.7,-14.5],[26.3,-1.5]])
   for(let i=0;i<8;i++){
    const yaw=i*Math.PI/4

@@ -44,6 +44,21 @@ const Haven=[
   "model": "wine_bottles_01",
   "first": 59358,
   "count": 1737
+ },
+ {
+  "model": "wooden_picnic_table",
+  "first": 61095,
+  "count": 7878
+ },
+ {
+  "model": "wooden_picnic_table",
+  "first": 68973,
+  "count": 22752
+ },
+ {
+  "model": "painted_wooden_bench",
+  "first": 91725,
+  "count": 1890
  }
 ]
 if(typeof module!=="undefined")module.exports=Haven

@@ -30,7 +30,7 @@ void main(){
    mat2 rotation=mat2(turn.x,turn.y,-turn.y,turn.x);
    float scale=length(turn);
    vec3 local=position/4096.;
-   if(I>=65){
+   if(I>=65&&I<=67){
      float angle=6.2831853*(-17220.)/(I==65?3600.:(I==66?43200.:60.));
      mat2 r=mat2(cos(angle),-sin(angle),sin(angle),cos(angle));
      local.xz=r*(local.xz-vec2(0.,.16))+vec2(0.,.16);
@@ -50,7 +50,7 @@ in vec2 st;in vec3 P,N;flat in highp int I;
 out vec4 frag;
 uniform vec4 pal[40];uniform highp int pass;
 uniform vec2 size;uniform vec3 eye,front;
-uniform sampler2D mirrorMap,grain,ink,surface,detail,leather;
+uniform sampler2D mirrorMap,grain,ink,surface,detail,leather,furniture,finishMap;
 float noise(vec2 p){return texture(grain,p/256.).r;}
 float hash(vec2 p){return fract(52.982*fract(dot(p,vec2(.06711056,.00583715))));}
 uniform vec3 show; // time, beat accent, movement
@@ -100,7 +100,8 @@ void main(){
  float det=noise(p*222.);
  vec4 m=pal[min(I,39)];
  float rough=.64,bulbPower=0.;
- bool mapped=I>=40||I==2||I==0||I==1;
+ bool furnishing=(I>=37&&I<=39)||I>=68;
+ bool mapped=furnishing||I>=40||I==2||I==0||I==1;
  if(mapped){
    // The top row starts at the top of the JPEG. GL uses bottom-up UV coordinates.
    int layer=I<40?15:(I==56?10:(I==57?14:(I==59?11:I-40)));
@@ -108,13 +109,30 @@ void main(){
    if(I>=60)layer=I>=65?17:I-44;
    vec2 tile=vec2(layer%4,4-layer/4);
    vec2 unit=vec2(.25,.2);
+   // Scanned furniture uses authored UVs. Built-in counters tile in metres.
+   if(furnishing){
+    layer=I>=68?I-68:I-34;
+    tile=vec2(layer%3,1-layer/3);
+    unit=vec2(1./3.,.5);
+    if(I<40){
+     bool horizontal=abs(n.z)>.65;
+     bool longBar=horizontal&&abs(P.x)<16.&&P.y> -10.;
+     bool slats=I==37&&!horizontal;
+     local=(longBar||slats?p.yx:p)/(I==39?2.45:1.55);
+    }
+   }
    vec2 dx=dFdx(local),dy=dFdy(local);
    vec2 edge=clamp(1.1*max(abs(dx),abs(dy)),vec2(.0016),vec2(.075));
    vec2 tc=(tile+clamp(I<40?fract(local):local,edge,1.-edge))*unit;
-   vec3 base=textureGrad(surface,tc,dx*unit,dy*unit).rgb;
-   vec3 relief=textureGrad(detail,tc,dx*unit,dy*unit).rgb;
+   vec3 base=furnishing?textureGrad(furniture,tc,dx*unit,dy*unit).rgb:textureGrad(surface,tc,dx*unit,dy*unit).rgb;
+   vec3 relief=furnishing?textureGrad(finishMap,tc,dx*unit,dy*unit).rgb:textureGrad(detail,tc,dx*unit,dy*unit).rgb;
    rough=clamp(relief.b,.09,.96);
-   if(I<40){
+   if(furnishing){
+     m.rgb=pow(base,vec3(2.2));
+     if(I==37)m.rgb*=vec3(1.48,1.16,.94);
+     if(I==38)m.rgb=mix(vec3(dot(m.rgb,vec3(.3,.57,.13))),m.rgb,.24)*.73;
+     if(I==39){m.rgb*=vec3(.35,.38,.43);rough*=.46;}
+   }else if(I<40){
      m.rgb*=clamp(mix(vec3(1.),base*base*8.15,I==2?.78:.58),vec3(.23),vec3(2.6));
    }else{
      m=vec4(pow(base,vec3(2.2)),0.);
@@ -165,7 +183,7 @@ const assets= Promise.all([
  retryFile('cast.bin',path=>unpack(path,1,16)),
  retryFile('sven.bin',path=>unpack(path,1)),
  picture('sven.webp'),
- picture('ink.webp'),picture('surface.jpg'),picture('detail.jpg'),picture('leather.jpg')
+ picture('ink.webp'),picture('surface.jpg'),picture('detail.jpg'),picture('leather.jpg'),picture('furniture.jpg'),picture('finish.jpg')
 ])
 const main=program(vs,fs),post=program(vs2,fs2),U=name=>g.getUniformLocation(main,name)
 g.useProgram(main)
@@ -192,7 +210,7 @@ async function unpack(name,unit=42,stride=0){
  if(!bytes.length||bytes.length%unit)throw Error('Damaged model '+name)
  return bytes
 }
-const [bytes,props,cast,skin,portrait,atlas,surface,detail,leather]=await assets
+const [bytes,props,cast,skin,portrait,atlas,surface,detail,leather,furniture,finishMap]=await assets
 // Separate the translucent print layer from the opaque venue before upload.
 const transparent=i=>i===36||i===58
 const packed=new Uint8Array(bytes.length)
@@ -231,7 +249,7 @@ const decals=g.createTexture();bind(3,decals)
 g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL,true)
 g.texImage2D(T,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,atlas)
 g.generateMipmap(T);g.uniform1i(U('ink'),3)
-for(const [unit,name,picture] of [[4,'surface',surface],[7,'leather',leather],[5,'detail',detail]]){
+for(const [unit,name,picture] of [[4,'surface',surface],[7,'leather',leather],[8,'furniture',furniture],[5,'detail',detail],[9,'finishMap',finishMap]]){
  bind(unit,g.createTexture())
  if(unit===5)g.pixelStorei(g.UNPACK_COLORSPACE_CONVERSION_WEBGL,g.NONE)
  g.texImage2D(T,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,picture)

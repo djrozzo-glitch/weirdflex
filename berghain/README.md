@@ -98,6 +98,7 @@ Run `python3 -m http.server 8247 --bind 127.0.0.1` from the project root and ope
 - `mixer.js` and `mixer.css` implement the controller, `sound.js` handles playback and `library.js` transfers MP3 chunks. Add permanent files under `music/` with entries in `tracks.js`. Set duration and first beat offset in seconds. Keep at least two tracks per featured artist.
 - `renderer.js` handles WebGL, the camera and venue rendering.
 - `berlin.bin` holds gzipped Blender triangles. Each 14-byte vertex includes signed 16-bit positions at 1/480 m and signed 8-bit normals. `berlin-props.bin` uses 1/4096 m for local meshes. `haven.js` stores mesh ranges.
+- `furniture.jpg` and `finish.jpg` contain six 512 px tiles each, with baked ambient occlusion, normal XY and roughness. The two garden tables and three benches share their meshes across instances.
 - `surface.jpg` and `detail.jpg` pack 20 materials into 4 × 5 atlases for shaded color, normal XY and roughness. `ink.webp` contains 16 poster, graffiti, sign and wear textures.
 
 Run `for f in *test.cjs; do node "$f" || exit 1; done` for the navigation, doors, multiplayer, music, voice and solo checks.
@@ -111,6 +112,11 @@ The game uses [CC0 assets from Poly Haven](https://polyhaven.com/license). Meshe
 | Asset | Authors |
 | --- | --- |
 | [Fabric Leather 02](https://polyhaven.com/a/fabric_leather_02) | Poly Haven · CC0, 768 px |
+| [Wooden Picnic Table](https://polyhaven.com/a/wooden_picnic_table) | Ulan Cabanilla |
+| [Painted Wooden Bench](https://polyhaven.com/a/painted_wooden_bench) | Kirill Sannikov |
+| [Dark Wood](https://polyhaven.com/a/dark_wood) | Dario Barresi, Dimitrios Savva, Rico Cilliers |
+| [Metal Plate 02](https://polyhaven.com/a/metal_plate_02) | Rob Tuytel |
+| [Marble 01](https://polyhaven.com/a/marble_01) | Rob Tuytel |
 | [Sofa 02](https://polyhaven.com/a/sofa_02) | Kirill Sannikov |
 | [Coffee Table Round 01](https://polyhaven.com/a/coffee_table_round_01) | Ulan Cabanilla |
 | [Bar Chair Round 01](https://polyhaven.com/a/bar_chair_round_01) | Dairon Sanchez |

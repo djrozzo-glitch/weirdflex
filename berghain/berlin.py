@@ -167,6 +167,10 @@ gravel=mat('asphalt','363638',.37,.14,0,.92)
 inkcode={n:i for i,n in enumerate(mats) if i<26}
 inkcode.update({n:i+26 for i,n in enumerate([glass,violet,sodium,flood,blue,slat,wood,bark,plaster,gravel])})
 inkcode[decal]=36
+oak=mat('Smoked oak','663b24',.51,0,0,3)
+plate=mat('Aged steel','474847',.39,.54,0,4)
+marble=mat('Polished stone','706d68',.28,.1,0,2)
+inkcode.update({oak:37,plate:38,marble:39})
 def label(text,x,y,z,size,m=white,angle=0):
  font=b.data.curves.new('Type','FONT')
  font.body=text;font.align_x='CENTER';font.align_y='CENTER';font.size=size;font.resolution_u=3;font.space_character=1.16
@@ -332,14 +336,38 @@ for i in range(15):
   B(x,-17.6,z,.43,.11,.47,C([silver,iron,dark,chrome]),(sin(i+.8*j)*.4,0,cos(i*.54+j*.34)*.57))
 group='04  /  Säule'
 def backbar(x,y,z,length,accent):
- B(x,y,z+.53,.84,length,1.06,black)
- B(x,y,z+1.112,1.06,length+.07,.11,iron)
- B(x-.537,y,z+.99,.026,length,.022,accent)
- rod((x-.59,y-length/2,z+.21),(x-.59,y+length/2,z+.21),.029,chrome)
+ # Independent panels, recessed kick, rolled edge and supported foot rail.
+ front,top,trim=(oak,oak,brass) if accent==sodium else (plate,marble,chrome) if accent==blue else (plate,plate,silver)
+ B(x,y,z+.53,.804,length,1.06,black)
+ B(x,y,z+1.083,1.035,length+.07,.056,trim)
+ B(x,y,z+1.138,1.06,length+.07,.058,top)
+ B(x-.482,y,z+1.031,.026,length,.022,accent)
+ count=round(length/(.15 if front==oak else .73))
+ pitch=length/count
+ for j in range(count):
+  Y=y-length/2+pitch*(j+.5)
+  B(x-.421,Y,z+.58,.038,pitch-.012,.89,front)
+  if front==plate:
+   for h in [.18,.977]:
+    for k in [-1,1]:
+     u=Y+k*(pitch/2-.044)
+     rod((x-.441,u,z+h),(x-.451,u,z+h),.013,trim,6)
+ B(x-.424,y,z+.118,.053,length,.034,trim)
+ rod((x-.59,y-length/2,z+.21),(x-.59,y+length/2,z+.21),.029,trim)
+ for j in range(7):
+  Y=y+(j-3)*(length-.25)/6
+  rod((x-.43,Y,z+.21),(x-.59,Y,z+.21),.021,trim)
+  rod((x-.44,Y,z+.21),(x-.457,Y,z+.21),.052,trim,10)
+  B(x+1.407,Y,z+1.62,.28,.033,2.77,plate)
+ for j in [-1,0,1]:
+  Y=y+j*length*.31
+  B(x+.23,Y,z+1.172,.38,.76,.01,rubber)
+  for k in range(13):B(x+.23,Y+k*.054-.324,z+1.18,.34,.01,.006,dark)
+  for k in range(3):cyl(x-.225,Y+.45,z+1.17+.005*k,.072,.005,brass if k==2 else black,14)
  B(x+1.7,y,z+1.63,.16,length,3.26,dark)
  for j in range(3):
   Z=z+1.17+.54*j
-  B(x+1.46,y,Z-.04,.47,length,.08,silver)
+  B(x+1.46,y,Z-.04,.47,length,.08,top)
   B(x+1.378,y,Z+.37,.055,length,.041,accent)
   for i in range(int(length*6)):
    Y=y-length/2+.11+i*.162
@@ -350,7 +378,11 @@ def backbar(x,y,z,length,accent):
    B(x+1.321,Y,Z+.10,.021,.081,.094,C([white,brass,red,stone]))
  for i in range(5):
   Y=R(y-length*.43,y+length*.43)
-  cyl(x-.14,Y,z+1.249,.055,.16,silver,10)
+  # Keep the centre of each handoff free. Recessed mouth and turned lip.
+  Y=y+(i-2)*length*.204+(Y-y)*.012
+  rod((x-.10,Y,z+1.167),(x-.10,Y,z+1.335),.037,silver,14,.054)
+  cyl(x-.10,Y,z+1.337,.057,.006,chrome,14)
+  cyl(x-.10,Y,z+1.341,.050,.003,rubber,14)
 backbar(9.33,-6,-5,7,tape)
 sign('SÄULE',9.4,-6,-2.12,2,-pi/2,lamp,.33)
 for y in [-3.6,-7.3]:
@@ -458,7 +490,19 @@ for x in [-15,-19,-21]:
  rod((x,-10,8.84),(x,10,8.84),.21,dark,14)
  for y in range(-9,9,3):rod((x,y,8.84),(x,y+.072,8.84),.24,silver,12)
 backbar(-13.41,-4.75,4,8,sodium)
-B(-15.53,-8.29,4.53,3.46,.92,1.06,black);B(-15.53,-8.29,5.108,3.46,1,.119,iron)
+B(-15.53,-8.29,4.53,3.46,.92,1.06,plate)
+B(-15.53,-8.29,5.108,3.46,1,.119,oak)
+for i in range(22):B(-17.18+i*.157,-7.815,4.563,.139,.032,.88,oak)
+B(-15.53,-7.78,5.017,3.37,.02,.016,sodium)
+# Coasters and a glazed bottle on the low round table.
+for j,(x,y) in enumerate([(-14.34,6.45),(-13.92,6.72)]):
+ cyl(x,y,4.454,.083,.006,rubber,20)
+ cyl(x,y,4.458,.076,.003,brass if j else white,20)
+cyl(-14.34,6.45,4.558,.039,.196,amber,14)
+cyl(-14.34,6.45,4.561,.040,.092,white,14)
+rod((-14.34,6.45,4.656),(-14.34,6.45,4.698),.039,amber,14,.017)
+cyl(-14.34,6.45,4.727,.017,.058,amber,14)
+cyl(-14.34,6.45,4.751,.020,.012,brass,14)
 # Both Panorama sofas use the instanced, UV-mapped Sofa 02 in the web build.
 for x in [-22.57,-13.93]:
  B(x,8.01,5.2,1.19,1.15,2.41,black)
@@ -753,7 +797,17 @@ for i in range(36):
  B(35.76,.63-.481*i,-3.46,.17,.12,3,wood)
 for x,y in [(26.3,-9.41),(33.7,-5.21),(33.7,-14.5),(26.3,-1.5)]:
  cyl(x,y,-4.76,1.47,.48,stone,26)
- cyl(x,y,-4.49,1.52,.092,wood,26)
+ cyl(x,y,-4.527,1.5,.04,plate,48)
+ for j in range(40):
+  a=j*tau/40
+  # Radial boards with a fixed reveal at each joint.
+  pts=[]
+  for Z in [-4.512,-4.444]:
+   for r,joint in [(1.123,-1),(1.513,-1),(1.513,1),(1.123,1)]:
+    theta=a+joint*(pi/40-.004/r)
+    pts.append((x+r*cos(theta),y+r*sin(theta),Z))
+  geo(pts,cf,oak)
+  cyl(x+1.437*cos(a),y+1.437*sin(a),-4.442,.012,.005,silver,6)
  cyl(x,y,-4.41,1.12,.071,bark,24)
  tree(x,y,10.8)
  for i in range(120):
@@ -762,13 +816,7 @@ for x,y in [(26.3,-9.41),(33.7,-5.21),(33.7,-14.5),(26.3,-1.5)]:
   q=V((-.046*sin(a),.046*cos(a),0))
   geo([p-q,p+q,p+V((.47*cos(a),.47*sin(a),R(.25,.91)))],[(0,1,2)],C([bottle,brass,bottle]))
  light('Planter',(x,y,-3.83),(1,.39,.09),52,.65,kind='POINT')
-for x,y in [(26.5,-5.7),(33.6,-10.07)]:
- for j in range(5):B(x+.138*(j-2),y,-4.18,.13,2.92,.109,wood)
- for k in [-1,1]:
-  B(x+k*.82,y,-4.56,.36,2.92,.135,wood)
-  for j in [-1,1]:
-   B(x+k*.82,y+j*1.07,-4.79,.084,.085,.42,iron)
-   B(x+k*.25,y+j*1.07,-4.59,.092,.084,.82,iron)
+# UV-mapped picnic tables and indoor benches are instanced from berlin-props.bin.
 for y in [-11.94,-8,-2]:
  for x in [24.5,35.42]:cyl(x,y,-2.54,.065,4.92,iron,9)
  wire((24.5,y,-.08),(35.42,y,-.08),.93,.018)
@@ -779,11 +827,14 @@ for y in [-11.94,-8,-2]:
  light('Bulbs',(30,y,-1.51),(1,.57,.28),124,3)
 for i in range(13):
  x=27.4+i*.44
- B(x,-.06,-3.76,.38,1.19,2.48,wood) if i<3 or i>9 else B(x,-.45,-4.47,.38,.4,1.06,wood)
+ B(x,-.06,-3.76,.38,1.19,2.48,oak) if i<3 or i>9 else B(x,-.45,-4.47,.38,.4,1.06,oak)
 # Open service hatch in the garden kiosk.
-B(30.04,-.46,-3.89,3.1,.56,.11,iron)
+B(30.04,-.46,-3.89,3.1,.56,.11,oak)
+B(30.04,-.745,-3.92,3.11,.02,.038,plate)
+for i in range(20):B(28.59+i*.152,-.683,-4.47,.138,.059,1.014,oak)
+B(30.04,-.726,-4.87,3.12,.038,.097,plate)
 B(30.04,.59,-3.76,3.12,.12,2.48,dark)
-B(30.04,-.06,-2.7,3.12,1.19,.36,wood)
+B(30.04,-.06,-2.7,3.12,1.19,.36,plate)
 B(30.04,-.53,-2.9,3.05,.05,.035,lamp)
 for x in [28.85,29.03,30.77,30.94]:
  cyl(x,-.48,-3.727,.05,.21,amber,9)
@@ -903,9 +954,11 @@ def restroom(i,r):
   light('Washlight',P(a,1.17,1.96),(1,.79,.48),36,1.5,P(a,.32,.92))
  if i==0:
   basin(e+1.29,2.4)
-  tile(3.564,2.19,.54,1.48,.74,1.08,dark)
-  tile(3.564,2.19,1.124,1.57,.82,.09,chrome)
-  tile(3.564,2.574,.78,1.41,.016,.028,neon)
+  tile(3.564,2.19,.54,1.48,.74,1.08,plate)
+  for k in range(9):tile(2.93+k*.158,2.576,.49,.141,.032,.81,oak)
+  tile(3.564,2.601,.107,1.48,.044,.08,silver)
+  tile(3.564,2.19,1.124,1.57,.82,.09,marble)
+  tile(3.564,2.599,.967,1.41,.016,.028,neon)
   tile(3.564,.32,1.86,1.52,.117,1.63,rubber)
   for j in range(2):
    tile(3.56,.54,1.27+.45*j,1.44,.38,.04,iron)
@@ -916,15 +969,10 @@ def restroom(i,r):
     cyl(*P(a,.538,h+.272),.026,.082,iron,7)
     tile(a,.60,h+.12,.083,.012,.07,white)
   txt('KLOBAR',3.56,.39,2.33,.203,lamp,True)
-  tile(left+.297,2.831,.38,.49,1.51,.19,black)
-  tile(left+.296,2.831,.49,.5,1.51,.083,red)
   wallArt(5,left+.086,2.85,1.599,1.73,1.52,3,.03)
   sign('PANORAMA   /   UP',*P(left+.07,.81,2.44),1.53,pi/2,lamp,.116)
  elif i==1:
   basin(e+1.33,right-.22)
-  tile(-1.85,.57,.292,3.38,.575,.367,iron)
-  tile(-1.85,.57,.505,3.43,.591,.11,wood)
-  tile(-1.85,.365,.81,3.43,.125,.54,red)
   wallArt(6,-1.69,.269,1.93,2.86,1.51,0)
   sign('BERGHAIN   /   DOWN',*P(right-.06,6.46,2.45),1.53,-pi/2,lamp,.112)
  else:

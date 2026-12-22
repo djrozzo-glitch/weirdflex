@@ -5,7 +5,7 @@ const mesh=Buffer.from(require('./geometry.js')(gunzipSync(readFileSync(__dirnam
 assert.equal(mesh.length%42,0)
 const tops=[]
 for(let i=0;i<mesh.length;i+=42){
- assert(mesh[i+9]<=36)
+ assert(mesh[i+9]<=39)
  if(mesh.readInt8(i+8)!==126)continue
  const a=[0,14,28].map(k=>mesh.readInt16LE(i+k)/480)
  const c=[0,14,28].map(k=>mesh.readInt16LE(i+k+2)/480)
@@ -83,7 +83,7 @@ for(const {model,first,count,places} of b.props(Haven)){
  end+=count
  for(let p=first*14;p<end*14;p+=42){
   const id=props[p+9]
-  assert(id>=40&&id<=67&&id!==55&&id!==58)
+  assert(id>=40&&id<=70&&id!==55&&id!==58)
   assert.equal(id,props[p+23]);assert.equal(id,props[p+37])
  }
 }
@@ -143,3 +143,27 @@ for(const c of columns){
  for(const k of [0,1])assert.ok(Math.max(...c.ink.map(a=>a[k]))<Math.min(...c.light.map(a=>a[k])))
 }
 console.log('PASS posters in front of and below the strips on all 24 columns')
+
+// A sit target must land on a real plank in the deployed instanced mesh.
+const furniture=b.props(Haven).filter(p=>['painted_wooden_bench','wooden_picnic_table'].includes(p.model))
+const sitting=b.seats.filter(s=>['Klobar','Panorama','Picnic'].includes(s.name))
+assert.equal(sitting.length,18)
+for(const seat of sitting){
+ let supported=false
+ for(const {first,count,places} of furniture)for(const [x,y,z,u,v] of places){
+  if(seat.z!==z||Math.hypot(seat.x-x,seat.y-y)>2)continue
+  const scale=Math.hypot(u,v)
+  for(let i=14*first;i<14*(first+count);i+=42){
+   if(props.readInt8(i+8)<110)continue
+   const pts=[i,i+14,i+28].map(j=>{
+    const [a,d,h]=[0,2,4].map(k=>props.readInt16LE(j+k)/4096)
+    return [x+u*a-v*d-seat.x,y+v*a+u*d-seat.y,h*scale]
+   })
+   if(pts.some(p=>Math.abs(p[2]-seat.height)>.025))continue
+   const cross=pts.map(([a,d],k)=>a*pts[(k+1)%3][1]-d*pts[(k+1)%3][0])
+   if(cross.every(t=>t>=-1e-8)&&cross.some(t=>t>1e-8)){supported=true;break}
+  }
+ }
+ assert.ok(supported,'No seat surface at '+seat.name+' '+seat.id)
+}
+console.log('PASS 18 seat anchors on the new Poly Haven benches and picnic tables')

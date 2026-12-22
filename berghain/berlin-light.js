@@ -142,6 +142,13 @@ const BerlinLight=`
    }
    haze=mix(vec3(.033,.044,.088),vec3(.116,.011,.013),smoothstep(0.,1.,D.y))*min(1.,dist*.06);
   }
+  if(furnishing||I==42){
+   float edgeLight=pow(1.-clamp(dot(n,-D),0.,1.),3.);
+   float glint=pow(max(0.,dot(ray,normalize(vec3(.44,.16,.88)))),mix(38.,6.,rough));
+   vec3 bounce=lit/(1.+lit);
+   c=c*(.74+.34*max(0.,n.z)+.1*abs(n.y))+
+      bounce*(.12+edgeLight*.44+glint*.71)*(1.-rough)*(I==38||I==39?.78:.29);
+  }
   // Keep the sofa mesh's baked seams and normal map under the leather grain.
   if(I==40||(I==11&&P.x< -9.35&&P.x> -10.9&&P.z< -4.25&&P.y> -8.3&&P.y< -2.6)){
    vec3 hide=texture(leather,p*.87).rgb;
