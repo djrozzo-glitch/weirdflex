@@ -3,7 +3,7 @@ const {speakerField,bearing}=require('node:vm').runInNewContext(
  require('node:fs').readFileSync('space.js','utf8')+';({speakerField,bearing})')
 assert.ok(bearing(0,0,0,4,0)>.9)
 assert.ok(bearing(0,0,Math.PI/2,0,4)<-.9)
-for(const [hall,x,y,z] of [[0,3,8,0],[1,8.5,-35,4]]){
+for(const [hall,x,y,z] of [[0,3,8,0],[1,3,8,8]]){
  const near=speakerField(hall,x,y,z,0),far=speakerField(hall,x,0,z,0)
  assert.ok(near.gain>far.gain&&near.send<far.send)
  assert.ok(near.pan>.1)

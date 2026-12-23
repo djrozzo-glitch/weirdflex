@@ -32,7 +32,7 @@ for(const [i,p] of trips){
  const t=1798040000+p.pickup-p.offset
  assert.deepEqual(sample(i,t),late.sample(i,t))
 }
-assert.deepEqual(visits,new Set(['0>4','4>0']))
+assert.deepEqual(visits,new Set(['0>8','8>0']))
 assert.equal(bars.size,4)
 assert.equal(staff.size,B.barStaff.length)
 // Sample the full common cycle of the six dance-floor routes.

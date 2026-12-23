@@ -1,6 +1,6 @@
 // Speaker centres follow the front and rear stacks in berlin.py.
 const stacks=[[[4.05,8.91,2.6],[-4.05,8.91,2.6],[5.42,-4.14,2],[-5.42,-4.14,2]],
- [[9.67,-35.21,5.4],[1.03,-35.21,5.4]]]
+ [[-4.37,8.01,9.4],[4.27,8.01,9.4]]]
 function bearing(x,y,yaw,px,py){
  const u=px-x,v=py-y
  return (u*Math.cos(yaw)-v*Math.sin(yaw))/Math.hypot(u,v,1)
@@ -90,7 +90,7 @@ function clubSpace(ac,bus,filter,outputs){
    target(level.gain,field.gain)
    target(send.gain,field.send)
   })
-  const zone=Berlin.zone(x,y,z),wc=zone>=7&&zone<=9,outdoor=zone===0||zone===6
+  const zone=Berlin.zone(x,y,z),wc=zone>=7&&zone<=8,outdoor=zone===0||zone===6
   let nearest=Infinity,bar
   for(const [,px,py,pz] of Berlin.barStaff){
    const d=Math.hypot(px-x,py-y,3*(pz-z))
@@ -114,7 +114,7 @@ function clubSpace(ac,bus,filter,outputs){
    steps-=.8;side*=-1
    const rate=.91+Math.random()*.16
    play(shoe,ambience,side*.14,.175,rate)
-   if(y<12&&(z> -5&&z<0||z>0&&z<4))play(metal,ambience,side*.16,.096,rate)
+   if(y<12&&(z> -5&&z<0||z>0&&z<8))play(metal,ambience,side*.16,.096,rate)
   }
  }
  function stop(){

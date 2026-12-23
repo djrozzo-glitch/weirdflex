@@ -2,7 +2,7 @@
 
 [Berghain 2.0](https://weirdflex.online/berghain2/) · [Original](https://weirdflex.online/berghain/)
 
-## Three levels
+## Two dance floors and a gallery
 
 The three hand-drawn plans define the two opposite flights of stairs, the entrance, garden, bars and DJ positions. Dimensions and the retained Klobar are interpretive. The architecture uses board-marked concrete, steel, aluminium, rubber and brass inspired by [studio karhard](https://www.karhard.de/projects/berghain). [Nader’s tour](https://nader.io/projects/berghain/?view=panorama&time=morning) informed window placement and daylight. No tour assets are included.
 
@@ -18,7 +18,7 @@ Walk straight past Sven at the entrance. Bartenders work behind the counters at 
 
 ### Find your way
 
-From the entrance, the coat check is ahead on the right. The door in the right wall leads to the garden. Take the steel stairs on the left straight up to Berghain. Facing the DJ, Eisbar is on your right. The staircase in the opposite rear corner leads to Panorama Bar. At the top, look toward the DJ to see windows on your left and the bar on your right.
+From the entrance, the coat check is ahead on the right. The door in the right wall leads to the garden. Take the steel stairs on the left straight up to Berghain. Facing the DJ, Eisbar is on your right. To walk the gallery around the double-height hall, climb the narrow stairs along the left wall. For Panorama Bar, take the wide stairs at the back right, cross the landing to the other end and turn back up the second flight. At the top, look toward the DJ to see windows on your left and the bar on your right.
 
 Press **G** or tap the floor name to open the map. It shows both sets and the music changes smoothly as you walk between floors. End your set or leave the DJ queue before jumping to another floor.
 

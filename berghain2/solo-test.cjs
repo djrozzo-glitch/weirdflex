@@ -39,7 +39,7 @@ async function test(){
   game.send({t:'booth',hall})
   const p=last('state').people[0],desk=Room.consoles[hall]
   assert.equal(last('state').stages[hall].dj,id)
-  assert.ok(desk.near(p));assert.equal(p.yaw,hall?0:Math.PI)
+  assert.ok(desk.near(p));assert.equal(p.yaw,Math.PI)
   for(const [key,value] of [['track',hall?3:ClubLibrary.initial],['play',1],['fade',1]]){
    game.send({t:'mix',hall,side:1,key,value})
   }

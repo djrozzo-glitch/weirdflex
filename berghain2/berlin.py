@@ -127,7 +127,7 @@ def light(name,p,c,power,size=1,aim=None,kind='AREA',height=None):
   p=frontPoint(p)
   if aim:aim=frontPoint(aim)
  elif group.startswith(('08 ','09 ','15 ')):
-  def place(q):return (q[0]-12.5,q[1]-16,q[2]) if group.startswith('15 ') else (-12.9-q[0],-27.2-q[1],q[2])
+  def place(q):return (q[0]-12.5,q[1]-16,q[2]) if group.startswith('15 ') else (18.2+q[0],q[1],q[2]+4)
   p=place(p)
   if aim:aim=place(aim)
  o=b.data.objects.new(name,a);s.collection.objects.link(o);o.location=p
@@ -173,7 +173,7 @@ s.world.node_tree.nodes.get('Background').inputs[1].default_value=.31
 s.camera=camera('Entry',(0,-54,-2.85),(0,-38,3),23)
 camera('Desk',(0,-36,-3.38),(-3,-19,-2.75),19)
 camera('Main',(-9.2,-9,1.66),(0,9,3.8),18)
-camera('Panorama',(9.2,-18,5.65),(5,-33,5.8),18)
+camera('Panorama',(-3.9,-9.2,9.65),(0,6,9.8),18)
 glass=mat('wire glass','243449',.17,.73)
 violet=mat('prism','bd99fe',.28,0,1.8)
 sodium=mat('sodium','ff8642',.4,0,2.6)
@@ -392,77 +392,65 @@ vs=groups[group][0];start=len(vs)
 steps(0,3.2,0,0,4,24)
 for i in range(start,len(vs)):
  x,y,z=vs[i];vs[i]=V((9.2-x,-10-y,z))
-for side in [-1,1]:
- for x in [7.6,10.8]:
-  B(side*x,-14.5 if side<0 else -13.6,1,.14,9 if side<0 else 7.2,12,cement)
- for j in range(5 if side>0 else 6):
+steps(-3.9,3.2,-17.2,4,4,24)
+for cx,y0,length,base,direction in [(-9.2,-19,9,-5,1),(9.2,-17.2,7.2,0,-1),(-3.9,-17.2,7.2,4,1)]:
+ for x in [cx-1.6,cx+1.6]:B(x,y0+length/2,base+4.4,.14,length,8.8,cement)
+ B(cx,y0+length/2,base+8.67,3.2,length,.26,stone)
+ for j in range(round(length/1.62)):
   y=-10.64-j*1.62
-  z=(-10-y)*4/7.2 if side>0 else (y+10)*5/9
-  B(side*10.67,y,z+.42,.052,.65,.045,lamp)
-  light('Step',(side*10.35,y,z+.68),(.48,.62,1),30,.5,kind='POINT')
-B(-9.2,-14.5,4.18,3.2,9,.31,stone)
-B(9.2,-13.6,7.7,3.2,7.2,.3,stone)
-B(0,-10,12.65,22.64,.24,9.7,cement)
-B(0,-10,5.64,15.2,.24,4.32,stone)
-B(-9.2,-10,5.9,3.2,.24,3.8,cement)
-B(9.2,-10,5.9,3.2,.24,3.8,cement)
+  z=base+((y-y0) if direction>0 else (-10-y))/1.8
+  B(cx-1.47,y,z+.42,.052,.65,.045,lamp)
+  light('Step',(cx-1.15,y,z+.68),(.48,.62,1),30,.5,kind='POINT')
+# Return landing, enclosed behind the washrooms
+B(2.65,-18.55,3.83,16.3,2.7,.34,stone)
+B(2.65,-18.55,8.67,16.3,2.7,.26,stone)
+for x in [-5.5,10.8]:B(x,-18.55,6.3,.14,2.7,4.6,cement)
+B(2.65,-19.9,6.3,16.3,.16,4.6,cement)
+B(2.65,-17.2,6.3,9.9,.14,4.6,cement)
+for x in [-4,0,4,8]:
+ B(x,-19.78,5.22,2.8,.045,.045,lamp)
+ light('Turn',(x,-19.4,5.3),(1,.49,.21),64,.75,kind='POINT')
+B(0,-10,5.55,22.64,.24,4.14,stone)
 for x,w in [(-7.12,.96),(5.13,4.94),(-11,.4),(11,.4)]:B(x,-10,1.74,w,.22,3.48,cement)
-B(0,12.12,8.75,23,.29,17.5,cement)
-B(-11.25,1,8.75,.34,22,17.5,cement)
+B(0,12.12,3.8,23,.29,7.6,cement)
+B(-11.25,1,3.8,.34,22,7.6,cement)
 group='06  /  Turbinenhalle'
 B(0,5.5,-.169,22.64,13,.338,floor)
 B(0,-5.5,-.169,22.64,9,.338,floor)
-B(0,1,17.76,23,22.5,.48,stone)
-# Continuous crane rails, bridge and travelling hoist
-for side in [-1,1]:
- x=side*7.7
- for z in [12.4,13.24]:B(x,1,z,.62,21,.11,iron)
- B(x,1,12.82,.14,21,.76,red)
- for y in [-7,-3,1,5,9]:B(x,y,12.25,1.65,.53,.21,dark)
-for y in [3.1,4.45]:
- B(0,y,13.82,16,.25,1,red)
- for z in [13.3,14.34]:B(0,y,z,16,.49,.11,dark)
- for x in range(-7,8):B(x,y-.15,13.82,.06,.1,.98,iron)
-B(2,3.77,13.25,2.15,2,.61,iron)
-for x in [1.71,2.29]:rod((x,3.8,13),(x,3.8,9.1),.027,dark)
-B(2,3.8,9.1,.86,.46,.5,brass)
-
+B(0,1,7.6,22.64,22,.12,stone)
+# Gallery with an open stairwell in the west aisle
+steps(-10.2,1.52,-6,0,4,24)
+def deck(a,b,c,d):
+ B((a+b)/2,(c+d)/2,3.9,b-a,d-c,.2,iron)
+deck(-11.08,11.08,-10,-8)
+deck(-11.08,11.08,9.8,12)
+deck(8.7,11.08,-8,9.8)
+deck(-9.44,-7.95,-8,9.8)
+deck(-11.08,-9.44,-8,-6)
+deck(-11.08,-9.44,1.2,9.8)
+for x,y,X,Y in [(-7.95,-8,8.7,-8),(-7.95,9.8,8.7,9.8),(-7.95,-8,-7.95,9.8),(8.7,-8,8.7,9.8),(-11,-6,-9.44,-6)]:
+ rail(x,y,X,Y,4,4)
+ beam((x,y,3.8),(X,Y,3.8),.13,.34,dark)
+ beam((x,y,3.66),(X,Y,3.66),.14,.022,lamp)
+rail(-9.44,-6,-9.44,1.2,4,4)
+camera('Gallery',(-8.66,-7.32,5.55),(1,4,1.32),19)
 for x in [-7.12,7.12]:
  for y in [-6.87,-3.6,1.6,6]:
-  B(x,y,8.75,.77,.88,17.5,cement)
+  B(x,y,3.8,.77,.88,7.6,cement)
   B(x,y,.49,.87,.94,.98,stone)
-  B(x,y,8.4,1.08,1.12,.72,iron)
-  B(x,y,16.76,1.32,1.44,.76,stone)
+  B(x,y,7.16,1.08,1.12,.72,iron)
   for j in [-1,1]:
-   B(x+j*.331,y-.445,4.2,.051,.041,8.3,iron)
+   B(x+j*.331,y-.445,3.8,.051,.041,7.4,iron)
   B(x,y-.445,3.21,.051,.01,1.26,tape if x<0 else blue)
-  art(9,x,y-.458,5.8,.59,3.8)
+  art(9,x,y-.458,5.65,.59,3.6)
   for j in range(3):art(C([0,2,3,7]),x,y-.458-j*.01,1.39+j*.4,.47,.71,0,R(-.15,.15))
- for y in [-8,-3,2,7,11]:
-  B(0,y,16.51,22,.33,.72,iron)
-  for j in range(10):beam((-11+j*2.2,y,16.11),(-8.8+j*2.2,y,17.42),.12,.12)
-for side in [-1,1]:
- for j in range(3):
-  x=side*(6.01-j*.59);z=10.35+j*.69
-  rod((x,-10,z),(x,12,z),.38-j*.084,silver if j==0 else iron,18)
-  for y in range(-9,12,3):rod((x,y,z),(x,y+.093,z),.44-j*.084,dark,14)
- for y in [-8,-4,2,6]:
-  wire((side*7,y,8.41),(side*1.2,y+.46,11.21),1.6,.037)
-for j in range(-5,6):
- x=j*1.87
- if j!=5:B(x,11.91,9.61,.38,.27,14.4,stone)
- else:B(x,11.91,10.3,.38,.27,13.02,stone)
- B(x,11.73,11.33,.047,.045,7.91,tape if j%2 else iron)
- B(x,-9.9,10.22,.25,.35,14.4,iron)
-for z in [8.14,14.3]:
- B(0,11.35,z,21,.82,.16,dark)
- rail(-10.4,10.98,10.4,10.98,z,z)
+ for y in [-8,-3,2,7,11]:B(0,y,7.29,22,.33,.46,iron)
 light('White cut',(0,8,7.4),(.7,.82,1),820,3,(1,0,0))
 for i in [-1,1]:
  light('Hall',(-6*i,1,5),(.25,.36,1) if i<0 else (1,.03,.01),500,2,kind='POINT')
  light('Booth',(i*3,10,3),(1,.03,.005),470,2,(i*3,12,3))
 group='07  /  Eisbar'
-B(11.25,1,10.85,.35,22,13.3,stone)
+B(11.25,1,5.9,.35,22,3.4,stone)
 for y,d in [(-8.22,3.56),(9.72,4.56)]:B(11.25,y,2.1,.35,d,4.2,cement)
 B(13.45,.5,-.17,4.9,13.9,.34,floor)
 B(13.45,.5,4.31,4.9,13.9,.26,stone)
@@ -1112,7 +1100,7 @@ for i,r in enumerate(records):restroom(i,r)
 
 # Panorama looks back toward the main hall. The garden opens off the east wall.
 for name,(vs,fs,ms) in groups.items():
- if name.startswith(('08 ','09 ','12c ')):vs[:]=[V((-12.9-x,-27.2-y,z)) for x,y,z in vs]
+ if name.startswith(('08 ','09 ','12c ')):vs[:]=[V((18.2+x,y,z+4)) for x,y,z in vs]
  if name.startswith('15 '):vs[:]=[V((x-12.5,y-16,z)) for x,y,z in vs]
 group='14  /  Sky surround'
 B(-6,-10,10,120,110,82,sky)

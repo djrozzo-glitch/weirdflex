@@ -25,13 +25,13 @@ const latest=t=>received[0].findLast(m=>m.t===t)
 assert.equal(new Set(latest('state').people.map(p=>[p.x,p.y].join())).size,15)
 for(const p of latest('state').people)assert(Number.isFinite(Berlin.ground(p.x,p.y,p.z)),JSON.stringify(p))
 assert(Room.valid(Room.code()))
-// The foyer is directly beneath Panorama.
-for(const [id,z] of [[1,-5],[2,4],[4,999]]){
- hub.recv(id,{t:'move',x:id===4?6.6:4,y:id===4?9.46:-27,z,yaw:0})
+// The main floor is directly beneath Panorama.
+for(const [id,z] of [[1,0],[2,8],[4,999]]){
+ hub.recv(id,{t:'move',x:id===4?6.6:0,y:id===4?9.46:2,z,yaw:0})
 }
 hub.tick()
 const positions=latest('poses').people
-assert.deepEqual(positions.slice(0,2).map(p=>p.z),[-5,4])
+assert.deepEqual(positions.slice(0,2).map(p=>p.z),[0,8])
 assert.equal(positions[3].z,.51)
 const booth=id=>hub.recv(id,{t:'booth'})
 const control=(id,key,value,side=0)=>hub.recv(id,{t:'mix',hall:0,key,value,side})
@@ -44,7 +44,7 @@ function assertBooth(id){
  assert(Math.cos(who.yaw)<-.999)
  assert.equal(who.dance,0)
 }
-booth(1);assert.equal(latest('state').stages[0].dj,null)
+booth(2);assert.equal(latest('state').stages[0].dj,null)
 for(const id of clients)if(id)hub.recv(id,{t:'move',x:0,y:2,z:0,yaw:0})
 hub.recv(3,{t:'dance',d:4})
 booth(3);assertBooth(3)

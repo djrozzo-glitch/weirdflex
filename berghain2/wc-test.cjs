@@ -12,9 +12,9 @@ for(let i=0;i<mesh.length;i+=14){
  // The first door starts at 1/32. Smaller tags belong to the two DJ booths.
  if(mesh.readUInt16LE(i+10)/65535<.02){
   const tag=mesh.readUInt16LE(i+10)/256,level=mesh.readUInt16LE(i+12)/65535
-  const hall=Number(z>4),localX=hall?5.3-x:x
+  const hall=Number(z>4),localX=x
   assert.ok([1,2,3].includes(tag))
-  assert.ok(Math.abs(y-(hall?-35.06:9.21))<.32&&Math.abs(z-(hall?5.23:1.9))<.08)
+  assert.ok(Math.abs(y-(hall?7.86:9.21))<.32&&Math.abs(z-(hall?9.23:1.9))<.08)
   if(tag===1){
    assert.ok(level===0||level===1)
    assert.ok(Math.abs(localX-.068-(level?1.222:-1.222))<.065)
@@ -45,9 +45,9 @@ function route(steps){
   }
  }
 }
-const main=[-4.05,-12,0],pano=[4.66,-15.2,4]
+const main=[-4.05,-12,0],pano=[.64,-12,8]
 route([[0,-8.25,0],[-4.05,-8.25,0],main])
-route([[9.2,-19,4],[4.66,-19,4],pano])
+route([[-3.9,-8,8],[.64,-8,8],pano])
 for(const [i,r] of rooms.entries()){
  const start=[main,pano][i]
  assert.equal(B.zone(...start),7+i)

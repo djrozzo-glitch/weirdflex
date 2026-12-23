@@ -15,16 +15,16 @@ const BerlinLight=`
   if(I==34)m.rgb=vec3(.391,.36,.33);
   if(I==35)m.rgb=vec3(.046,.044,.058);
   bool outFront=P.y< -38.01||I==19||I==33;
-  bool pano=P.y< -17.19&&P.z>3.71;
+  bool pano=P.y>=-10.12&&P.z>7.65;
   bool lower=P.z<-.37;
   float grainy=clamp(1.+(f-.5)*2.1+.36*(det-.5),.23,1.8);
   if(I==34||I==35||I==33)k=grainy;
-  bool wing=P.z>=-.05&&P.z<7.58&&P.y< -9.85&&P.y>=-17.2&&P.x> -6.75&&P.x<7.24;
+  bool wing=P.y< -9.85&&P.y>=-17.2&&((P.z>=-.05&&P.z<3.75&&P.x> -6.75&&P.x<2.74)||(P.z>7.7&&abs(P.x-1.85)<3.8));
   if(wing){
    bool upper=P.z>3.74;
-   float z=upper?P.z-4.:P.z;
-   float d=upper?P.y+17.2:-10.-P.y;
-   float u=upper?3.45-P.x:P.x+2.;
+   float z=upper?P.z-8.:P.z;
+   float d=-10.-P.y;
+   float u=upper?P.x-1.85:P.x+2.;
    float w=upper?3.72:4.65;
    float along=mod(u+w,1.86)-.93;
    vec3 tint=(upper?vec3(1.,.51,.19):vec3(1.,.052,.014));
@@ -94,16 +94,16 @@ const BerlinLight=`
    bool lounge=I==40;
    float lift=show.z;
    float pool=daylight(P,lift)*lift;
-   float bounce=exp(-.16*abs(P.x-10.5));
-   float facing=max(.0,dot(n,normalize(vec3(1.,.24,.48))));
+   float bounce=exp(-.16*abs(P.x+5.2));
+   float facing=max(.0,dot(n,normalize(vec3(-1.,.24,.48))));
    lit=vec3(.22,.071,.089)+vec3(1.,.54,.32)*.24*bounce;
    lit+=vec3(1.,.77,.57)*(lift*1.45*bounce+pool*(1.55+5.4*facing));
-   lit+=amber*12./(.74+sq((P-vec3(.08,-27.95,6.32))*vec3(1.,.23,1.)));
-   lit+=vec3(.78,.037,.086)*(1.+beat)*4.9/(1.+sq((P-vec3(5.3,-35.72,6.94))*vec3(.41,.72,1.)));
+   lit+=amber*12./(.74+sq((P-vec3(5.22,.75,10.32))*vec3(1.,.23,1.)));
+   lit+=vec3(.78,.037,.086)*(1.+beat)*4.9/(1.+sq((P-vec3(0.,8.52,10.94))*vec3(.41,.72,1.)));
    float scatter=pow(max(0.,sin(4.7*P.z+7.7*P.x+t)*sin(P.y*8.+t*.37-P.x*3.)),14.);
    if(!lounge)lit+=vec3(1.,.7,.45)*scatter*1.72;
    c=m.rgb*k*lit;
-   if(I==31)c=morning(vec3(vec2(-12.9,-27.2)-E.xy,E.z),vec3(-D.xy,D.z),t)*(.24+.08*lift);
+   if(I==31)c=morning(E-vec3(18.2,0.,4.),D,t)*(.24+.08*lift);
    if(I==2)c+=vec3(1.,.73,.46)*pool*.49*grainy;
    if(I>=22&&I<=25)c=m.rgb*(.25+amber*pow(abs(ray.x),6.)*5.+vec3(.98,.85,1.)*pow(max(0.,sin(18.*ray.z+t*2.)),17.)*4.);
    if(I==2)c+=vec3(.68,.23,.09)*pow(max(.0,-ray.x),4.)*.18*grainy;
@@ -112,6 +112,7 @@ const BerlinLight=`
    vec2 grid=mod(P.xy+vec2(0.,1.),6.)-3.;
    lit=vec3(.13,.11,.105)+amber*8./(1.3+sq(vec3(grid,P.z+2.)));
    if(P.y> -19.2&&abs(P.x)>7.5)lit=moon*(.26+2.4/(.7+sq(vec2(abs(P.x)-10.6,mod(P.y+1.,1.62)-.81))));
+   if(P.z>=3.8&&P.y< -17.15)lit=amber*(.34+2.2/(.74+sq(vec2(P.y+19.8,P.z-5.22))));
    c=m.rgb*lit*k;
    haze=amber*.022*min(1.,dist*.06);
   }else{
@@ -174,14 +175,14 @@ const BerlinLight=`
      vec3 q=D*length(to)-to;
      c+=vec3(.75,.82,1.)*1.03/(.12+sq(q))*smoothstep(length(to)-1.,length(to),dist);
     }
-   }else if(E.x> -11.15&&E.y> -10.&&E.y<12.25&&E.z>.5&&E.x<11.3)c+=fogLight(E,D,dist)*.81;
-   else if(pano&&E.z>4.&&E.y< -17.2&&show.z>.001){
+   }else if(E.x> -11.15&&E.y> -10.&&E.y<12.25&&E.z>.5&&E.z<7.66&&E.x<11.3)c+=fogLight(E,D,dist)*.81;
+   else if(pano&&E.z>8.&&E.y> -10.&&show.z>.001){
     float mist=0.;
     for(int j=0;j<7;j++){
      vec3 q=E+D*(dist*(float(j)+.5)/7.);
      mist+=daylight(q,show.z);
     }
-    float halo=pow(max(0.,dot(D,normalize(vec3(1.,.24,.33)))),5.);
+    float halo=pow(max(0.,dot(D,normalize(vec3(-1.,.24,.33)))),5.);
     c+=vec3(1.,.72,.49)*(I==31?.12:1.)*show.z*min(dist,15.)*(.006+mist*(.006+.021*halo));
    }
   }

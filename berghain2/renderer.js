@@ -28,7 +28,7 @@ void main(){
    bool pano=P.z>4.;
    vec4 state=consoleData[pano?1:0];
    if(tag==1){
-     vec2 hub=(pano?vec2(5.3,-35.056):vec2(0.,9.206))+(pano?-1.:1.)*vec2(.068+mix(-1.222,1.222,st.y),0.);
+     vec2 hub=(pano?vec2(0.,7.856):vec2(0.,9.206))+vec2(.068+mix(-1.222,1.222,st.y),0.);
      float a=st.y>.5?state.x:state.y;
      mat2 r=mat2(cos(a),-sin(a),sin(a),cos(a));
      P.xy=hub+r*(P.xy-hub);
@@ -36,9 +36,9 @@ void main(){
    }else if(st.y>(tag==2?state.w:state.z)) I=5;
  }
  // Raise the slats together for a brief wash of morning light.
- if(I==10 && abs(P.x-10.51)<.077 && P.z>4.7 && P.z<8.57){
+ if(I==10 && abs(P.x+5.21)<.077 && P.z>8.7 && P.z<12.57){
    float openAmount=show.z;
-   P.z=mix(P.z,8.56,.86*openAmount);
+   P.z=mix(P.z,12.56,.86*openAmount);
  }
  if(I>=40 && I!=58){
    mat2 rotation=mat2(turn.x,turn.y,-turn.y,turn.x);
@@ -106,7 +106,7 @@ vec3 morning(vec3 eyePos,vec3 dir,float t){
 }
 // Project each of the five apertures onto the room, softening with distance.
 float daylight(vec3 p,float lift){
- p.xy=vec2(-12.9,-27.2)-p.xy;
+ p-=vec3(18.2,0.,4.);
  float x=max(0.,p.x+23.41);
  float y=p.y-.24*x,z=p.z+.48*x;
  float side=abs(y-3.86*clamp(round(y/3.86),-2.,2.));
@@ -126,7 +126,7 @@ float sq(vec2 v){return dot(v,v);}
 float sq(vec3 v){return dot(v,v);}
 void main(){
  if(I==64)discard;
- if(pass==1 && (P.z<mirrorZ+.006||(mirrorZ>0.?P.y> -17.2:P.y< -10.))) discard;
+ if(pass==1 && (P.z<mirrorZ+.006||P.y< -10.||(mirrorZ==0.&&P.z>7.66))) discard;
  if(I==58){
    float r=length(st*2.-1.);
    frag=vec4(.023,.014,.028,.64*(1.-smoothstep(.21,1.,r)));

@@ -8,7 +8,7 @@ const join=()=>hub.join({},m=>{
  if(m.t==='mix')changes.push(structuredClone(m))
 })
 const send=(id,t,hall,data={})=>hub.recv(id,{t,hall,...data})
-const upstairs=id=>send(id,'move',1,{x:5,y:-30,z:4,yaw:0})
+const upstairs=id=>send(id,'move',1,{x:0,y:3,z:8,yaw:0})
 const [main,pano,upper,lower]=Array.from({length:4},join)
 for(const id of [main,lower])send(id,'move',0,{x:0,y:2,z:0,yaw:0})
 send(main,'booth',0)
@@ -51,23 +51,23 @@ const desk=Room.consoles[1]
 const spots=[desk.booth,...desk.waitingSpots]
 assert.equal(new Set(spots.map(p=>[p.x,p.y].join())).size,Room.limit)
 for(const p of spots){
- assert.equal(B.ground(p.x,p.y,p.z),4)
+ assert.equal(B.ground(p.x,p.y,p.z),8)
  assert.ok(desk.near(p))
  assert.equal(B.hallAt(p),1)
 }
-let pos=[5.3,-32.2,4]
-for(const [dx,dy] of [[3.1,0],[0,-3.96],[-3.1,0],[3.1,0],[0,3.96],[-3.1,0]]){
+let pos=[0,5,8]
+for(const [dx,dy] of [[-3.1,0],[0,3.96],[3.1,0],[-3.1,0],[0,-3.96],[3.1,0]]){
  const [x,y]=pos
  pos=B.walk(...pos,dx,dy)
- assert.ok(Math.hypot(pos[0]-x-dx,pos[1]-y-dy)<1e-6&&pos[2]===4)
+ assert.ok(Math.hypot(pos[0]-x-dx,pos[1]-y-dy)<1e-6&&pos[2]===8)
 }
 for(const x of [8.2,9.2,9.98])for(const direction of [1,-1]){
  let prev=direction>0?0:1
- for(let i=0;i<=72;i++){
-  const y=-10-(direction>0?i:72-i)/10,z=B.ground(x,y,4)
-  const q=B.blend(x,y,z)
+ for(let i=0;i<=144;i++){
+  const j=direction>0?i:144-i,y=-17.2+Math.abs(j-72)/10,z=B.ground(j<72?x:5.3-x,y,j/18)
+  const q=B.blend(j<72?x:5.3-x,y,z)
   assert.ok(Number.isFinite(z)&&(q-prev)*direction>=0&&Math.abs(q-prev)<.022)
-  if(i===36)assert.ok(Math.abs(q-.5)<1e-6)
+  if(i===72)assert.ok(Math.abs(q-.5)<1e-6)
   prev=q
  }
  assert.equal(prev,direction>0?1:0)

@@ -14,7 +14,7 @@ assert.equal(inbox.at(-1).t,'blocked')
 assert.ok(!cup())
 for(const [i,[name,x,y,z]] of B.barStaff.entries()){
  const end=['Klobar','Garten'].includes(name)
- const spot=[x-(end?0:name==='Panorama Bar'?-2.2:2.2),y-(end?2.2:0),z]
+ const spot=[x-(end?0:2.2),y-(end?2.2:0),z]
  assert.equal(B.ground(...spot),z,name)
  move(...spot)
  for(const bad of [-1,3,'1',.5,null]){order(bad);assert.ok(!cup())}
