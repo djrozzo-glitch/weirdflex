@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 const file = name => readFileSync(new URL('../'+name, import.meta.url), 'utf8')
 const script = file('assets/wf-analytics.js')
-function setup(saved, club=true, browser='Instagram 123', url='https://weirdflex.online/berghain/?fbclid=discard#room=PRIVATE') {
+function setup(saved, club=true, browser='Instagram 123', url='https://weirdflex.online/neverbeen/?fbclid=discard#room=PRIVATE') {
   const handlers = {}, scripts = [], header = {}, dialog = {}
   let now = 0, tick
   const w = {
@@ -45,7 +45,7 @@ test('scrub room fragments and ad IDs, attribute Instagram and prefer explicit c
   assert.equal(event.properties.wf_source,'instagram')
   assert.equal(event.properties.wf_page,'berghain')
   assert.doesNotMatch(JSON.stringify(event),/PRIVATE|discard/)
-  const other=setup('yes',true,'Instagram','https://weirdflex.online/berghain/?utm_source=Newsletter&utm_campaign=launch#room=PRIVATE')
+  const other=setup('yes',true,'Instagram','https://weirdflex.online/neverbeen/?utm_source=Newsletter&utm_campaign=launch#room=PRIVATE')
   const p=other.config().before_send({properties:{}}).properties
   assert.equal(p.wf_source,'newsletter')
   assert.equal(p.wf_campaign,'launch')
@@ -71,8 +71,8 @@ test('preserve gallery and mascot hooks, work without storage, keep game script 
   failed.w.localStorage.setItem=()=>{throw Error('blocked')}
   failed.choose('no')
   assert.equal(failed.scripts.length,0)
-  const versions=file('berghain/index.html').match(/club\.js\?v=\w+/g)
+  const versions=file('neverbeen/index.html').match(/club\.js\?v=\w+/g)
   assert.equal(versions.length,2)
   assert.equal(versions[0],versions[1])
-  assert.match(file('berghain/club.js'),/wfClubStart\?\.\(local \? 'solo' : isHost \? 'host' : 'guest'\)/)
+  assert.match(file('neverbeen/club.js'),/wfClubStart\?\.\(local \? 'solo' : isHost \? 'host' : 'guest'\)/)
 })
