@@ -1573,6 +1573,7 @@ const ClubRig=(()=>{
  }
  function pose(h,time,weights,out){
   const [rest,groove,hands,side,shuffle,wave,walk,dj]=weights
+  const cheer=(h.cheer||0)*(.72+.28*sin(h.id*31)),watch=h.watching?1:0
   const dance=groove+hands+side+shuffle+wave
   const phase=sin(h.id*16.883),beat=h.beat*2*PI+phase*.28
   const t=beat*.5,u=sin(t),v=cos(t),down=.5+.5*cos(beat)
@@ -1588,7 +1589,7 @@ const ClubRig=(()=>{
   const gesture=chat*(.82+.18*sin(5*time+h.id))
   const swing=.024*gesture+.045*wipe+travel*u+walk*.025*cw+rest*.009*breath
   const sit=h.sit||0
-  const z=.931-.04*walk+.031*walk*cw*cw-dance*(.028+.046*down)-.036*shuffle-.025*dj+rest*.003*breath
+  const z=.931-.04*walk+.031*walk*cw*cw-dance*(.028+(.046+.039*cheer)*down)-.036*shuffle-.025*dj+rest*.003*breath
   const hip=[swing,-dance*.033-down*.018*groove,z+(sit?(h.height+.095-z)*sit:0)]
   const pelvis=angles(-.017+.072*v*wave,-.047*u*dance,(.104*dance+.101*wave)*v+.126*walk*sw)
   const root=angles(0,0,-h.yaw)
@@ -1604,25 +1605,25 @@ const ClubRig=(()=>{
    out[q++]=pos[0];out[q++]=pos[1];out[q++]=pos[2];out[q]=1
   }
   joint(0,pelvis,hip,[0,0,.94])
-  const lean=-.12*sit-.105*serve-.016-.096*walk-.37*dj-.12*groove-.067*side-.105*shuffle+.117*wave*sin(t+.7)-.039*down*dance+.021*rest*breath
+  const lean=-.19*watch-.12*sit-.105*serve-.016-.096*walk-.37*dj-.12*groove-.067*side-.105*shuffle+.117*wave*sin(t+.7)-.039*down*dance+.021*rest*breath
   const rock=.117*side*v+.08*groove*u+.122*wave*sin(t-.7)+.043*hands*u-.045*walk*cw+.037*dj*sin(t*.5)
   const twist=.17*gesture+.15*wipe-.19*groove*v-.13*hands*v-.22*side*v-.17*shuffle*v+.213*wave*u-.154*walk*sw+.107*dj*sin(t*.5)
   const torso=angles(lean,rock,twist)
   const spine=plus(hip,rotate(pelvis,[0,0,.2]))
   const top=(x,z)=>plus(spine,rotate(torso,[x,0,z-1.14]))
   joint(1,torso,spine,[0,0,1.14])
-  const head=angles(.108*chat*sin(time*5)-.15*serve+.41*lean-.11*down*dance-.222*dj+.041*breath,.53*rock-.056*v*dance,.46*twist+.145*sin(.5*t+phase)*dance+.105*rest*sin(time*.95+h.id))
+  const head=angles(-.31*watch+.108*chat*sin(time*5)-.15*serve+.41*lean-.11*down*dance-.222*dj+.041*breath,.53*rock-.056*v*dance,.46*twist+.145*sin(.5*t+phase)*dance+.105*rest*sin(time*.95+h.id))
   joint(2,head,plus(top(0,1.495),rotate(torso,[0,.01,0])),[0,.01,1.495])
   for(const s of [-1,1]){
    const j=s<0?3:9,x=.2*s
    const bounce=(.5+.5*u*s)
    const alt=sin(t+s*1.56)
-   const raise=(hands*(.91+.09*s*u)+groove*max(0,s*phase)*.93*max(0,sin(.25*t))**2)
+   const raise=max(cheer*(s*phase>0?1:.53)*(1-wave),hands*(.91+.09*s*u)+groove*max(0,s*phase)*.93*max(0,sin(.25*t))**2)
    const fan=wave*(.51+.49*sin(t+s*.88))
    const serving=h.staff ? (s===(h.id%2?1:-1)?serve:1-serve)*.63+.37 : 0
    const signal=s===1?h.signal||0:0
    const talk=s===(h.id%2?1:-1)?gesture:0
-   const upper=.38*sit+.93*signal+.52*talk+1.13*serving+(-.073*rest+.465*walk*sw*s+.18*dance+1.26*dj+.193*groove*s*v+.19*shuffle*s*u-.24*raise)
+   const upper=.39*watch+.38*sit+.93*signal+.52*talk+1.13*serving+(-.073*rest+.465*walk*sw*s+.18*dance+1.26*dj+.193*groove*s*v+.19*shuffle*s*u-.24*raise)
    const spread=.145+.042*rest+.031*walk+.11*dj+.26*dance+.162*side*s*u+.32*groove*bounce+1.86*raise+1.89*fan
    const turn=.29*wipe+s*(.17*dance+.125*walk+.01*dj-.41*raise-.26*fan)
    const carry=h.cup&&s===1&&!h.dj
@@ -1631,9 +1632,9 @@ const ClubRig=(()=>{
    const shoulder=top(x,1.415)
    joint(j,R,shoulder,[x,0,1.415])
    const elbow=plus(shoulder,rotate(R,[0,0,-.297]))
-   const flex=.84*sit+1.58*signal+1.13*talk+(h.staff?1.18-.32*serving:.24)*rest+.423*walk+(1.113+.09*sin(.5*t+s))*dj+groove*(1.15+.41*s*u)+side*(1.47+.4*s*v)+shuffle*(1.04+.39*s*v)+.225*hands+.24*wave
+   const flex=.58*watch+.84*sit+1.58*signal+1.13*talk+(h.staff?1.18-.32*serving:.24)*rest+.423*walk+(1.113+.09*sin(.5*t+s))*dj+groove*(1.15+.41*s*u)+side*(1.47+.4*s*v)+shuffle*(1.04+.39*s*v)+.225*hands+.24*wave
    const lateral=1.16*raise+.46*fan+wave*.51*sin(t+s*.88-.7)
-   const lower=combine(R,carry?angles(1.38+1.02*sip-.67*reach,0,.18+.21*sip):angles(flex,-s*lateral,s*(.42*groove+.36*side+.06*dj+.11*rest+.18*shuffle)))
+   const lower=combine(R,carry?angles(1.38+1.02*sip-.67*reach,0,.18+.21*sip):angles(flex*(1-.65*cheer),-s*lateral,s*(.42*groove+.36*side+.06*dj+.11*rest+.18*shuffle)))
    joint(j+1,lower,elbow,[x,0,1.118])
    const wrist=plus(elbow,rotate(lower,[0,0,-.26]))
    const hand=carry?lower:combine(lower,angles(-.12*rest-.067*walk-.38*dj+.232*dance*sin(t+s*.87),s*(.22*dance*sin(beat)-.056*rest),s*(.16+.58*dj+.36*wave*alt)))
@@ -1800,6 +1801,7 @@ function clubPeople(g,program,bytes){
  uniform mat4 bones[15];
  uniform int pass;
  uniform float tint;
+ uniform highp int outfit;
  out vec3 P,N,base,rest;
  flat out int kind;
  `+project+`
@@ -1808,6 +1810,11 @@ function clubPeople(g,program,bytes){
   float w=skinInfo.w/255.;
   mat4 tr=bones[i]*(1.-w)+bones[j]*w;
   rest=point/8192.;
+  if(outfit>0&&rest.z<.24&&(skinInfo.x==0.||skinInfo.x==5.)){
+   float boot=1.-smoothstep(.12,.24,rest.z);
+   rest.x+=boot*.14*(rest.x-sign(rest.x)*.098);
+   rest.y*=1.+.14*boot;
+  }
   P=(tr*vec4(rest,1.)).xyz;
   N=mat3(tr)*norm;
   kind=int(skinInfo.x);
@@ -1824,6 +1831,7 @@ function clubPeople(g,program,bytes){
  precision highp float;
  in vec3 P,N,base,rest;
  flat in highp int kind;
+ uniform highp int outfit;
  uniform vec3 eye;
  uniform float pulse,clock,lift;uniform highp int pass;
  ${trussLight}
@@ -1862,6 +1870,32 @@ function clubPeople(g,program,bytes){
   vec3 shine=hot*pow(max(0.,r.y),17.)+blue*pow(max(0.,-r.x),14.)+vec3(.86,.64,.51)*pow(max(0.,r.z),20.);
   float fold=kind==5||kind==0?.97+.03*sin(31.*rest.x+4.*sin(16.*rest.z+13.*rest.y)):1.;
   vec3 a=base*light*fold*(.58+.42*smoothstep(.04,1.02,rest.z));
+  if(outfit>0&&(kind==0||kind==5||kind==3)){
+   float leather=.075+.12*pow(1.-abs(dot(v,n)),2.);
+   if(rest.z<.23){
+    float sole=1.-smoothstep(.035,.05,rest.z);
+    a*=.68+.18*step(.5,fract(rest.y*42.));
+    gloss=mix(leather,.015,sole);
+   }else if(outfit==1)gloss=leather;
+   else if(outfit==2){
+    gloss=.15+.19*rim;
+    a+=.13*light*pow(max(0.,dot(r,normalize(vec3(.4,.1,1.)))),28.);
+   }else if(rest.z>1.02&&rest.z<1.48&&abs(rest.x)<.215){
+    if(outfit==3){
+     vec2 grid=vec2(rest.x+rest.z,rest.x-rest.z)*45.;
+     vec2 thread=abs(fract(grid)-.5);
+     float weave=1.-smoothstep(.055,.16,min(thread.x,thread.y));
+     a*=mix(1.,.51+weave,1.-smoothstep(2.,5.,dist));
+    }else if(outfit==4){
+     float band=min(abs(abs(rest.x)-abs(rest.z-1.25)*.66),abs(rest.z-1.09));
+     float strap=1.-smoothstep(.014,.019,band);
+     float buckle=1.-smoothstep(.004,.008,abs(length(rest.xz-vec2(0.,1.25))-.034));
+     a=mix(a,vec3(.008,.009,.012)*light,strap);
+     a+=buckle*(.17+.42*light);
+     gloss+=.15*strap+.46*buckle;
+    }
+   }
+  }
   a+=shine*gloss+rim*(.25+gloss)*edge;
   if(P.z>=8.&&P.y> -10.){
    float glow=lift*exp(-.14*abs(P.x+5.2));
@@ -1959,6 +1993,7 @@ function clubPeople(g,program,bytes){
   }
  }
  const cam=uniforms(p),shadowCam=uniforms(shadow)
+ const outfitLoc=loc(p,'outfit')
  const poseLoc=loc(p,'bones[0]'),footLoc=loc(shadow,'foot[0]'),passLoc=loc(p,'pass'),tintLoc=loc(p,'tint'),timeLoc=loc(p,'clock'),beatLoc=loc(p,'pulse')
  const {sin,cos,hypot}=Math
  let camera,time,beat,lift,lighting
@@ -1998,6 +2033,7 @@ function clubPeople(g,program,bytes){
    a.tint=h.npc?.052+(berlin?.19:.843)*shade:1
    if(berlin&&h.npc&&!h.staff&&!h.dj&&Math.abs(h.id)%10<(h.homeFloor===8?7:9))
     a.tint=-(.55+.72*shade)
+   a.outfit=a.tint<0?1+Math.abs(h.id*7+Math.floor(h.id/5))%4:0
    a.passes=passes;a.person=h
    visible.push(a)
   }
@@ -2036,6 +2072,7 @@ function clubPeople(g,program,bytes){
   for(const a of visible){
    if(!(a.passes&pass))continue
    const mesh=meshes[a.style+((pass===2&&a.detail)?0:1)]
+   g.uniform1i(outfitLoc,a.outfit)
    g.bindVertexArray(mesh.vao);g.uniformMatrix4fv(poseLoc,false,a.bones);g.uniform1f(tintLoc,a.tint)
    g.drawElements(g.TRIANGLES,mesh.count,g.UNSIGNED_SHORT,0)
   }
@@ -2433,7 +2470,34 @@ function clubOutings(venue){
  }
  fillFloor(0,38,5.15,-2.55,7.15)
  fillFloor(8,19,3.05,-4.55,6.35)
- return {trips,sample,local,resting,crowd}
+ // Friends share a pulse and sometimes turn toward the middle of their group.
+ const friends=new Map()
+ for(let i=0;i<guests.length;i++){
+  const [x,y,z,,still]=crowd[i]
+  if(still||z<0||trips.has(i)||friends.has(i)||i%4)continue
+  const ids=[i]
+  for(let j=i+1;j<guests.length&&ids.length<3;j++){
+   const [a,b,h,,quiet]=crowd[j]
+   if(!quiet&&h===z&&!friends.has(j)&&!trips.has(j)&&Math.hypot(a-x,b-y)<1.53)ids.push(j)
+  }
+  if(ids.length<2)continue
+  const center=k=>ids.reduce((sum,id)=>sum+crowd[id][k],0)/ids.length
+  const X=center(0),Y=center(1)
+  for(const id of ids)friends.set(id,{leader:i,angle:Math.atan2(X-crowd[id][0],Y-crowd[id][1])})
+ }
+ const gallery=[]
+ for(const [x,y] of [[-4,-8.55],[-3,-8.55],[2.5,-8.55],[3.6,-8.55],
+   [9.28,-2],[9.28,-.85],[9.28,5],[-8.56,4.2],[-8.56,5.25],[-8.56,7.8]]){
+  gallery.push([x,y,4,Math.atan2(-x,2-y),true])
+ }
+ // Only the extra dancers vary by Berlin time. Keep friends and bar routes intact.
+ function present(i,hour){
+  if(i<guests.length||i>=crowd.length)return true
+  const upper=crowd[i][2]===8
+  const busy=.5+.5*Math.cos((hour-(upper?9:3))*Math.PI/12)
+  return ((i-guests.length)*.61803398875)%1<.52+.48*busy
+ }
+ return {trips,sample,local,resting,crowd,gallery,friends,present}
 }
 if(typeof module!=='undefined')module.exports=clubOutings
 
@@ -2488,6 +2552,21 @@ function panoramaCue(mix,time,tracks,position){
   }
  }
  return opening
+}
+// Follow the low-end returns marked in each track, including manual crossfades.
+function crowdCue(mix,time,tracks,position){
+ let level=0
+ for(const [i,d] of mix.decks.entries()){
+  const song=tracks[d.track]
+  if(!d.on||time<d.at||!song?.lightCues)continue
+  const beat=position(d,time)*song.bpm/60
+  const gain=d.gain*(i?mix.fade:1-mix.fade)*Math.min(1,10**((d.bass??0)/20))
+  for(const cue of song.lightCues){
+   const q=beat-cue
+   level=Math.max(level,gain*Math.min(1,(q+.75)/1.5,(10-q)/6))
+  }
+ }
+ return Math.min(1,level*1.35)
 }
 function ClubLive({canvas,frame}){
  const {sin,cos,PI}=Math,wall=()=>performance.now()
@@ -3217,7 +3296,10 @@ function ClubLive({canvas,frame}){
   }
   return {beat,power,pulse:power*Math.pow(.5+.5*cos(beat*2*PI),4)}
  }
- const outings=clubOutings(Berlin),crowd=outings.crowd
+ const outings=clubOutings(Berlin),crowd=outings.crowd.concat(outings.gallery)
+ const berlinTime=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Berlin',hour:'2-digit',minute:'2-digit',hourCycle:'h23'})
+ let lastMinute=-1,clubHour=0
+ const cheers=[0,0]
  Berlin.ground.resting=outings.resting
  let sitPending=false,nearest=null
  const yielding=new Map()
@@ -3297,8 +3379,18 @@ function ClubLive({canvas,frame}){
    figures.push({id:0,preview:true,x:narrow?0:.89,y:narrow?-5.72:-4.8,z:0,yaw:(narrow?PI:3.48)+.18*sin(s),style,dance:1,beat})
    {cam[0]=3.56;cam[1]=-2.81;figures[0].x+=3.56;figures[0].y+=4.39}
   }else cam=Berlin.lobby(s,innerWidth/innerHeight)
+  const minute=Math.floor(Date.now()/60000)
+  if(minute!==lastMinute){
+   const [hour,m]=berlinTime.format(minute*60000).split(':').map(Number)
+   clubHour=hour+m/60;lastMinute=minute
+  }
+  for(let j=0;j<2;j++){
+   const hit=active&&stages[j]?crowdCue(stages[j].mix,time,Tracks,ClubRoom.position):0
+   cheers[j]+=(hit-cheers[j])*(1-Math.exp(-dt*6))
+  }
   const service=[]
   for(let i=0;i<crowd.length;i++){
+   if(!outings.present(i,clubHour))continue
    const [startX,startY,startZ,heading,still]=crowd[i]
    const walker=outings.trips.has(i)?outings.sample(i,s):
     Berlin.walkers[i]?outings.local(i,s,active?self:null):null
@@ -3326,7 +3418,17 @@ function ClubLive({canvas,frame}){
    if(active&&(Math.hypot(x-cam[0],y-cam[1])<.65&&Math.abs(floorZ+1-cam[2])<1.6||
       people.some(p=>p.seat==null&&Math.abs(p.z-floorZ)<1&&Math.hypot(x-p.x,y-p.y)<.57)))continue
    if(mode==='setup'&&y< -3.2)continue
-   figures.push({id:-(i+1),homeFloor:startZ,x,y,z:floorZ,style:still?(i*5+2)%6:(i*5+2+Math.floor(i/6))%6,npc:true,social:still&&!walker?.walk,dance:still?0:1+(i+Math.floor(i/4)*2)%5,yaw:heading,...walker,beat:(beats?.[z>=8?1:0]??beat)*(i%4===0?.5:1)+(i%3)*2})
+   const friend=outings.friends.get(i),watching=i>=outings.crowd.length
+   const turn=friend?.leader??i
+   const chat=friend?Math.max(0,sin(s*.43+turn*1.75))**2:0
+   const yaw=friend?heading+.86*chat*Math.atan2(sin(friend.angle-heading),cos(friend.angle-heading)):
+    heading+(watching?.23*sin(.46*s+i):0)
+   const room=z>=8?1:0
+   const cheer=still||walker?.walk||walker?.cup||walker?.rest!=null?0:cheers[room]
+   figures.push({id:-(i+1),homeFloor:startZ,x,y,z:floorZ,
+    style:(i*5+2+(still?0:Math.floor(i/6)))%6,npc:true,watching,cheer,
+    social:still&&!walker?.walk,dance:still?0:1+(i+Math.floor(i/4)*2)%5,yaw,...walker,
+    beat:(beats?.[room]??beat)*(turn%4===0?.5:1)+(turn%3)*2})
   }
   for(const [i,[bar,x,y,z,style]] of Berlin.barStaff.entries()){
    const yaw=bar==='Klobar'||bar==='Garten'?PI:-PI/2

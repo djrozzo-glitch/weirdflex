@@ -14,6 +14,21 @@ function panoramaCue(mix,time,tracks,position){
  }
  return opening
 }
+// Follow the low-end returns marked in each track, including manual crossfades.
+function crowdCue(mix,time,tracks,position){
+ let level=0
+ for(const [i,d] of mix.decks.entries()){
+  const song=tracks[d.track]
+  if(!d.on||time<d.at||!song?.lightCues)continue
+  const beat=position(d,time)*song.bpm/60
+  const gain=d.gain*(i?mix.fade:1-mix.fade)*Math.min(1,10**((d.bass??0)/20))
+  for(const cue of song.lightCues){
+   const q=beat-cue
+   level=Math.max(level,gain*Math.min(1,(q+.75)/1.5,(10-q)/6))
+  }
+ }
+ return Math.min(1,level*1.35)
+}
 function ClubLive({canvas,frame}){
  const {sin,cos,PI}=Math,wall=()=>performance.now()
  const colors=['#ff552d','#4c7bff','#b774ff','#36cda4','#f1e7ce','#ff579a'],styles=['Bomber','Denim','Ultraviolet','Mint','Sand','Fuchsia']
@@ -742,7 +757,10 @@ function ClubLive({canvas,frame}){
   }
   return {beat,power,pulse:power*Math.pow(.5+.5*cos(beat*2*PI),4)}
  }
- const outings=clubOutings(Berlin),crowd=outings.crowd
+ const outings=clubOutings(Berlin),crowd=outings.crowd.concat(outings.gallery)
+ const berlinTime=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Berlin',hour:'2-digit',minute:'2-digit',hourCycle:'h23'})
+ let lastMinute=-1,clubHour=0
+ const cheers=[0,0]
  Berlin.ground.resting=outings.resting
  let sitPending=false,nearest=null
  const yielding=new Map()
@@ -822,8 +840,18 @@ function ClubLive({canvas,frame}){
    figures.push({id:0,preview:true,x:narrow?0:.89,y:narrow?-5.72:-4.8,z:0,yaw:(narrow?PI:3.48)+.18*sin(s),style,dance:1,beat})
    {cam[0]=3.56;cam[1]=-2.81;figures[0].x+=3.56;figures[0].y+=4.39}
   }else cam=Berlin.lobby(s,innerWidth/innerHeight)
+  const minute=Math.floor(Date.now()/60000)
+  if(minute!==lastMinute){
+   const [hour,m]=berlinTime.format(minute*60000).split(':').map(Number)
+   clubHour=hour+m/60;lastMinute=minute
+  }
+  for(let j=0;j<2;j++){
+   const hit=active&&stages[j]?crowdCue(stages[j].mix,time,Tracks,ClubRoom.position):0
+   cheers[j]+=(hit-cheers[j])*(1-Math.exp(-dt*6))
+  }
   const service=[]
   for(let i=0;i<crowd.length;i++){
+   if(!outings.present(i,clubHour))continue
    const [startX,startY,startZ,heading,still]=crowd[i]
    const walker=outings.trips.has(i)?outings.sample(i,s):
     Berlin.walkers[i]?outings.local(i,s,active?self:null):null
@@ -851,7 +879,17 @@ function ClubLive({canvas,frame}){
    if(active&&(Math.hypot(x-cam[0],y-cam[1])<.65&&Math.abs(floorZ+1-cam[2])<1.6||
       people.some(p=>p.seat==null&&Math.abs(p.z-floorZ)<1&&Math.hypot(x-p.x,y-p.y)<.57)))continue
    if(mode==='setup'&&y< -3.2)continue
-   figures.push({id:-(i+1),homeFloor:startZ,x,y,z:floorZ,style:still?(i*5+2)%6:(i*5+2+Math.floor(i/6))%6,npc:true,social:still&&!walker?.walk,dance:still?0:1+(i+Math.floor(i/4)*2)%5,yaw:heading,...walker,beat:(beats?.[z>=8?1:0]??beat)*(i%4===0?.5:1)+(i%3)*2})
+   const friend=outings.friends.get(i),watching=i>=outings.crowd.length
+   const turn=friend?.leader??i
+   const chat=friend?Math.max(0,sin(s*.43+turn*1.75))**2:0
+   const yaw=friend?heading+.86*chat*Math.atan2(sin(friend.angle-heading),cos(friend.angle-heading)):
+    heading+(watching?.23*sin(.46*s+i):0)
+   const room=z>=8?1:0
+   const cheer=still||walker?.walk||walker?.cup||walker?.rest!=null?0:cheers[room]
+   figures.push({id:-(i+1),homeFloor:startZ,x,y,z:floorZ,
+    style:(i*5+2+(still?0:Math.floor(i/6)))%6,npc:true,watching,cheer,
+    social:still&&!walker?.walk,dance:still?0:1+(i+Math.floor(i/4)*2)%5,yaw,...walker,
+    beat:(beats?.[room]??beat)*(turn%4===0?.5:1)+(turn%3)*2})
   }
   for(const [i,[bar,x,y,z,style]] of Berlin.barStaff.entries()){
    const yaw=bar==='Klobar'||bar==='Garten'?PI:-PI/2

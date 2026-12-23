@@ -18,6 +18,7 @@ const ClubRig=(()=>{
  }
  function pose(h,time,weights,out){
   const [rest,groove,hands,side,shuffle,wave,walk,dj]=weights
+  const cheer=(h.cheer||0)*(.72+.28*sin(h.id*31)),watch=h.watching?1:0
   const dance=groove+hands+side+shuffle+wave
   const phase=sin(h.id*16.883),beat=h.beat*2*PI+phase*.28
   const t=beat*.5,u=sin(t),v=cos(t),down=.5+.5*cos(beat)
@@ -33,7 +34,7 @@ const ClubRig=(()=>{
   const gesture=chat*(.82+.18*sin(5*time+h.id))
   const swing=.024*gesture+.045*wipe+travel*u+walk*.025*cw+rest*.009*breath
   const sit=h.sit||0
-  const z=.931-.04*walk+.031*walk*cw*cw-dance*(.028+.046*down)-.036*shuffle-.025*dj+rest*.003*breath
+  const z=.931-.04*walk+.031*walk*cw*cw-dance*(.028+(.046+.039*cheer)*down)-.036*shuffle-.025*dj+rest*.003*breath
   const hip=[swing,-dance*.033-down*.018*groove,z+(sit?(h.height+.095-z)*sit:0)]
   const pelvis=angles(-.017+.072*v*wave,-.047*u*dance,(.104*dance+.101*wave)*v+.126*walk*sw)
   const root=angles(0,0,-h.yaw)
@@ -49,25 +50,25 @@ const ClubRig=(()=>{
    out[q++]=pos[0];out[q++]=pos[1];out[q++]=pos[2];out[q]=1
   }
   joint(0,pelvis,hip,[0,0,.94])
-  const lean=-.12*sit-.105*serve-.016-.096*walk-.37*dj-.12*groove-.067*side-.105*shuffle+.117*wave*sin(t+.7)-.039*down*dance+.021*rest*breath
+  const lean=-.19*watch-.12*sit-.105*serve-.016-.096*walk-.37*dj-.12*groove-.067*side-.105*shuffle+.117*wave*sin(t+.7)-.039*down*dance+.021*rest*breath
   const rock=.117*side*v+.08*groove*u+.122*wave*sin(t-.7)+.043*hands*u-.045*walk*cw+.037*dj*sin(t*.5)
   const twist=.17*gesture+.15*wipe-.19*groove*v-.13*hands*v-.22*side*v-.17*shuffle*v+.213*wave*u-.154*walk*sw+.107*dj*sin(t*.5)
   const torso=angles(lean,rock,twist)
   const spine=plus(hip,rotate(pelvis,[0,0,.2]))
   const top=(x,z)=>plus(spine,rotate(torso,[x,0,z-1.14]))
   joint(1,torso,spine,[0,0,1.14])
-  const head=angles(.108*chat*sin(time*5)-.15*serve+.41*lean-.11*down*dance-.222*dj+.041*breath,.53*rock-.056*v*dance,.46*twist+.145*sin(.5*t+phase)*dance+.105*rest*sin(time*.95+h.id))
+  const head=angles(-.31*watch+.108*chat*sin(time*5)-.15*serve+.41*lean-.11*down*dance-.222*dj+.041*breath,.53*rock-.056*v*dance,.46*twist+.145*sin(.5*t+phase)*dance+.105*rest*sin(time*.95+h.id))
   joint(2,head,plus(top(0,1.495),rotate(torso,[0,.01,0])),[0,.01,1.495])
   for(const s of [-1,1]){
    const j=s<0?3:9,x=.2*s
    const bounce=(.5+.5*u*s)
    const alt=sin(t+s*1.56)
-   const raise=(hands*(.91+.09*s*u)+groove*max(0,s*phase)*.93*max(0,sin(.25*t))**2)
+   const raise=max(cheer*(s*phase>0?1:.53)*(1-wave),hands*(.91+.09*s*u)+groove*max(0,s*phase)*.93*max(0,sin(.25*t))**2)
    const fan=wave*(.51+.49*sin(t+s*.88))
    const serving=h.staff ? (s===(h.id%2?1:-1)?serve:1-serve)*.63+.37 : 0
    const signal=s===1?h.signal||0:0
    const talk=s===(h.id%2?1:-1)?gesture:0
-   const upper=.38*sit+.93*signal+.52*talk+1.13*serving+(-.073*rest+.465*walk*sw*s+.18*dance+1.26*dj+.193*groove*s*v+.19*shuffle*s*u-.24*raise)
+   const upper=.39*watch+.38*sit+.93*signal+.52*talk+1.13*serving+(-.073*rest+.465*walk*sw*s+.18*dance+1.26*dj+.193*groove*s*v+.19*shuffle*s*u-.24*raise)
    const spread=.145+.042*rest+.031*walk+.11*dj+.26*dance+.162*side*s*u+.32*groove*bounce+1.86*raise+1.89*fan
    const turn=.29*wipe+s*(.17*dance+.125*walk+.01*dj-.41*raise-.26*fan)
    const carry=h.cup&&s===1&&!h.dj
@@ -76,9 +77,9 @@ const ClubRig=(()=>{
    const shoulder=top(x,1.415)
    joint(j,R,shoulder,[x,0,1.415])
    const elbow=plus(shoulder,rotate(R,[0,0,-.297]))
-   const flex=.84*sit+1.58*signal+1.13*talk+(h.staff?1.18-.32*serving:.24)*rest+.423*walk+(1.113+.09*sin(.5*t+s))*dj+groove*(1.15+.41*s*u)+side*(1.47+.4*s*v)+shuffle*(1.04+.39*s*v)+.225*hands+.24*wave
+   const flex=.58*watch+.84*sit+1.58*signal+1.13*talk+(h.staff?1.18-.32*serving:.24)*rest+.423*walk+(1.113+.09*sin(.5*t+s))*dj+groove*(1.15+.41*s*u)+side*(1.47+.4*s*v)+shuffle*(1.04+.39*s*v)+.225*hands+.24*wave
    const lateral=1.16*raise+.46*fan+wave*.51*sin(t+s*.88-.7)
-   const lower=combine(R,carry?angles(1.38+1.02*sip-.67*reach,0,.18+.21*sip):angles(flex,-s*lateral,s*(.42*groove+.36*side+.06*dj+.11*rest+.18*shuffle)))
+   const lower=combine(R,carry?angles(1.38+1.02*sip-.67*reach,0,.18+.21*sip):angles(flex*(1-.65*cheer),-s*lateral,s*(.42*groove+.36*side+.06*dj+.11*rest+.18*shuffle)))
    joint(j+1,lower,elbow,[x,0,1.118])
    const wrist=plus(elbow,rotate(lower,[0,0,-.26]))
    const hand=carry?lower:combine(lower,angles(-.12*rest-.067*walk-.38*dj+.232*dance*sin(t+s*.87),s*(.22*dance*sin(beat)-.056*rest),s*(.16+.58*dj+.36*wave*alt)))

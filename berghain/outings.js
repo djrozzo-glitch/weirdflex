@@ -152,6 +152,33 @@ function clubOutings(venue){
  }
  fillFloor(0,38,5.15,-2.55,7.15)
  fillFloor(8,19,3.05,-4.55,6.35)
- return {trips,sample,local,resting,crowd}
+ // Friends share a pulse and sometimes turn toward the middle of their group.
+ const friends=new Map()
+ for(let i=0;i<guests.length;i++){
+  const [x,y,z,,still]=crowd[i]
+  if(still||z<0||trips.has(i)||friends.has(i)||i%4)continue
+  const ids=[i]
+  for(let j=i+1;j<guests.length&&ids.length<3;j++){
+   const [a,b,h,,quiet]=crowd[j]
+   if(!quiet&&h===z&&!friends.has(j)&&!trips.has(j)&&Math.hypot(a-x,b-y)<1.53)ids.push(j)
+  }
+  if(ids.length<2)continue
+  const center=k=>ids.reduce((sum,id)=>sum+crowd[id][k],0)/ids.length
+  const X=center(0),Y=center(1)
+  for(const id of ids)friends.set(id,{leader:i,angle:Math.atan2(X-crowd[id][0],Y-crowd[id][1])})
+ }
+ const gallery=[]
+ for(const [x,y] of [[-4,-8.55],[-3,-8.55],[2.5,-8.55],[3.6,-8.55],
+   [9.28,-2],[9.28,-.85],[9.28,5],[-8.56,4.2],[-8.56,5.25],[-8.56,7.8]]){
+  gallery.push([x,y,4,Math.atan2(-x,2-y),true])
+ }
+ // Only the extra dancers vary by Berlin time. Keep friends and bar routes intact.
+ function present(i,hour){
+  if(i<guests.length||i>=crowd.length)return true
+  const upper=crowd[i][2]===8
+  const busy=.5+.5*Math.cos((hour-(upper?9:3))*Math.PI/12)
+  return ((i-guests.length)*.61803398875)%1<.52+.48*busy
+ }
+ return {trips,sample,local,resting,crowd,gallery,friends,present}
 }
 if(typeof module!=='undefined')module.exports=clubOutings

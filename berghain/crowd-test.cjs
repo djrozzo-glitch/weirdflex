@@ -102,3 +102,40 @@ assert.deepEqual(B.walkGuest(crossing,mid,{...guest,z:-2}),guest)
 const upperMirror=frustum([0,-6,9.6,0,-.4],16/9,true)
 assert.ok(upperMirror({x:0,y:-1,z:8})&1)
 assert.equal(upperMirror({x:0,y:-1,z:0})&1,0)
+
+const party=require('./outings')(B)
+assert.equal(party.gallery.length,10)
+for(const [x,y,z] of party.gallery){
+ assert.equal(B.ground(x,y,z),4)
+ assert.equal(B.zone(x,y,z),9)
+}
+assert.ok(party.friends.size>=20)
+for(const [i,{leader,angle}] of party.friends){
+ assert.ok(Number.isFinite(angle)&&!party.trips.has(i))
+ assert.equal(crowd[i][2],crowd[leader][2])
+}
+const attendance=(hour,z)=>crowd.filter((p,i)=>!p[4]&&p[2]===z&&party.present(i,hour)).length
+for(const [hour,z] of [[3,0],[9,8]]){
+ assert.ok(attendance(hour,z)>attendance(hour+12,z))
+ console.log('Attendance',z,attendance(hour+12,z),attendance(hour,z))
+}
+const cue=vm.runInNewContext(fs.readFileSync(__dirname+'/live.js','utf8')+';crowdCue')
+const tracks=require('./tracks'),position=require('./room').position
+for(const [track,song] of tracks.entries()){
+ const d={track,on:true,rate:1,at:0,pos:0,gain:1,bass:0}
+ const mix={decks:[d,{...d,on:false}],fade:0}
+ const at=beat=>cue(mix,beat*60000/song.bpm,tracks,position)
+ for(const beat of song.lightCues){
+  assert.equal(at(beat-3),0)
+  assert.equal(at(beat+1),1)
+  mix.fade=1;assert.equal(at(beat+1),0);mix.fade=0
+  d.on=false;assert.equal(at(beat+1),0);d.on=true
+ }
+}
+for(let dance=0;dance<=5;dance++){
+ const h={id:-40,x:1,y:2,z:0,yaw:0,style:2,dance,beat:13,npc:true}
+ const pose=extra=>Rig.pose({...h,...extra},4,Rig.weights(h),new Float32Array(240))
+ const a=pose({}),b=pose(dance?{cheer:1}:{watching:true})
+ assert.ok(b.every(Number.isFinite))
+ assert.notDeepEqual(a,b)
+}

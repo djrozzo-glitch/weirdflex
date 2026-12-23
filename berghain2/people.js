@@ -41,6 +41,7 @@ function clubPeople(g,program,bytes){
  uniform mat4 bones[15];
  uniform int pass;
  uniform float tint;
+ uniform highp int outfit;
  out vec3 P,N,base,rest;
  flat out int kind;
  `+project+`
@@ -49,6 +50,11 @@ function clubPeople(g,program,bytes){
   float w=skinInfo.w/255.;
   mat4 tr=bones[i]*(1.-w)+bones[j]*w;
   rest=point/8192.;
+  if(outfit>0&&rest.z<.24&&(skinInfo.x==0.||skinInfo.x==5.)){
+   float boot=1.-smoothstep(.12,.24,rest.z);
+   rest.x+=boot*.14*(rest.x-sign(rest.x)*.098);
+   rest.y*=1.+.14*boot;
+  }
   P=(tr*vec4(rest,1.)).xyz;
   N=mat3(tr)*norm;
   kind=int(skinInfo.x);
@@ -65,6 +71,7 @@ function clubPeople(g,program,bytes){
  precision highp float;
  in vec3 P,N,base,rest;
  flat in highp int kind;
+ uniform highp int outfit;
  uniform vec3 eye;
  uniform float pulse,clock,lift;uniform highp int pass;
  ${trussLight}
@@ -103,6 +110,32 @@ function clubPeople(g,program,bytes){
   vec3 shine=hot*pow(max(0.,r.y),17.)+blue*pow(max(0.,-r.x),14.)+vec3(.86,.64,.51)*pow(max(0.,r.z),20.);
   float fold=kind==5||kind==0?.97+.03*sin(31.*rest.x+4.*sin(16.*rest.z+13.*rest.y)):1.;
   vec3 a=base*light*fold*(.58+.42*smoothstep(.04,1.02,rest.z));
+  if(outfit>0&&(kind==0||kind==5||kind==3)){
+   float leather=.075+.12*pow(1.-abs(dot(v,n)),2.);
+   if(rest.z<.23){
+    float sole=1.-smoothstep(.035,.05,rest.z);
+    a*=.68+.18*step(.5,fract(rest.y*42.));
+    gloss=mix(leather,.015,sole);
+   }else if(outfit==1)gloss=leather;
+   else if(outfit==2){
+    gloss=.15+.19*rim;
+    a+=.13*light*pow(max(0.,dot(r,normalize(vec3(.4,.1,1.)))),28.);
+   }else if(rest.z>1.02&&rest.z<1.48&&abs(rest.x)<.215){
+    if(outfit==3){
+     vec2 grid=vec2(rest.x+rest.z,rest.x-rest.z)*45.;
+     vec2 thread=abs(fract(grid)-.5);
+     float weave=1.-smoothstep(.055,.16,min(thread.x,thread.y));
+     a*=mix(1.,.51+weave,1.-smoothstep(2.,5.,dist));
+    }else if(outfit==4){
+     float band=min(abs(abs(rest.x)-abs(rest.z-1.25)*.66),abs(rest.z-1.09));
+     float strap=1.-smoothstep(.014,.019,band);
+     float buckle=1.-smoothstep(.004,.008,abs(length(rest.xz-vec2(0.,1.25))-.034));
+     a=mix(a,vec3(.008,.009,.012)*light,strap);
+     a+=buckle*(.17+.42*light);
+     gloss+=.15*strap+.46*buckle;
+    }
+   }
+  }
   a+=shine*gloss+rim*(.25+gloss)*edge;
   if(P.z>=8.&&P.y> -10.){
    float glow=lift*exp(-.14*abs(P.x+5.2));
@@ -200,6 +233,7 @@ function clubPeople(g,program,bytes){
   }
  }
  const cam=uniforms(p),shadowCam=uniforms(shadow)
+ const outfitLoc=loc(p,'outfit')
  const poseLoc=loc(p,'bones[0]'),footLoc=loc(shadow,'foot[0]'),passLoc=loc(p,'pass'),tintLoc=loc(p,'tint'),timeLoc=loc(p,'clock'),beatLoc=loc(p,'pulse')
  const {sin,cos,hypot}=Math
  let camera,time,beat,lift,lighting
@@ -239,6 +273,7 @@ function clubPeople(g,program,bytes){
    a.tint=h.npc?.052+(berlin?.19:.843)*shade:1
    if(berlin&&h.npc&&!h.staff&&!h.dj&&Math.abs(h.id)%10<(h.homeFloor===8?7:9))
     a.tint=-(.55+.72*shade)
+   a.outfit=a.tint<0?1+Math.abs(h.id*7+Math.floor(h.id/5))%4:0
    a.passes=passes;a.person=h
    visible.push(a)
   }
@@ -277,6 +312,7 @@ function clubPeople(g,program,bytes){
   for(const a of visible){
    if(!(a.passes&pass))continue
    const mesh=meshes[a.style+((pass===2&&a.detail)?0:1)]
+   g.uniform1i(outfitLoc,a.outfit)
    g.bindVertexArray(mesh.vao);g.uniformMatrix4fv(poseLoc,false,a.bones);g.uniform1f(tintLoc,a.tint)
    g.drawElements(g.TRIANGLES,mesh.count,g.UNSIGNED_SHORT,0)
   }
