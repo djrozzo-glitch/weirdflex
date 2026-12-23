@@ -76,9 +76,17 @@ const Berlin=(()=>{
  }
  const wc={rooms,cubicles,travel,closing,nearDoor,threshold,stall,washroom}
 
+ // Sofa 02 faces local -Y. Use the same rotations for the mesh, seats and footprint.
+ const couches=[
+  [-10.59,-35,-5,0,1],[-10.59,-31.85,-5,0,1],[10.61,-34,-5,0,-1],
+  [-1.05,-9.34,0,-1,0],[2,-9.34,0,-1,0],[5.1,-9.34,0,-1,0],
+  [-10.45,3.55,0,0,1],[-10.45,6.7,0,0,1]
+ ]
  function ground(x,y,level=0,open=travel){
   if(level>8.25)level=0
   const u=Math.abs(x)
+  for(const [a,b,z,c,d] of couches)
+   if(Math.abs(level-z)<.23&&inside(x,y,a,b,c?2.75:1.04,c?1.04:2.75))return NaN
   if(level< -4.74&&(y<=-19||x>11.08)){
    if(y< -37.5){
     if(y< -62||u>(y< -38.7?3.12:1.29)||Math.hypot(x-door.x,y-door.y)<.58)return NaN
@@ -279,7 +287,7 @@ const Berlin=(()=>{
  const places={
   wooden_picnic_table:[[14,-21.7,-5,1,0],[21.1,-26.07,-5,1,0]],
   painted_wooden_bench:[[-6.34,-12.83,0,0,1],[6.12,-16.63,4,-1.05,0]],
-  sofa_02:[[-.5,-33.83,4,0,1],[9.3,-24.8,4,0,-1]],
+  sofa_02:[...couches,[-.5,-33.83,4,0,1],[9.3,-24.8,4,0,-1]],
   coffee_table_round_01:[[1.29,-33.8,4,-.9,0]],
   metal_trash_can:[[-2.81,-39.44,-5,1,0]],
   trashbag:[[-3.23,-39.36,-5,.82,.35]],
@@ -330,6 +338,8 @@ const Berlin=(()=>{
    seat('Tree',x-12.5+1.33*Math.sin(yaw),y-16+1.33*Math.cos(yaw),-5,yaw,.556,.79)
   }
  seat('Lounge',9.07,-24.8,4,-Math.PI/2,.53,.88)
+ for(const [x,y,z,u,v] of couches)for(const d of [-.76,0,.76])
+  seat(z<0?'Garderobe':'Berghain',x+d*u+.18*v,y+d*v-.18*u,z,Math.atan2(v,-u),.53,.85)
  function seatDistance(p,b){
   if(!b||Math.abs(p.z-b.z)>.1)return Infinity
   const d=Math.hypot(p.x-b.X,p.y-b.Y)
@@ -3559,7 +3569,7 @@ function program(v,f){
  g.linkProgram(p);if(!g.getProgramParameter(p,g.LINK_STATUS))throw Error(g.getProgramInfoLog(p));return p
 }
 const assets= Promise.all([
- retryFile('berlin.bin?v=db7f4b72fafc',path=>unpack(path,42,14)),
+ retryFile('berlin.bin?v=5355c6a4f1ce',path=>unpack(path,42,14)),
  retryFile('berlin-props.bin?v=7040ccd45eb5',unpack),
  retryFile('cast.bin?v=b503f225bde5',path=>unpack(path,1,16)),
  retryFile('sven.bin?v=e513c9b70504',path=>unpack(path,1)),

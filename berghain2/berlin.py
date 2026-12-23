@@ -401,6 +401,13 @@ for cx,y0,length,base,direction in [(-9.2,-19,9,-5,1),(9.2,-17.2,7.2,0,-1),(-3.9
   z=base+((y-y0) if direction>0 else (-10-y))/1.8
   B(cx-1.47,y,z+.42,.052,.65,.045,lamp)
   light('Step',(cx-1.15,y,z+.68),(.48,.62,1),30,.5,kind='POINT')
+ # Close the sightline through the open steel treads with a sloping soffit.
+ rise=length/1.8
+ B(cx,y0+length/2,base+rise/2-.16,3.2,hypot(length,rise)+.24,.15,dark,(direction*.5070985,0,0))
+# Headers between adjoining spaces with different ceiling heights.
+B(-3.9,-17.2,10.65,3.22,.18,4.3,cement)
+B(-9.2,-19,1.73,3.22,.18,4.16,cement)
+B(9.2,-10,8.05,3.22,.18,1.1,cement)
 # Return landing, enclosed behind the washrooms
 B(2.65,-18.55,3.83,16.3,2.7,.34,stone)
 B(2.65,-18.55,8.67,16.3,2.7,.26,stone)
@@ -626,10 +633,31 @@ def speaker(x,y,z,w,h,ways=1):
  for d in [-1,1]:B(x+d*(w/2-.021),y-.566,z,.03,.044,h-.024,iron)
  B(x,y-.58,z-h*.46,.094,.035,.035,brass)
 group='12  /  DJ'
-B(0,9.21,1.19,4.52,1,1,cement)
+# A shallow steel cradle, suspended by four alternating welded-link chains.
 B(0,9.21,1.709,4.61,1.11,.086,iron)
-for i in range(-24,25):B(i*.09,8.7,1.21,.045,.086,.91)
-B(0,8.64,1.6,4.45,.04,.034,tape)
+B(0,9.21,1.605,4.55,1.06,.124,black)
+B(0,8.675,1.61,4.45,.02,.025,tape)
+def link(x,y,z,angle):
+ u=V((cos(angle),sin(angle),0));v=V((-sin(angle),cos(angle),0))
+ verts=[];faces=[]
+ for i in range(10):
+  a=i*tau/10
+  n=(u*(.091*cos(a))+V((0,0,.046*sin(a)))).normalized()
+  c=V((x,y,z+.091*sin(a)))+u*(.046*cos(a))
+  for j in range(5):
+   verts.append(c+.014*(n*cos(j*tau/5)+v*sin(j*tau/5)))
+   k=i*5+j;l=i*5+(j+1)%5
+   faces.append((k,l,(l+5)%50,(k+5)%50))
+ geo(verts,faces,silver)
+for y in [8.78,9.59]:
+ B(0,y,7.435,5.14,.22,.23,iron)
+ B(0,y,7.32,5.15,.35,.035,silver)
+ for x in [-2.22,2.22]:
+  B(x,y,7.26,.24,.25,.1,dark)
+  B(x,y,1.76,.16,.19,.09,silver)
+  for i in range(36):link(x,y,1.83+i*.152,.52+i*pi/2)
+  for d in [-1,1]:cyl(x+d*.059,y,1.81,.016,.02,brass,6)
+for x in [-2.19,2.19]:B(x,9.21,1.526,.13,1.1,.063,silver)
 # Keep the sequence for the venue dressing.
 group='12b  /  Players and mixer'
 # Reserve small UV tags for rotating record labels and channel meter segments.

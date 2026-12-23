@@ -11,7 +11,15 @@ const move=(id,x,y,z)=>venue.recv(id,{t:'move',x,y,z,yaw:0})
 sit(a,0);assert.equal(person(a).seat,undefined)
 move(a,12.6,-2.14,0);venue.recv(a,{t:'order',kind:1})
 assert.equal(person(a).cup.left,3)
-assert.equal(B.seats.length,46)
+assert.equal(B.seats.length,70)
+for(const [name,count] of [['Berghain',15],['Garderobe',9]]){
+ const added=B.seats.filter(s=>s.name===name)
+ assert.equal(added.length,count)
+ for(const {x,y,X,Y,z,yaw} of added){
+  assert.ok(Number.isNaN(B.ground(x,y,z)))
+  assert.ok(B.walkable(X,Y,X+Math.sin(yaw)*.65,Y+Math.cos(yaw)*.65,z))
+ }
+}
 for(const s of B.seats){
  t+=1300
  while(outings.resting(s.id,t/1000))t+=1000
@@ -42,4 +50,4 @@ for(let n=0;n<1200;n++){
  }
 }
 assert.equal(seen.size,3)
-console.log('PASS 46 seats, exclusive occupancy, sitting with drinks and three NPC breaks')
+console.log('PASS 70 seats, exclusive occupancy, sitting with drinks and three NPC breaks')

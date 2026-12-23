@@ -130,10 +130,10 @@ for(const c of columns){
 }
 console.log('PASS posters in front of and below the strips on all 8 columns')
 
-// A sit target must land on a real plank in the deployed instanced mesh.
-const furniture=b.props(Haven).filter(p=>['painted_wooden_bench','wooden_picnic_table'].includes(p.model))
-const sitting=b.seats.filter(s=>['Klobar','Panorama','Picnic'].includes(s.name))
-assert.equal(sitting.length,16)
+// A sit target must land on a real seat surface in the deployed instanced mesh.
+const furniture=b.props(Haven).filter(p=>['painted_wooden_bench','wooden_picnic_table','sofa_02'].includes(p.model))
+const sitting=b.seats.filter(s=>['Klobar','Panorama','Picnic','Garderobe','Berghain'].includes(s.name))
+assert.equal(sitting.length,40)
 for(const seat of sitting){
  let supported=false
  for(const {first,count,places} of furniture)for(const [x,y,z,u,v] of places){
@@ -152,6 +152,18 @@ for(const seat of sitting){
  }
  assert.ok(supported,'No seat surface at '+seat.name+' '+seat.id)
 }
-console.log('PASS 16 seat anchors on the new Poly Haven benches and picnic tables')
+console.log('PASS 40 seat anchors on benches, picnic tables and added sofas')
 
 for(const [i,[name,,x,y,z]] of b.stops.entries())assert.equal(b.zone(x,y,z),i,name)
+
+// Check the exported wall faces above the three changes of ceiling height.
+for(const [x,y,z] of [[-3.9,-17.2,10.65],[-9.2,-19,1.73],[9.2,-10,8.05]]){
+ let covered=false
+ for(let i=0;i<mesh.length;i+=42){
+  if(Math.abs(mesh.readInt16LE(i+2)/480-y)>.11||Math.abs(mesh.readInt8(i+7))<125)continue
+  const p=[0,14,28].map(k=>[mesh.readInt16LE(i+k)/480-x,mesh.readInt16LE(i+k+4)/480-z])
+  const edges=p.map(([a,b],k)=>a*p[(k+1)%3][1]-b*p[(k+1)%3][0])
+  if(edges.every(e=>e>=-1e-6)||edges.every(e=>e<=1e-6)){covered=true;break}
+ }
+ assert.ok(covered,'Missing stair header at '+[x,y,z])
+}
