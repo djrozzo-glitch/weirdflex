@@ -31,6 +31,7 @@ Press **F** or tap a stall number to slide its door. Everyone sees the door move
 
 ### References
 
+- [Minuit Une](https://minuitune.com/berghain-panorama-bar/) lists IVL Dice and Photon across both rooms. [Visitors describe box-shaped fixtures in Panorama](https://www.reddit.com/r/Berghain_Community/comments/1u8mour/). The four positions, colours and movement are an interpretation for this simulation.
 - [studio karhard’s restroom project](https://www.karhard.de/projects/berghain-toiletten) describes the materials and renovations on three levels.
 - [Panorama Bar recollections](https://www.magicaldancefloors.com/p/berghain-sweaty-panoramas-part-38) and [visitor discussions](https://www.reddit.com/r/Berghain_Community/comments/10j80a9) informed the benches and restroom locations.
 - [Chrisse Kunst’s diagrams and Luis Manuel Garcia’s field notes](https://lmgmblog.wordpress.com/2010/07/06/draft-profile-berghain-panorama-bar/) and [FAZEmag’s cross section](https://www.fazemag.de/aktenzeichen-xy-geloest-so-sieht-das-berghain-von-innen-aus/) informed the floor layout.

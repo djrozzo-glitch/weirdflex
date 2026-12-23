@@ -796,12 +796,13 @@ function ClubLive({canvas,frame}){
   const dt=Math.max(.001,Math.min(.08,(t-lastFrame)/1000))
   lastFrame=t
   const time=now(),s=time*.001
-  let beats=null,pulse=null
+  let beats=null,pulse=null,panoPower=0
   let cam,beat=(preview?(time-previewStart)*.001:s)*Tracks[0].bpm/60,power=.62,figures=[]
   if(active){
    move(dt,t);updateZone();updateDoors(dt);seatHUD(s);mixer.tick(time);sound.check()
    const rhythms=stages.map((stage,i)=>rhythm(stage.mix,time,i))
    beat=rhythms[hall].beat;power=rhythms[hall].power
+   panoPower=rhythms[1]?.power??0
    beats=rhythms.map(r=>r.beat)
    {
     const q=Berlin.blend(self.x,self.y,self.z)
@@ -905,7 +906,7 @@ function ClubLive({canvas,frame}){
   else targetLight.set([.06,.15,.46,0,.76,0,0,.42])
   // Ease deck changes, including cue jumps and stops.
   for(let i=0;i<8;i++)lighting[i]+=(targetLight[i]-lighting[i])*(1-Math.exp(-dt*(i===4||i===5?4:14)))
-  frame(cam,figures,s,pulse??(power*Math.pow(.5+.5*cos(beat*2*PI),4)),consoleData,shutters,lighting)
+  frame(cam,figures,s,pulse??(power*Math.pow(.5+.5*cos(beat*2*PI),4)),consoleData,shutters,lighting,beats?.[1]??0,panoPower)
  }
  requestAnimationFrame(scene)
 }

@@ -167,3 +167,15 @@ for(const [x,y,z] of [[-3.9,-17.2,10.65],[-9.2,-19,1.73],[9.2,-10,8.05]]){
  }
  assert.ok(covered,'Missing stair header at '+[x,y,z])
 }
+
+// Each bank of internal mirrors should be directly above its WebGL beam origin.
+const banks=new Set()
+for(let i=0;i<mesh.length;i+=14){
+ const j=mesh[i+9]-22
+ if(j<0||j>3)continue
+ const [x,y,z]=[0,2,4].map(d=>mesh.readInt16LE(i+d)/480)
+ assert.ok(Math.abs(x-(j%2?2:-2))<.35&&Math.abs(y-(j<2?-3.86:3.86))<.35)
+ assert.ok(z>=11.93&&z<12.36)
+ banks.add(j)
+}
+assert.equal(banks.size,4)

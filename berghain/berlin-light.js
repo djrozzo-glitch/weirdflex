@@ -91,7 +91,9 @@ const BerlinLight=`
    }
    haze=vec3(.058,.072,.097)*min(1.,dist*.014);
   }else if(pano){
-   bool lounge=I==40;
+   float phase=panoRhythm.x*.19634954;
+   float kick=panoRhythm.y*pow(.5+.5*cos(panoRhythm.x*6.2831853),5.);
+   float intensity=(.09+.42*panoRhythm.y+.32*kick)*(1.-.78*show.z);
    float lift=show.z;
    float pool=daylight(P,lift)*lift;
    float bounce=exp(-.16*abs(P.x+5.2));
@@ -99,15 +101,30 @@ const BerlinLight=`
    lit=vec3(.22,.071,.089)+vec3(1.,.54,.32)*.24*bounce;
    lit+=vec3(1.,.77,.57)*(lift*1.45*bounce+pool*(1.55+5.4*facing));
    lit+=amber*12./(.74+sq((P-vec3(5.22,.75,10.32))*vec3(1.,.23,1.)));
-   lit+=vec3(.78,.037,.086)*(1.+beat)*4.9/(1.+sq((P-vec3(0.,8.52,10.94))*vec3(.41,.72,1.)));
-   float scatter=pow(max(0.,sin(4.7*P.z+7.7*P.x+t)*sin(P.y*8.+t*.37-P.x*3.)),14.);
-   if(!lounge)lit+=vec3(1.,.7,.45)*scatter*1.72;
+   lit+=vec3(.78,.037,.086)*(1.+kick)*4.9/(1.+sq((P-vec3(0.,8.52,10.94))*vec3(.41,.72,1.)));
+   // The mirror banks sweep in opposing pairs. Preserve the daylight cue.
+   for(int i=0;i<4;i++){
+    vec2 mount=vec2(i%2==0?-2.:2.,i<2?-3.86:3.86);
+    float side=mount.x*mount.y>0.?1.:-1.;
+    vec3 tint=mix(vec3(1.,.24,.055),vec3(.46,.13,1.),.5+.5*side*cos(phase*.5));
+    vec2 axis=-mount*.113+vec2(.46*sin(phase+float(i)),side*.36*cos(phase*.5));
+    float depth=max(0.,11.94-P.z);
+    vec2 q=(P.xy-mount-axis*depth)/(.12+.16*depth);
+    lit+=tint*intensity*3.1*exp(-dot(q,q));
+    if(pass==2&&E.z>=8.&&E.y> -10.&&panoRhythm.y>.01){
+     haze+=tint*intensity*.78*beam(E,D,dist,vec3(mount,11.94),vec3(axis,-1.),.068);
+    }
+   }
    c=m.rgb*k*lit;
    if(I==31)c=morning(E-vec3(18.2,0.,4.),D,t)*(.24+.08*lift);
    if(I==2)c+=vec3(1.,.73,.46)*pool*.49*grainy;
-   if(I>=22&&I<=25)c=m.rgb*(.25+amber*pow(abs(ray.x),6.)*5.+vec3(.98,.85,1.)*pow(max(0.,sin(18.*ray.z+t*2.)),17.)*4.);
+   if(I>=22&&I<=25){
+    float side=(I==22||I==25)?1.:-1.;
+    vec3 tint=mix(vec3(1.,.24,.055),vec3(.46,.13,1.),.5+.5*side*cos(phase*.5));
+    c=tint*(.16+intensity*(1.3+3.*pow(abs(ray.z),5.)));
+   }
    if(I==2)c+=vec3(.68,.23,.09)*pow(max(.0,-ray.x),4.)*.18*grainy;
-   haze=vec3(.12,.031,.023)*min(1.,dist*.053);
+   haze+=vec3(.12,.031,.023)*min(1.,dist*.053);
   }else if(lower||P.y< -10.){
    vec2 grid=mod(P.xy+vec2(0.,1.),6.)-3.;
    lit=vec3(.13,.11,.105)+amber*8./(1.3+sq(vec3(grid,P.z+2.)));

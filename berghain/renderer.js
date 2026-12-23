@@ -67,6 +67,7 @@ uniform vec2 size;uniform vec3 eye,front;
 uniform sampler2D mirrorMap,grain,ink,surface,detail,leather,furniture,finishMap;
 float noise(vec2 p){return texture(grain,p/256.).r;}
 float hash(vec2 p){return fract(52.982*fract(dot(p,vec2(.06711056,.00583715))));}
+uniform vec2 panoRhythm;
 uniform vec3 show; // time, beat accent, Panorama blind lift
 ${trussLight}
 float beam(vec3 E,vec3 D,float len,vec3 start,vec3 axis,float spread){
@@ -381,10 +382,11 @@ function render(){
 
 const actors=clubPeople(g,program,cast)
 const guard=clubDoor(g,program,skin,portrait)
- function frame(cam,figures,t,beat,consoles,lift=0,lighting){
+ function frame(cam,figures,t,beat,consoles,lift=0,lighting,panoBeat=0,panoPower=0){
   ;[x,y,z,yaw,pitch]=cam
   actors.prepare(figures,cam,t,beat,c.width/c.height,lift,lighting);guard?.prepare(cam,t)
   g.useProgram(main);g.uniform3f(U('show'),t,beat,lift)
+  g.uniform2f(U('panoRhythm'),panoBeat,panoPower)
   g.uniform4fv(U('wash'),lighting,0,4)
   g.uniform4fv(U('rig'),lighting,4,4)
   if(consoles)g.uniform4fv(U('consoleData[0]'),consoles)

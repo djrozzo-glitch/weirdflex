@@ -538,16 +538,26 @@ for x in [-21.8,-19.45,-16.95,-14.6]:
  B(x,9.74,4.69,1.68,.37,.11,stone)
 for x,y in [(-15,1),(-21,6),(-16,-6)]:
  light('Amber room',(x,y,6.74),(1,.135,.034),195,1,kind='POINT')
-group='09  /  Spiegelkugel'
-for x,y,z,r in [(-18,1,7.92,.76),(-15.78,3,7.38,.33)]:
- center=V((x,y,z))
- rod(center,(x,y,9.39),.015,silver)
- def orb(a,t):return center+V((sin(t)*cos(a),sin(t)*sin(a),cos(t)))*r
- for j in range(20):
-  t=pi*(j+.5)/20;n=max(5,round(46*sin(t)))
-  for i in range(n):
-   a=tau*i/n
-   geo([orb(a+u*pi/n,t+v*pi/40) for u,v in [(-1,-1),(-1,1),(1,1),(1,-1)]],[(0,1,2,3)],C(mirror) if random.random()>.022 else lamp)
+# Four box fixtures with tilted internal mirrors, fixed to two ceiling beams.
+group='09  /  Panorama mirror lights'
+for i,(dx,y) in enumerate([(-2,-3.86),(2,-3.86),(-2,3.86),(2,3.86)]):
+ x=dx-18.2
+ B(x,y,8.85,.56,.27,.11,iron)
+ for side in [-1,1]:
+  B(x+side*.22,y,8.62,.052,.084,.44,silver)
+  B(x+side*.36,y,8.23,.045,.76,.44,dark)
+  B(x,y+side*.36,8.23,.68,.045,.44,dark)
+  for j in range(7):B(x+.079*(j-3),y+side*.385,8.31,.037,.012,.13,rubber)
+  for sign in [-1,1]:
+   B(x+side*.29,y+sign*.29,8,.07,.07,.06,silver)
+ B(x,y,8.45,.78,.78,.085,black)
+ B(x,y,8.36,.68,.68,.08,iron)
+ for j in range(8):
+  a=j*pi/4
+  B(x+.23*sin(a),y-.23*cos(a),8.16,.172,.037,.31,mirror[i],(.43,0,a))
+ cyl(x,y,8.095,.128,.26,black,8)
+ cyl(x,y,7.956,.093,.027,mirror[i],8)
+ light('Panorama fan',(x,y,7.91),(1,.19,.04) if i in (0,3) else (.48,.13,1),108,.24,(x-dx*.56,y*.65,4))
 group='10  /  Stage'
 B(0,10,.34,12,3.8,.68,black)
 for i in range(-5,6):
