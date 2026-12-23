@@ -44,6 +44,6 @@ Preserve roaming and edge re-entry, heading interactions, resting and playful an
 
 ## Analytics and discoverability
 
-The homepage uses opt-in PostHog in the EU. Only an existing saved opt-in loads the SDK. There is no prompt for new visitors. Page visits, project clicks and mascot interactions use existing instrumentation. Autocapture and session recording are disabled. Keep those privacy settings and existing consent preferences intact.
+The homepage uses opt-in PostHog in the EU. The gallery and Berghain share assets/wf-analytics.js. New visitors choose whether to enable measurement and can reopen Analytics in the header. Only opt-in loads the SDK. See [Berghain analytics](BERGHAIN_ANALYTICS.md). Page visits, project clicks and mascot interactions use existing instrumentation. Autocapture and session recording are disabled. Keep those privacy settings and existing consent preferences intact.
 
 The homepage provides canonical, Open Graph, and Twitter/X metadata, structured data, and favicon links. The root also contains `robots.txt`, `sitemap.xml`, and `llms.txt`. Game pages can have their own metadata, manifests, and service workers.

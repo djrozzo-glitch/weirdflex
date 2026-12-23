@@ -2879,6 +2879,7 @@ function ClubLive({canvas,frame}){
    $('instructions').firstElementChild.textContent=solo?'WASD · Move   G · Map':'WASD · Move   V · Voice'
   }
   autoTimer=setInterval(updateAuto,50)
+  window.wfClubStart?.(local ? 'solo' : isHost ? 'host' : 'guest')
   active=true;mode='play';myID=id;self=guest();self.style=style;cameraFloor=0
   hall=0;stages=[];lastZone=-2;sipUntil=0
   seatView=null;lowering=0;sitPending=false;lastPose='';nextSend=0;people=[];mix=null;dj=null;queue=[];returnSpot=null;boothRequestedUntil=0
@@ -2901,6 +2902,7 @@ function ClubLive({canvas,frame}){
   toast(isHost?'Room open. Tap the code above to invite friends.':'You’re in. Press E to play a set.',4700)
  }
  function leave(message){
+  window.wfClubEnd?.()
   const room=$('roomID').textContent
   clearInterval(autoTimer)
   voice?.stop();voice=null

@@ -18,38 +18,7 @@
 <link rel="icon" href="/favicon.ico">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"CollectionPage","name":"WeirdFlex","url":"https://weirdflex.online/","description":"Pick a game and play in your browser. Explore a paper world, stack vinyl records or run a nightclub."}</script>
 <link rel="stylesheet" href="/assets/site.css?v=15">
-<script>
-/* WeirdFlex analytics. Add the PostHog project token and regional host to enable. */
-(function(){
- const PROJECT_TOKEN='phc_kBMPDkRHtZ9hUUwyBkZgGjj96TNCB626WBZWo2CmMTRq'; // PostHog Project Settings -> Project token (public client token)
- const API_HOST='https://eu.i.posthog.com'; // change to https://us.i.posthog.com for US projects
- const key='weirdflex_analytics_consent_v1';
- const valid=/^phc_[a-zA-Z0-9]+$/.test(PROJECT_TOKEN);
- const track=(name,properties={})=>{if(window.posthog&&typeof window.posthog.capture==='function'&&window.__wfAnalyticsReady)window.posthog.capture(name,properties)};
- window.wfTrack=track;
- if(!valid)return;
- function load(){
-   if(window.__wfAnalyticsReady||window.__wfAnalyticsLoading)return;
-   window.__wfAnalyticsLoading=true;
-   const script=document.createElement('script');script.src=API_HOST+'/static/array.js';script.async=true;
-   // Official browser bootstrap queues init until the PostHog library is loaded.
-   const stub=[];stub.__SV=1;stub._i=[];['capture','identify','register','opt_in_capturing','opt_out_capturing','onFeatureFlags','get_distinct_id'].forEach(method=>{stub[method]=function(){stub.push([method,...arguments])}});
-   stub.init=function(token,options){stub._i.push([token,options]);};window.posthog=stub;
-   window.posthog.init(PROJECT_TOKEN,{api_host:API_HOST,capture_pageview:true,capture_pageleave:true,autocapture:false,disable_session_recording:true,person_profiles:'identified_only'});window.__wfAnalyticsReady=true;
-   // Use the official PostHog browser SDK via CDN, with no session recording or automatic form capture.
-   script.onload=()=>{};
-   script.onerror=()=>{window.__wfAnalyticsLoading=false};
-   document.head.appendChild(script);
- }
- // Only load analytics for visitors who previously opted in.
- try { if(localStorage.getItem(key)!=='yes')return } catch { return }
- load();
- document.addEventListener('click',e=>{
-   const game=e.target.closest('a.project');
-   if(game)track('project_open',{project:game.getAttribute('href'),placement:'portfolio'});
- },{capture:true});
-})();
-</script>
+<script src="/assets/wf-analytics.js?v=1" defer></script>
 <link rel="preload" as="image" href="/assets/shiba/idle.png">
 </head>
 <body>

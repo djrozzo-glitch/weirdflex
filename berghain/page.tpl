@@ -154,6 +154,7 @@
  <div id="confirm" class="pane" hidden><h3 id="exitHead"></h3><p id="exitInfo"></p><div class="choices"><button id="stay">Stay</button><button id="leave" class="hot">Leave</button></div></div>
 </section>
 <div id="load" role="status"><b>BERGHAIN</b> Opening the club…</div>
+<script src="/assets/wf-analytics.js?v=1" defer></script>
 <script>
  ;(async()=>{
   const load=(path,retry=false)=>new Promise((resolve,reject)=>{
