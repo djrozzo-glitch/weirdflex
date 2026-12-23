@@ -3,9 +3,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#090812">
-<meta name="description" content="Explore Berghain, take the decks in the main hall or Panorama Bar. An unofficial 3D reconstruction based on clubgoers’ memories. Bring friends or explore on your own.">
+<meta name="description" content="Explore Berghain, take the decks in the main hall or Panorama Bar. An unofficial reconstruction inspired by architectural studies and clubgoers’ memories. Bring friends or explore on your own.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2313101c'/%3E%3Cpath d='M4 23 10 9M12 23 18 9M20 23 26 9' stroke='%23d4ff39' stroke-width='5'/%3E%3C/svg%3E">
-<title>Afterparty · Berghain · Berlin</title>
+<title>Afterparty · Berghain 2.0 · Berlin</title>
 <!-- critical -->
 </head>
 <body>
@@ -28,9 +28,9 @@
  <header><div class="brand"><svg viewBox="0 0 30 26"><path d="M1 22 9 4h5L6 22zm8 0 8-18h5l-8 18zm8 0 8-18h5l-8 18z"/></svg>Afterparty</div>
  </header>
  <main id="hero">
-  <div class="over"><span class="spark"></span>BERLIN &nbsp; / &nbsp; FRIEDRICHSHAIN</div>
+  <div class="over"><span class="spark"></span>BERLIN &nbsp; / &nbsp; FRIEDRICHSHAIN &nbsp; / &nbsp; 2.0</div>
   <h1>BERGHAIN</h1>
-  <p>An unofficial 3D reconstruction based on clubgoers’ memories</p>
+  <p>An unofficial reconstruction inspired by architectural studies and clubgoers’ memories</p>
   <div class="choices">
    <button class="hot" id="roam">Free roam<svg viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></button>
    <div class="together"><button id="create"><svg><use href="#plus"/></svg>Create room</button>

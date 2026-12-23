@@ -1,16 +1,15 @@
 // Coordinates are in Blender metres. In the overlap, level is the last supported foot height.
 const Berlin=(()=>{
- const door=Object.freeze({x:-1.64,y:-19.36,z:-5,angle:.552,scale:1.035})
- const spawn=i=>({x:[0,-.52,.52,-1.03,1.03][i%5],y:-30.5+Math.floor(i/5)*1.14,z:-5})
+ const door=Object.freeze({x:-2.05,y:-40.02,z:-5,angle:.552,scale:1.035})
+ const spawn=i=>({x:[0,-.52,.52,-1.03,1.03][i%5],y:-50.5+Math.floor(i/5)*1.14,z:-5,yaw:0})
  const inside=(x,y,a,b,w,d)=>Math.abs(x-a)<w/2+.24&&Math.abs(y-b)<d/2+.24
  // Parsed by berlin.py as well. Local +depth goes in through each doorway.
- const rooms=[{"name":"Berghain","x":-7.5,"y":-10,"z":0,"s":1,"n":5,"entry":-9.55},{"name":"Panorama","x":-19.75,"y":-10,"z":4,"s":1,"n":4,"entry":-18.54},{"name":"Säule","x":5.56,"y":-1,"z":-5,"s":-1,"n":3,"entry":5.56}]
+ const rooms=[{"name":"Berghain","x":-2,"y":-10,"z":0,"s":1,"n":5,"entry":-4.05},{"name":"Panorama","x":1.85,"y":-10,"z":8,"s":1,"n":4,"entry":0.64}]
  const cubicles=[]
  const bay=1.86,front=4.34
- const steps={x:-13.24,start:1.55,run:4.2}
  for(const [i,r] of rooms.entries()){
   r.index=i;r.lo=r.x-r.n*bay/2;r.hi=r.x+r.n*bay/2
-  r.left=r.lo;r.right=i===1?-14.33:r.hi
+  r.left=r.lo;r.right=r.hi
   r.first=cubicles.length
   for(let k=0;k<r.n;k++)cubicles.push({
    id:cubicles.length,room:i,x:r.x+r.s*((k-(r.n-1)/2)*bay+.275),
@@ -20,12 +19,8 @@ const Berlin=(()=>{
  const travel=new Float32Array(cubicles.map(c=>+c.initial))
  const closing=cubicles.map(()=>false)
  const depth=(r,y)=>r.s*(r.y-y)
- const link=(x,y)=>x> -14.33&&x< -12.15&&y<=-10&&y>=-17.24
  function washroom(x,y,z){
-  if(z< -2.5)return y> -1&&x>rooms[2].left&&x<rooms[2].right?rooms[2]:null
-  if(y> -10||y< -17.25)return null
-  const r=rooms[z>2?1:0]
-  return x>=r.left&&x<=r.right&&Math.abs(z-r.z)<.25?r:null
+  return rooms.find(r=>Math.abs(z-r.z)<.25&&x>=r.left&&x<=r.right&&depth(r,y)>=0&&depth(r,y)<=7.25)||null
  }
  function bayAt(r,x){
   const k=Math.floor((r.s*(x-r.x))/bay+r.n/2)
@@ -44,35 +39,20 @@ const Berlin=(()=>{
  function threshold(c,p){
   return Math.abs(c.z-p.z)<.25&&Math.abs(c.y-p.y)<.39&&Math.abs(c.x-p.x)<.88
  }
- function landing(d,z){
-  return (z===0?d>.35&&d<1.38:d>5.99&&d<6.88)
- }
  function wcFloor(x,y,level,open){
-  const d=-10-y
-  if(level> -2.5&&d>=0&&x> -14.33&&x< -12.15){
-   if(d<.33||d>6.9)return NaN
-   const z=d<steps.start?0:Math.min(4,(1+Math.floor((d-steps.start)/.21))*.2)
-   if(x< -14.01&&!landing(d,4)||x> -12.47&&!landing(d,0))return NaN
-   return z
-  }
   for(const r of rooms){
    const a=depth(r,y)
    if(Math.abs(level-r.z)>.26||a<-.4||x<r.left-.01||x>r.right+.01)continue
    if(a<.37)return Math.abs(x-r.entry)<=.78?r.z:NaN
    if(a>6.9)return NaN
-   if(x<r.left+.32&&!(r.index===0&&landing(a,0)))return NaN
-   if(x>r.right-.32&&!(r.index===1&&landing(a,4)))return NaN
+   if(x<r.left+.32||x>r.right-.32)return NaN
    const u=(x-r.x)*r.s
-   // Sink row, Klobar, bench and bin.
-   if(a<1.16&&x>r.entry+1.04&&x<r.right-.1)return NaN
+   if(a<1.17&&Math.abs(x-r.entry)>1.04)return NaN
    if(r.index===0&&u>2.65&&a<3.09)return NaN
-   if(r.index===1&&x<r.entry-1.08&&a<.94)return NaN
-   if(r.index===2&&x<r.entry-1.08&&a<1.16)return NaN
    if(r.index===0&&x<r.left+.91&&a>1.82&&a<3.86)return NaN
-   if(r.index===1&&x>=r.hi-.28&&x<r.hi+.28&&a>=front-.25)return NaN
    if(a<front-.30)return r.z
    const c=bayAt(r,x)
-   if(!c)return r.index===1?r.z:NaN
+   if(!c)return NaN
    const off=r.s*(x-c.x)
    if(Math.abs(off+.275)>.674)return NaN
    // Two telescoping leaves slide behind the fixed return. Match the moving edge.
@@ -84,7 +64,7 @@ const Berlin=(()=>{
  }
  function hush(x,y,z){
   const r=washroom(x,y,z)
-  if(!r)return link(x,y)&&z>=0?[720,.235]:null
+  if(!r)return null
   const d=depth(r,y)
   const c=bayAt(r,x)
   const sealed=d>front&&c?1-travel[c.id]:0
@@ -94,61 +74,74 @@ const Berlin=(()=>{
   const dark=[.21,.237,.147][r.index]
   return [cutoff*Math.pow(low/cutoff,t)*(1-.56*sealed),(gain+(dark-gain)*t)*(1-.35*sealed)]
  }
- const wc={rooms,cubicles,travel,closing,nearDoor,threshold,stall,washroom,link}
+ const wc={rooms,cubicles,travel,closing,nearDoor,threshold,stall,washroom}
 
+ // Sofa 02 faces local -Y. Use the same rotations for the mesh, seats and footprint.
+ const couches=[
+  [-10.59,-35,-5,0,1],[-10.59,-31.85,-5,0,1],[10.61,-34,-5,0,-1],
+  [-1.05,-9.34,0,-1,0],[2,-9.34,0,-1,0],[5.1,-9.34,0,-1,0],
+  [-10.45,3.55,0,0,1],[-10.45,6.7,0,0,1]
+ ]
  function ground(x,y,level=0,open=travel){
+  if(level>8.25)level=0
+  const u=Math.abs(x)
+  for(const [a,b,z,c,d] of couches)
+   if(Math.abs(level-z)<.23&&inside(x,y,a,b,c?2.75:1.04,c?1.04:2.75))return NaN
+  if(level< -4.74&&(y<=-19||x>11.08)){
+   if(y< -37.5){
+    if(y< -62||u>(y< -38.7?3.12:1.29)||Math.hypot(x-door.x,y-door.y)<.58)return NaN
+    return -5
+   }
+   if(x>11.08){
+    if(x<11.94)return Math.abs(y+30)<1.46?-5:NaN
+    x+=12.5;y+=16
+    if(x>35.38||y< -16.42||y>.38||inside(x,y,30,-.06,5.83,1.29)||
+       inside(x,y,26.5,-5.7,2,2.92)||inside(x,y,33.6,-10.07,2,2.92))return NaN
+    for(const [a,b] of [[26.3,-9.41],[33.7,-5.21],[33.7,-14.5],[26.3,-1.5]])
+     if(Math.hypot(x-a,y-b)<1.76)return NaN
+    return -5
+   }
+   if(x< -11||y> -19.4&&Math.abs(x+9.2)>1.24||x>.6&&x<10.7&&y> -22.81)return NaN
+   return -5
+  }
   const wet=wcFloor(x,y,level,open)
   if(wet!==undefined)return wet
-  const u=Math.abs(x)
-  if(x>11.03&&level< -2.5){
-   if(x<24.43)return y> -15.44&&y< -12.56?-5:NaN
-   if(x>35.38||y< -16.42||y>.38||inside(x,y,30,-.06,5.83,1.29)||
-      inside(x,y,26.5,-5.7,2,2.92)||inside(x,y,33.6,-10.07,2,2.92))return NaN
-   for(const [a,b] of [[26.3,-9.41],[33.7,-5.21],[33.7,-14.5],[26.3,-1.5]])
-    if(Math.hypot(x-a,y-b)<1.76)return NaN
-   return -5
+  // Stacked spaces share x/y. Only enter a flight from its own level.
+  if(level>7.74&&y>=-10){
+   if(y< -9.61&&Math.abs(x+3.9)>1.24)return NaN
+   if(x< -4.72||x>6.62||y>9.6||inside(x,y,5.2,.75,2.3,8.65)||
+      inside(x,y,0,7.64,4.23,1.39)||inside(x,y,-4,-2.4,1.04,2.75)||
+      inside(x,y,-4.37,8.01,1.19,1.4)||inside(x,y,4.27,8.01,1.19,1.4)||
+      inside(x,y,5.8,6.63,1.25,3)||Math.hypot(x-4.01,y-6.6)<.85)return NaN
+   return 8
   }
-  if(y< -42.6||y>11.05||x< -23||x>15.5)return NaN
-  if(y< -17.46){
-   if(u>(y< -21.54?3.12:y< -18.64?3.12:1.32))return NaN
-   if(Math.hypot(x-door.x,y-door.y)<.58||inside(u,y,2.4,-19.66,.08,.08))return NaN
-   return -5
+  if(level>3.74&&y<=-17.2){
+   if(x< -5.12||x>10.42||y< -19.54)return NaN
+   if(y> -17.57&&Math.min(Math.abs(x+3.9),Math.abs(x-9.2))>1.24)return NaN
+   return 4
   }
-  // Two surfaces share the same XY. At the side beams, reserve 2 m of
-  // headroom, 0.35 m of steel and the player's 0.24 m footprint.
-  // Only a visitor already on the lower slab can enter from the side.
-  if(level< -4.9&&u<2.53&&y>=-5.45&&y<=-1.32)return -5
-  // 30 risers and the guard rails around the opening on the main level.
-  if(y>=-10&&y< -1&&u<2.53){
-   if(u>1.92)return NaN
-   return -5+(1+Math.floor((y+10)/.30))/6
+  if(level>3.74&&Math.abs(x+3.9)<1.24&&y< -10)
+   return 4+Math.min(24,1+Math.floor((y+17.2)/.3))/6
+  if(level>7.74)return NaN
+  if(y>=-6&&y<1.2&&x< -9.13){
+   if(level===0&&y> -1.65)return x>=-10.76?0:NaN
+   if(Math.abs(x+10.2)>.43)return NaN
+   return Math.min(24,1+Math.floor((y+6)/.3))/6
   }
-  if(y< -10||level< -2.5){
-   if(u>11.03||y> -1.32)return NaN
-   if(inside(u,y,2.15,-15,.94,2)||inside(x,y,-7.3,-13.35,7.22,1.1)||
-      inside(x,y,-7.55,-16.88,7.2,.6)||inside(x,y,9.82,-6,2.45,7.1)||
-      inside(x,y,-10.22,-3.6,1.72,2.58)||inside(x,y,-10.22,-7.3,1.72,2.58))return NaN
-   for(const a of [3.68,7.36])for(const b of [-16,-11.4,-7.3,-3.3])if(inside(u,y,a,b,.75,.81))return NaN
-   return -5
+  if(level>3.74&&y>=-9.6){
+   if(u>10.76||y>11.56||u<7.8&&y>10.95||x> -8.26&&x<9.01&&y> -8.31&&y<10.11)return NaN
+   if(x< -9.13&&y> -6.31&&y< -6)return NaN
+   return 4
   }
-  // The Panorama landing is overhead here. Only the main floor can
-  // enter below the stringers, with clearance for the head and shoulders.
-  if(level===0&&x>=-11.04&&x<=-8&&y>=-2.36&&y<3.54)return 0
-  if(x<=-8){
-   if(x< -11.65){
-    if(y< -9.61||y>9.6||inside(x,y,-13,-4.75,2.3,8.05)||inside(x,y,-15.53,-8.29,3.46,1)||
-       inside(x,y,-18.2,7.64,4.23,1.39)||inside(x,y,-21.54,-8.62,2.75,1.04)||
-       inside(x,y,-22.57,8.01,1.19,1.4)||inside(x,y,-13.93,8.01,1.19,1.4)||
-       inside(x,y,-12.4,6.63,1.25,3)||Math.hypot(x+14.19,y-6.6)<.85)return NaN
-    return 4
-   }
-   if(x< -10.76)return y>.46&&y<2.96?4:NaN
-   if(y>=-7&&y<3.54){
-    if(x> -8.49||y>2.96)return NaN
-    return y>=.2?4:Math.min(4,(1+Math.floor((y+7)/.30))/6)
-   }
+  if(Math.abs(x+9.2)<1.24&&y>=-19&&y< -9.6){
+   if(y>=-10)return 0
+   return -5+Math.min(30,1+Math.floor((y+19)/.3))/6
   }
-  if(y< -9.67)return NaN
+  if(Math.abs(x-9.2)<1.24&&y<=-9.6&&y> -17.6){
+   if(y> -10)return 0
+   return Math.min(24,1+Math.floor((-10-y)/.3))/6
+  }
+  if(x< -10.76||x>15.5||y< -9.6||y>11.05)return NaN
   if(x>10.77){
    if(x<11.68)return (y> -3.09&&y< -1.31)||(y>3.74&&y<5.43)?0:NaN
    if(y< -6.13||y>7.12||inside(x,y,14.73,.54,2.92,9.92))return NaN
@@ -176,129 +169,99 @@ const Berlin=(()=>{
   return Math.hypot(a-X,b-Y)<.0001
  }
  const stops=[
-  ['Hof','Queue and entrance',0,-30.5,-5,0,.24],
-  ['Garderobe','Coat check and main stairs',0,-16.6,-5,0,.12],
-  ['Säule','Lower bar between the columns',4.79,-9.6,-5,.73,0],
-  ['Berghain','Main dance floor',0,-.53,0,0,.19],
+  ['Hof','Queue and entrance',0,-50.5,-5,0,.2],
+  ['Garderobe','Coat check and garden access',0,-34,-5,0,.05],
+  ['Steel stairs','From the foyer to the main floor',-9.2,-22,-5,0,.32],
+  ['Berghain','Main dance floor',0,-6,0,0,.19],
   ['Eisbar','Right of the dance floor',12.23,-4.74,0,.16,.03],
-  ['Panorama Bar','Stairs in the far left corner by the entrance',-12.31,1.64,4,-.92,.1],
-  ['Garten','Down the corridor opposite coat check',29.6,-14,-5,0,.12],
-  ...rooms.map((r,i)=>['WC · '+r.name,['Behind Klobar, by the stairs to Panorama Bar','By the second staircase, facing the street','Behind the bar at the back of Säule'][i],
-   cubicles[r.first+1].x,r.y-2.03*r.s,r.z,r.s<0?0:Math.PI,-.105])
+  ['Panorama Bar','Two flights above Berghain',-3.9,-8.98,8,.28,.08],
+  ['Garten','Through the side door by the cloakroom',17.1,-30,-5,0,.12],
+  ...rooms.map((r,i)=>['WC · '+r.name,['Between the flights, at Klobar','At the rear of Panorama'][i],
+   cubicles[r.first+1].x,r.y-2.03*r.s,r.z,r.s<0?0:Math.PI,-.105]),
+  ['Gallery','Narrow stairs along the west wall',-8.68,-7.32,4,.72,-.31]
  ]
  function zone(x,y,z){
-  const wcRoom=washroom(x,y,z)
-  if(wcRoom)return 7+wcRoom.index
-  if(z>=0&&link(x,y))return z>=2?8:7
-  if(x>11.33&&z< -2.5)return 6
-  if(y< -18)return 0
-  if(z<-.01)return y< -10||(z> -4.9&&Math.abs(x)<2.53)?1:2
-  if(x< -8&&z>0)return 5
+  if(z<0)return y< -38?0:x>11.5?6:Math.abs(x+9.2)<1.3&&y>=-23?2:1
+  const room=washroom(x,y,z)
+  if(room)return 7+room.index
+  if(y>=-9.6&&(z===4||x< -9.13&&z>0))return 9
+  if(z>7.74||y< -10&&z>0)return 5
   return x>11?4:3
  }
  function deckHall({x,y,z}){
   const area=zone(x,y,z)
-  if(area===5&&z===4&&x< -11.65)return 1
-  if(area===3&&z>=0&&x<=10.77&&!(Math.abs(x)<2.53&&y< -1))return 0
-  return -1
+  if(area===5&&z===8&&y>=-10)return 1
+  return area===3&&y>=-10&&x<=10.77&&z<=.68?0:-1
  }
  function wall(a,b){
+  if(Math.abs(a.z-b.z)>2.35)return true
+  if((a.y< -38)!==(b.y< -38)&&Math.abs(a.x+(b.x-a.x)*(-38-a.y)/(b.y-a.y))>1.56)return true
+  if(a.z<0&&b.z<0&&(a.x>11.5)!==(b.x>11.5)){
+   return Math.abs(a.y+(b.y-a.y)*(11.5-a.x)/(b.x-a.x)+30)>1.8
+  }
   const A=washroom(a.x,a.y,a.z),B=washroom(b.x,b.y,b.z)
   if(A||B){
    const ia=stall(a),ib=stall(b)
    if(ia!==ib&&((ia>=0&&travel[ia]<.7)||(ib>=0&&travel[ib]<.7)))return true
    if(A!==B){
-    const outside=A?b:a
-    if(link(outside.x,outside.y)&&outside.z>=0)return Math.abs(outside.z-(A||B).z)>.8
     const r=A||B
     if(a.y===b.y||Math.abs(a.x+(b.x-a.x)*(r.y-a.y)/(b.y-a.y)-r.entry)>1.03)return true
    }
    return Math.abs(a.z-b.z)>2.35
   }
-  if(Math.abs(a.z-b.z)>2.35&&!(Math.abs(a.x)<2.2&&Math.abs(b.x)<2.2&&a.y<=-.5&&b.y<=-.5))return true
-  if(a.z< -2.5&&b.z< -2.5&&(a.x>11.54)!==(b.x>11.54)){
-   const y=a.y+(b.y-a.y)*(11.54-a.x)/(b.x-a.x)
-   return y< -15.72||y> -12.28
-  }
-  if((a.y< -18)!==(b.y< -18))return Math.abs(a.x+(b.x-a.x)*(-18-a.y)/(b.y-a.y))>1.56
-  if((a.x< -11.25)!==(b.x< -11.25)){
-   const y=a.y+(b.y-a.y)*(-11.25-a.x)/(b.x-a.x)
-   return y<.2||y>3.25
-  }
   return false
  }
- // The flight and the rooms below it share XY. Use the supported level first.
  function blend(x,y,z){
-  if(link(x,y)&&z>=0){
-   const u=Math.max(0,Math.min(1,(-y-10-steps.start)/steps.run))
-   return u*u*(3-2*u)
-  }
-  if(x> -8||z<=0)return 0
-  if(x< -10.76)return 1
-  const t=Math.max(0,Math.min(1,(y+7)/7.2))
+  if(z>=8&&y>=-10||z===8&&washroom(x,y,z))return 1
+  if(z<=0||y>=-10)return 0
+  // The landing holds an even mix. Use horizontal progress between risers.
+  if(y<=-17.2)return .5
+  const t=x<0 ? .5+(y+17.2)/14.4 : (-10-y)/14.4
   return t*t*(3-2*t)
  }
  const hallAt=p=>blend(p.x,p.y,p.z)>=.5?1:0
  function acoustics(x,y,z){
   const indoor=hush(x,y,z)
   if(indoor)return indoor
-  const depth=Math.min(1,Math.max(0,-z/5))
-  if(z< -2.5&&x>11.33)return [x>24?1330:650,x>24?.25:.2]
-  if(y< -18)return [220+260*Math.max(0,1-(-18-y)/4),.16]
-  if(z<0)return [14500*Math.pow(.055,depth),.57-.26*depth]
-  if(x<=-8&&z>0){
-   const q=blend(x,y,z)
-   const far=Math.min(1,Math.hypot(x,9-y)/22)
-   return [(18600-10200*far)*(1-q)+14700*q,(.69-.21*far)*(1-q)+.57*q]
+  if(z<0){
+   if(y< -38)return [190+220*Math.exp((y+38)/2),.14]
+   if(x>11.5)return [730,.18]
+   return [14500*Math.pow(.045,-z/5),.57+.064*z]
   }
   if(x>11.2)return [4600,.39]
-  const far=Math.min(1,Math.hypot(x,9-y)/22)
-  return [18600-10200*far,.69-.21*far]
+  const q=blend(x,y,z),far=Math.min(1,Math.hypot(x,9-y)/22)
+  return [(18600-10200*far)*(1-q)+14700*q,(.69-.21*far)*(1-q)+.57*q]
  }
- // name, foot position, wardrobe. Shared with the Blender build.
- const barStaff=[["Säule",10.18,-8,-5,1],["Säule",10.18,-4.24,-5,4],["Eisbar",14.82,-2.14,0,3],["Eisbar",14.82,3.38,0,0],["Panorama Bar",-12.56,-6.48,4,5],["Panorama Bar",-12.56,-2.58,4,2],["Klobar",-3.94,-11.33,0,4],["Garten",30,0.09,-5,3]]
+ const barStaff=[["Eisbar",14.82,-2.14,0,3],["Eisbar",14.82,3.38,0,0],["Panorama Bar",5.64,-1.2,8,5],["Panorama Bar",5.64,2.7,8,2],["Klobar",1.56,-11.33,0,4],["Garten",17.5,-15.91,-5,3]]
  const guests=[]
  const add=(x,y,z,yaw,still=false)=>{
   if(ground(x,y,z)===z)guests.push([x,y,z,yaw,still])
  }
- // Keep the approach to the entrance and the centre of Säule clear.
  for(let i=0;i<12;i++){
-  add(2.03+.21*Math.cos(11*i),-21.75-1.12*i,-5,.43*Math.sin(6.7*i),true)
-  if(i%3===1)add(-2.31,-22.1-1.12*i,-5,.52,true)
+  add(2.03+.21*Math.cos(11*i),-41.75-1.12*i,-5,.43*Math.sin(6.7*i),true)
+  if(i%3===1)add(-2.31,-42.1-1.12*i,-5,.52,true)
  }
- add(1.42,-20.4,-5,-1.4,true)
- // Small groups face each other at the pipes and the bar.
- add(-8.38,-7.07,-5,.91*Math.PI,true)
- add(-8.14,-8.19,-5,-.21,true)
- add(7.76,-6.61,-5,.44,true)
- add(8.06,-5.52,-5,2.85,true)
+ add(5,-23.3,-5,.2,true);add(6.2,-23.5,-5,-.4,true)
  for(let j=0;j<7;j++)for(let i=0;i<10;i++){
   const x=(i-4.5)*1.02+.22*Math.cos(i*13.8+j*4.6)
   const y=.38+j*1.03+Math.sin(j*3.51+8*i)*(j===0||j===3?.1:.31)
   if((i*7+j)%9&&Math.abs(x)>.56)add(x,y,0,.69*Math.sin(i+j*3)-x*.074)
  }
- for(let i=0;i<25;i++)add(-21.7+(i*3.69%6.84),-4.75+(i*4.718%10.8),4,Math.sin(i*37))
+ for(let i=0;i<25;i++)add(-3.5+(i*3.69%6.84),-4.75+(i*4.718%10.8),8,Math.sin(i*37))
  add(12.72,-3.96,0,1.53,true)
  add(12.56,1.1,0,.24,true)
  add(12.79,2.32,0,-2.92,true)
- for(let i=0;i<14;i+=3)add(27.5+i*2.39%5,-12.7+i*3.47%11.2,-5,i*4.32)
- add(31.52,-10.07,-5,.21,true)
- add(31.74,-8.91,-5,-2.97,true)
-
+ for(let i=0;i<14;i+=3)add(15+i*2.39%5,-28.7+i*3.47%11.2,-5,i*4.32)
  // Paths are clear, straight stretches. Use the room clock so late arrivals
  // see the same movement without sending NPC updates over the network.
  const walkers=[]
- function stroll(x,y,X,Y,speed,pause,offset,server){
+ function stroll(x,y,X,Y,speed,pause,offset,server,flight=false){
   const z=-5,heading=Math.atan2(X-x,Y-y),length=Math.hypot(X-x,Y-y)
   const duration=length/speed,leg=duration+pause
   const i=guests.length
   guests.push([x,y,z,heading,true])
-  walkers[i]={x,y,X,Y,duration,leg,offset,heading,length,server}
+  walkers[i]={x,y,X,Y,duration,leg,offset,heading,length,server,flight}
  }
- stroll(-8.52,-4.21,8.04,-4.21,1.17,5.7,3,1)
- stroll(-5.84,-5.95,-5.84,-12.21,1.02,6.1,8)
- stroll(6.63,-13.21,6.63,-9.65,1.25,3.8,1.5)
- stroll(30.72,-12.1,30.72,-5.7,1.08,4.7,6)
  function walkGuest(i,time,visitor){
   const {x,y,X,Y,duration,leg,heading,offset,length,server}=walkers[i]
   const cycle=(time+offset)%(leg*2),back=cycle>=leg,t=cycle%leg
@@ -315,25 +278,30 @@ const Berlin=(()=>{
    const shift=1.04*ease*ease*(3-2*ease)*Math.min(1,(1-f)*length)
    if(visitor.y>py-.52&&visitor.y<py+1&&walkable(px,py,px,py-shift,-5))py-=shift
   }
-  return {x:px,y:py,yaw,walk:t<duration,
+  const z=walkers[i].flight?ground(px,py,Math.min(0,Math.max(-5,(py+10)*5/9))):-5
+  return {x:px,y:py,z,yaw,walk:t<duration,
    stride:u*length*4.2}
  }
+ stroll(-8.8,-25,-8.8,-8,1.19,3.7,5,null,true)
+ stroll(-3,-29,14.1,-29,1.13,5,3.8)
  const places={
-  wooden_picnic_table:[[26.5,-5.7,-5,1,0],[33.6,-10.07,-5,1,0]],
-  painted_wooden_bench:[[-11.84,-12.83,0,0,1],[-22.42,-10.57,4,1.05,0],[-20.78,-10.57,4,1.05,0]],
-  sofa_02:[[-12.4,6.63,4,0,-1],[-21.54,-8.62,4,-1,0]],
-  coffee_table_round_01:[[-14.19,6.6,4,.9,0]],
-  metal_trash_can:[[-2.81,-19.44,-5,1,0],[10.61,-9,0,1,0]],
-  trashbag:[[-3.23,-19.36,-5,.82,.35]],
-  wall_clock:[[-5.34,-10+0.36,2.71,-1.84,0]],
-  hanging_industrial_lamp:[[-14,-3,6.47,1,0],[-14,-6,6.47,1,0],[13,.1,2.51,.94,0],[9,-4,-2.61,.94,0]],
-  industrial_caged_sconce:[[-1.95,-18.45,-2.61,1,0],[1.95,-18.45,-2.61,1,0]],
-  wine_bottles_01:[[13.88,1.7,1.17,.91,.17],[9.22,-6,-3.83,.77,0],[-13.55,-4.32,5.17,.87,0]]
+  wooden_picnic_table:[[14,-21.7,-5,1,0],[21.1,-26.07,-5,1,0]],
+  painted_wooden_bench:[[-6.34,-12.83,0,0,1],[6.12,-16.63,4,-1.05,0]],
+  sofa_02:[...couches,[-.5,-33.83,4,0,1],[9.3,-24.8,4,0,-1]],
+  coffee_table_round_01:[[1.29,-33.8,4,-.9,0]],
+  metal_trash_can:[[-2.81,-39.44,-5,1,0]],
+  trashbag:[[-3.23,-39.36,-5,.82,.35]],
+  wall_clock:[[.16,-9.64,2.71,-1.84,0]],
+  hanging_industrial_lamp:[[1.1,-29.9,6.47,1,0],[1.1,-26,6.47,1,0],[13,.1,2.51,.94,0]],
+  industrial_caged_sconce:[[-1.95,-38.45,-2.61,1,0],[1.95,-38.45,-2.61,1,0]],
+  wine_bottles_01:[[13.88,1.7,1.17,.91,.17],[.65,-27.81,5.17,-.87,0]]
+ }
+ for(const list of Object.values(places))for(const p of list)if(p[2]>=4){
+  p[0]=5.3-p[0];p[1]=-27.2-p[1];p[2]+=4;p[3]*=-1;p[4]*=-1
  }
  const props=assets=>assets.filter(a=>places[a.model]).map(a=>({...a,places:places[a.model]}))
- const lobby=(time,aspect)=>aspect<1?[-2,-46.8,-2.83,.06,.12]:
-  [-10+.49*Math.cos(time*.073),-50.15,-2.81,.12+.008*Math.sin(time*.098),.185]
- // Guest side only. Measure across the counter separately from along it.
+ const lobby=(time,aspect)=>aspect<1?[-2,-66.8,-2.83,.06,.12]:
+  [-10+.49*Math.cos(time*.073),-70.15,-2.81,.32+.008*Math.sin(time*.098),.185]
  const drinks=[
   ['Water','Sparkling mineral water','#55cfff'],
   ['Mate','Cold yerba mate','#f18543'],
@@ -351,25 +319,27 @@ const Berlin=(()=>{
  // Each seat has a cushion centre, facing, and a clear point for standing up.
  const seats=[]
  function seat(name,x,y,z,yaw,height,reach,dy=0){
+  if(z===4){x=5.3-x;y=-27.2-y;z=8;yaw+=Math.PI;dy=-dy}
   const X=x+Math.sin(yaw)*reach,Y=y+Math.cos(yaw)*reach+dy
   if(ground(X,Y,z)===z)seats.push({id:seats.length,name,x,y,z,yaw,height,X,Y})
  }
  for(const s of [-1,1]){
-  seat('Lounge',-21.54+s*.74,-8.39,4,0,.53,.88)
-  seat('Pipe',-9.68,s===1?-3.6:-7.3,-5,Math.PI/2,.68,1.16)
-  seat('Klobar',-11.82,-12.83+s*.36,0,Math.PI/2,.53,.85)
+  seat('Lounge',9.07,-24.8+s*.74,4,-Math.PI/2,.53,.88)
+  seat('Klobar',-6.32,-12.83+s*.36,0,Math.PI/2,.53,.85)
  }
- for(const d of [-.73,0,.73])seat('Sofa',-12.61,6.63+d,4,-Math.PI/2,.53,.71,d>0?-.37:0)
- for(const d of [-1.17,-.39,.39,1.17])seat('Panorama',-21.6+d,-10.65,4,Math.PI,.56,.64)
- for(const [x,y] of [[26.5,-5.7],[33.6,-10.07]])
+ for(const d of [-.73,0,.73])seat('Sofa',-.29,-33.83-d,4,Math.PI/2,.53,.71,d>0?.37:0)
+ for(const d of [-.39,.39])seat('Panorama',6.12+d,-16.55,4,0,.56,.64)
+ for(const [x,y] of [[14,-21.7],[21.1,-26.07]])
   for(const s of [-1,1])for(const d of [-.91,0,.91])
    seat('Picnic',x+s*.82,y+d,-5,-s*Math.PI/2,.504,-.77)
  for(const [x,y] of [[26.3,-9.41],[33.7,-5.21],[33.7,-14.5],[26.3,-1.5]])
   for(let i=0;i<8;i++){
    const yaw=i*Math.PI/4
-   seat('Tree',x+1.33*Math.sin(yaw),y+1.33*Math.cos(yaw),-5,yaw,.556,.79)
+   seat('Tree',x-12.5+1.33*Math.sin(yaw),y-16+1.33*Math.cos(yaw),-5,yaw,.556,.79)
   }
- seat('Lounge',-21.54,-8.39,4,0,.53,.88)
+ seat('Lounge',9.07,-24.8,4,-Math.PI/2,.53,.88)
+ for(const [x,y,z,u,v] of couches)for(const d of [-.76,0,.76])
+  seat(z<0?'Garderobe':'Berghain',x+d*u+.18*v,y+d*v-.18*u,z,Math.atan2(v,-u),.53,.85)
  function seatDistance(p,b){
   if(!b||Math.abs(p.z-b.z)>.1)return Infinity
   const d=Math.hypot(p.x-b.X,p.y-b.Y)
@@ -397,34 +367,27 @@ const BerlinLight=`
   if(I==33)m.rgb=vec3(.013,.012,.014);
   if(I==34)m.rgb=vec3(.391,.36,.33);
   if(I==35)m.rgb=vec3(.046,.044,.058);
-  bool outFront=P.y<=-18.01||I==19||I==33||I==35;
-  bool pano=P.x< -11.15&&P.z>3.64;
+  bool outFront=P.y< -38.01||I==19||I==33;
+  bool pano=P.y>=-10.12&&P.z>7.65;
   bool lower=P.z<-.37;
   float grainy=clamp(1.+(f-.5)*2.1+.36*(det-.5),.23,1.8);
   if(I==34||I==35||I==33)k=grainy;
-  bool below=P.z<-.21&&P.y> -1.14&&P.y<6.45&&P.x>2.65&&P.x<8.48;
-  bool wing=P.z>=-.05&&P.z<7.58&&P.x< -2.72&&P.x> -23.66&&P.y< -9.85&&P.y> -17.48;
-  if(wing||below){
-   bool stairs=wing&&P.x> -14.42&&P.x< -12.06;
-   bool upper=wing&&P.z>3.74;
-   float z=below?P.z+5.:(upper?P.z-4.:P.z);
-   float d=below?P.y+1.:-10.-P.y;
-   float center=below?5.56:(upper?-19.75:-7.5);
-   float u=(P.x-center)*(below?-1.:1.);
-   float w=below?2.79:(upper?3.72:4.65);
+  bool wing=P.y< -9.85&&P.y>=-17.2&&((P.z>=-.05&&P.z<3.75&&P.x> -6.75&&P.x<2.74)||(P.z>7.7&&abs(P.x-1.85)<3.8));
+  if(wing){
+   bool upper=P.z>3.74;
+   float z=upper?P.z-8.:P.z;
+   float d=-10.-P.y;
+   float u=upper?P.x-1.85:P.x+2.;
+   float w=upper?3.72:4.65;
    float along=mod(u+w,1.86)-.93;
-   vec3 tint=below?vec3(.075,.73,.92):(upper?vec3(1.,.51,.19):vec3(1.,.052,.014));
-   vec3 soft=below?vec3(.47,.73,.9):vec3(.84,.59,.395);
+   vec3 tint=(upper?vec3(1.,.51,.19):vec3(1.,.052,.014));
+   vec3 soft=vec3(.84,.59,.395);
    float strip=3.15/(.65+sq(vec3(.29*along,d-3.68,z-3.12)));
    float cabin=2.57/(.45+sq(vec3(along,d-5.56,z-2.85)));
    float bounce=1.86/(.61+sq(vec3(.32*along,d-.51,z-2.)));
    float occlusion=.42+.58*smoothstep(0.,.61,z);
    float corner=1.-.41*smoothstep(.57,.91,abs(along))*smoothstep(4.29,4.91,d);
    lit=(soft*(.235+bounce+.35*strip)+tint*(.093+strip)+vec3(.76,.72,.69)*cabin)*corner*occlusion;
-   if(stairs){
-    float ledge=clamp((d-1.55)/4.2,0.,1.)*4.;
-    lit=moon*.22+amber*(.4+3.1/(1.+sq(vec3((P.x+13.24)*.73,mod(d,1.9)-.95,P.z-ledge-2.4))));
-   }
    if(I==36)lit+=vec3(.27);
    float sheen=pow(max(0.,ray.z),5.)*.17+.06;
    c=m.rgb*lit*k*(.71+.29*abs(n.y)+.22*max(n.z,0.));
@@ -435,49 +398,48 @@ const BerlinLight=`
    if(I==2)c+=tint*grainy*.122*exp(-abs(d+ray.y*2.7-3.73));
    if(I==9||I==10)c+=tint*.027*grainy;
    haze=tint*.027*min(1.,dist*.21);
-  }else if(P.x>11.33&&P.y< -11.9&&P.y> -17.9&&P.z< -1.68&&I!=19&&P.x<24.16){
-   lit=vec3(.11,.112,.14)+amber*4./(.79+sq(vec3(mod(P.x-11.9,2.71)-1.35,abs(P.y+14.)-1.6,P.z+3.41)));
-   c=m.rgb*lit*k;
-  }else if(P.x>=24.16&&P.y> -17.2&&I!=19){
-   float dy=abs(mod(P.y+17.,6.)-3.);
-   float dx=abs(P.x-30.);
+  }else if(P.x>11.5&&P.y< -14.9&&P.y> -33.2&&!outFront){
+   float dy=abs(mod(P.y+33.,6.)-3.);
+   float dx=abs(P.x-17.5);
    lit=moon*(.28+.28*max(0.,n.z))+vec3(1.,.51,.22)*8./(.62+sq(vec3(dx*.29,dy,P.z+1.25)));
    c=m.rgb*k*lit;
    haze=moon*.062*min(1.,dist*.063);
   }else if(outFront){
-   float h=clamp((P.z+4.9)/20.,0.,1.);
+   vec3 street=vec3(P.x,P.y+20.,P.z);
+   vec2 localRay=ray.xy;
+   float h=clamp((street.z+4.9)/20.,0.,1.);
    vec3 sky=mix(vec3(.275,.255,.318),vec3(.031,.064,.148),smoothstep(.0,.56,D.z));
    sky*=.86+.25*noise(D.xy*vec2(34.,148.)+t*.13)+.15*noise(D.xz*80.);
    if(I==19){frag=vec4(sqrt(sky/(.87+sky)),1.);return;}
-   lit=moon*(.136+.38*max(.0,dot(n,normalize(vec3(-.84,-.65,1.))))+.19*h);
-   float pool=abs(abs(P.x)-3.64);
-   float entry=23./(1.47+sq((P-vec3(0.,-20.,-2.8))*vec3(.62,.85,1.)));
-   float lamp=13./(.79+sq(vec3(pool,P.y+22.,P.z+.61)));
+   lit=moon*(.136+.38*max(.0,dot(n,normalize(vec3(-.65,.84,1.))))+.19*h);
+   float pool=abs(abs(street.x)-3.64);
+   float entry=23./(1.47+sq((street-vec3(0.,-20.,-2.8))*vec3(.62,.85,1.)));
+   float lamp=13./(.79+sq(vec3(pool,street.y+22.,street.z+.61)));
    lit+=vec3(.82,.889,1.)*lamp+vec3(1.,.52,.23)*entry;
-   lit+=amber*8./(.91+sq(vec3(abs(P.x)-5.43,mod(P.y+38.,10.)-5.,P.z+.52)));
+   lit+=amber*8./(.91+sq(vec3(abs(street.x)-5.43,mod(street.y+38.,10.)-5.,street.z+.52)));
    if(I==34||I==1){
-    float bay=abs(mod(P.x+1.7,3.4)-1.7);
+    float bay=abs(mod(street.x+7.43,3.86)-1.93);
     float rib=smoothstep(.72,1.01,bay);
-    float recess=1.-.42*(1.-rib)*(1.-smoothstep(11.45,11.86,P.z));
-    float ledge=min(abs(P.z-11.65),abs(P.z-15.31));
+    float recess=1.-.42*(1.-rib)*(1.-smoothstep(11.45,11.86,street.z));
+    float ledge=min(abs(street.z-11.65),abs(street.z-15.31));
     lit*=recess*(.55+.45*smoothstep(.0,.49,ledge));
-    lit*=.76+.34*noise(P.xz*vec2(9.,.42))+.12*noise(P.xz*vec2(51.,2.));
-    lit+=vec3(.92,.56,.27)*.42*exp(-.108*abs(P.x+6.))*(1.-h);
-    lit+=vec3(.47,.12,.87)*.37*exp(-.33*abs(P.z-6.75)-.39*max(0.,abs(P.x+11.7)-4.96));
+    lit*=.76+.34*noise(street.xz*vec2(9.,.42))+.12*noise(street.xz*vec2(51.,2.));
+    lit+=vec3(.92,.56,.27)*.42*exp(-.108*abs(street.x+6.))*(1.-h);
+    lit+=vec3(.47,.12,.87)*.37*exp(-.33*abs(street.z-6.75)-.39*max(0.,abs(street.x+11.7)-4.96));
    }
    c=m.rgb*lit*k;
    if(I==26)c=moon*(.018+.016*f+.038*abs(ray.z));
    if(I==27){
-    float level=floor((P.z-4.63)/.7);
-    c=mix(vec3(.97,.138,.26),vec3(.31,.43,1.),.5+.47*sin(.74*P.x+level*.24+.64*t))*(.36+.84*f+.75*beat);
-    c+=vec3(.4,.046,.071)*pow(max(0.,cos(P.x*5.-P.z)),9.);
+    float level=floor((street.z-4.63)/.7);
+    c=mix(vec3(.97,.138,.26),vec3(.31,.43,1.),.5+.47*sin(.74*street.x+level*.24+.64*t))*(.36+.84*f+.75*beat);
+    c+=vec3(.4,.046,.071)*pow(max(0.,cos(street.x*5.-street.z)),9.);
    }
    if(I==35){
     float shine=max(.0,noise(p*2.)+.5*f-.47);
-    c+=vec3(.68,.77,1.)*shine*exp(-1.69*abs(pool+2.*ray.x+(f-.5)))*max(.0,ray.y);
-    c+=vec3(.65,.266,.081)*shine*exp(-.66*abs(P.x+5.*ray.x))*max(.0,ray.y);
+    c+=vec3(.68,.77,1.)*shine*exp(-1.69*abs(pool+2.*localRay.x+(f-.5)))*max(.0,localRay.y);
+    c+=vec3(.65,.266,.081)*shine*exp(-.66*abs(street.x+5.*localRay.x))*max(.0,localRay.y);
     c*=.53+.66*det;
-    vec2 foot=(P.xy-vec2(-1.64,-19.36))*vec2(1.63,2.14);
+    vec2 foot=(street.xy-vec2(-2.05,-20.02))*vec2(1.63,2.14);
     c*=1.-.91*exp(-1.66*dot(foot,foot));
    }
    haze=vec3(.058,.072,.097)*min(1.,dist*.014);
@@ -485,31 +447,27 @@ const BerlinLight=`
    bool lounge=I==40;
    float lift=show.z;
    float pool=daylight(P,lift)*lift;
-   float bounce=exp(-.16*abs(P.x+23.4));
-   float facing=max(.0,dot(n,normalize(vec3(-1.,-.24,.48))));
+   float bounce=exp(-.16*abs(P.x+5.2));
+   float facing=max(.0,dot(n,normalize(vec3(-1.,.24,.48))));
    lit=vec3(.22,.071,.089)+vec3(1.,.54,.32)*.24*bounce;
    lit+=vec3(1.,.77,.57)*(lift*1.45*bounce+pool*(1.55+5.4*facing));
-   lit+=amber*12./(.74+sq((P-vec3(-12.98,-4.75,6.32))*vec3(1.,.23,1.)));
-   lit+=vec3(.78,.037,.086)*(1.+beat)*4.9/(1.+sq((P-vec3(-18.2,8.52,6.94))*vec3(.41,.72,1.)));
+   lit+=amber*12./(.74+sq((P-vec3(5.22,.75,10.32))*vec3(1.,.23,1.)));
+   lit+=vec3(.78,.037,.086)*(1.+beat)*4.9/(1.+sq((P-vec3(0.,8.52,10.94))*vec3(.41,.72,1.)));
    float scatter=pow(max(0.,sin(4.7*P.z+7.7*P.x+t)*sin(P.y*8.+t*.37-P.x*3.)),14.);
    if(!lounge)lit+=vec3(1.,.7,.45)*scatter*1.72;
    c=m.rgb*k*lit;
-   if(I==31)c=morning(E,D,t)*(.24+.08*lift);
+   if(I==31)c=morning(E-vec3(18.2,0.,4.),D,t)*(.24+.08*lift);
    if(I==2)c+=vec3(1.,.73,.46)*pool*.49*grainy;
    if(I>=22&&I<=25)c=m.rgb*(.25+amber*pow(abs(ray.x),6.)*5.+vec3(.98,.85,1.)*pow(max(0.,sin(18.*ray.z+t*2.)),17.)*4.);
    if(I==2)c+=vec3(.68,.23,.09)*pow(max(.0,-ray.x),4.)*.18*grainy;
    haze=vec3(.12,.031,.023)*min(1.,dist*.053);
-  }else if(lower){
-   float hall=smoothstep(-13.,-7.,P.y);
-   float pool=abs(abs(P.x)-5.7);
-   vec3 glow=mix(vec3(1.,.47,.226),vec3(.95,.047,.016),hall);
-   lit=vec3(.136,.117,.148)+glow*(.21+5.4/(.74+sq(vec3(pool,mod(P.y+16.5,3.)-1.5,P.z+1.23))));
-   lit+=vec3(.58,.68,1.)*8./(2.+sq((P-vec3(0.,-16.,-2.72))*vec3(1.,.72,1.)));
-   lit+=fire*9./(.86+sq((P-vec3(9.27,-6.,-3.2))*vec3(1.,.24,1.)));
-   lit+=moon*1.8/(1.+.21*P.x*P.x)*smoothstep(-11.,-2.,P.y);
-   c=m.rgb*k*lit;
-   if(I==2)c+=glow*grainy*.12*exp(-.94*pool);
-   haze=glow*.038*min(1.,dist*.048);
+  }else if(lower||P.y< -10.){
+   vec2 grid=mod(P.xy+vec2(0.,1.),6.)-3.;
+   lit=vec3(.13,.11,.105)+amber*8./(1.3+sq(vec3(grid,P.z+2.)));
+   if(P.y> -19.2&&abs(P.x)>7.5)lit=moon*(.26+2.4/(.7+sq(vec2(abs(P.x)-10.6,mod(P.y+1.,1.62)-.81))));
+   if(P.z>=3.8&&P.y< -17.15)lit=amber*(.34+2.2/(.74+sq(vec2(P.y+19.8,P.z-5.22))));
+   c=m.rgb*lit*k;
+   haze=amber*.022*min(1.,dist*.06);
   }else{
    float bar=11./(1.4+sq((P-vec3(12.32,.9,2.4))*vec3(.84,.24,1.)));
    float stage=16./(2.+sq((P-vec3(0.,10.64,3.7))*vec3(.32,1.,.74)));
@@ -518,7 +476,8 @@ const BerlinLight=`
    lit=vec3(.105,.077,.124)+moon*.13+ice*bar;
    lit+=fire*(stage*(.51+.27*rig.w)+.12*max(.0,n.y+.06));
    lit+=wash.rgb*dance*(.58+max(n.z,0.)*.83+pool*5.);
-   lit+=amber*5./(1.+sq((P-vec3(-9.5,-2.8,3.))*vec3(.88,.32,1.)));
+   lit+=vec3(.04,1.,.43)*6./(.83+sq(P-vec3(9.2,-10.,2.7)));
+   lit+=moon*2./(1.+sq((P-vec3(-9.2,-10.,2.8))*vec3(.2,1.,1.)));
    lit*=.57+.43*max(n.z,abs(n.y));
    c=m.rgb*k*lit;
    if(I==4||I==5||I==6||I==10)c+=vec3(.13,.16,.22)*.68*pow(max(0.,ray.z),8.)+fire*.041*stage*max(0.,ray.y);
@@ -526,7 +485,7 @@ const BerlinLight=`
    haze=(vec3(.024,.015,.037)+wash.rgb*.075)*min(1.,dist*.06);
   }
   // Distort a single mirrored pass with world-space patches of worn, damp concrete.
-  if(pass==2&&mirrorZ>=0.&&I==2&&abs(P.z-mirrorZ)<.008&&P.y> -10.){
+  if(pass==2&&mirrorZ>=0.&&I==2&&abs(P.z-mirrorZ)<.008&&(pano||P.y> -10.)){
    vec2 dampUV=P.xy*vec2(.83,1.31);
    float damp=smoothstep(.22,.74,.56*noise(dampUV)+.29*noise(dampUV*3.2)+.15*noise(dampUV*14.));
    float fresnel=pow(1.-clamp(-D.z,0.,1.),3.);
@@ -544,9 +503,9 @@ const BerlinLight=`
       bounce*(.12+edgeLight*.44+glint*.71)*(1.-rough)*(I==38||I==39?.78:.29);
   }
   // Keep the sofa mesh's baked seams and normal map under the leather grain.
-  if(I==40||(I==11&&P.x< -9.35&&P.x> -10.9&&P.z< -4.25&&P.y> -8.3&&P.y< -2.6)){
+  if(I==40){
    vec3 hide=texture(leather,p*.87).rgb;
-   vec3 dye=P.x< -18.?vec3(.39,.052,.043):vec3(.118,.066,.059);
+   vec3 dye=P.x>8.?vec3(.39,.052,.043):vec3(.118,.066,.059);
    float crease=I==40?clamp(.24+1.62*sqrt(m.r),.28,1.3):1.;
    float sheen=pow(max(0.,dot(ray,normalize(vec3(.44,.55,.72)))),12.);
    c=lit*(dye*crease*(.16+2.35*hide.r*hide.r)+(.018+.17*sheen)*(1.-rough));
@@ -559,24 +518,24 @@ const BerlinLight=`
   if(I==29)c=vec3(4.5,5.,6.);
   if(I==30)c=vec3(.044,.52,3.35);
   if(I==60||I==63)c+=vec3(2.,.42,.09)*bulbPower;
-  if(pass==1&&mirrorZ==0.)c+=fogLight(E,D,dist)*.55;
+  if(pass==1&&mirrorZ==0.&&E.y<12.25)c+=fogLight(E,D,dist)*.55;
   if(pass==2){
    c=smoke(c,E,P,t,show.z);
    c+=haze;
-   if(E.y< -19.){
+   if(E.y< -39.){
     for(int i=0;i<2;i++){
-     vec3 to=vec3(i==0?-3.64:3.64,-22.,-.47)-E;
+     vec3 to=vec3(i==0?-3.64:3.64,-42.,-.47)-E;
      vec3 q=D*length(to)-to;
      c+=vec3(.75,.82,1.)*1.03/(.12+sq(q))*smoothstep(length(to)-1.,length(to),dist);
     }
-   }else if(E.x> -11.15&&E.y> -10.&&E.z>.5&&E.x<11.3)c+=fogLight(E,D,dist)*.81;
-   else if(pano&&E.x< -11.15&&E.z>4.&&E.y> -10.&&P.y> -10.&&show.z>.001){
+   }else if(E.x> -11.15&&E.y> -10.&&E.y<12.25&&E.z>.5&&E.z<7.66&&E.x<11.3)c+=fogLight(E,D,dist)*.81;
+   else if(pano&&E.z>8.&&E.y> -10.&&show.z>.001){
     float mist=0.;
     for(int j=0;j<7;j++){
      vec3 q=E+D*(dist*(float(j)+.5)/7.);
      mist+=daylight(q,show.z);
     }
-    float halo=pow(max(0.,dot(D,normalize(vec3(-1.,-.24,.33)))),5.);
+    float halo=pow(max(0.,dot(D,normalize(vec3(-1.,.24,.33)))),5.);
     c+=vec3(1.,.72,.49)*(I==31?.12:1.)*show.z*min(dist,15.)*(.006+mist*(.006+.021*halo));
    }
   }
@@ -658,7 +617,7 @@ uniform vec4 wash,rig;
 uniform highp sampler3D vapor;
 // A slow cross-draught carries denser banks just above head height.
 float density(vec3 p,float time){
- float z=p.z-(p.x< -11.2?4.:0.);
+ float z=p.z-(p.z>=8.?8.:0.);
  vec3 q=p*vec3(.058,.046,.092)+time*vec3(.009,-.003,.002);
  float a=textureLod(vapor,q*.32,0.).r;
  float b=textureLod(vapor,q*.83+vec3(0.,a*.037,time*.004),0.).r;
@@ -666,8 +625,8 @@ float density(vec3 p,float time){
  return smoothstep(.25,.78,.68*a+.32*b)/(1.+.39*h*h);
 }
 vec3 smoke(vec3 color,vec3 e,vec3 p,float time,float light){
- bool upper=e.x< -11.2;
- if(e.y< -10.||e.x>11.4||e.z<(upper?4.:.1))return color;
+ bool upper=e.z>=8.;
+ if(e.y>12.25||e.y< -10.||e.x>11.4||e.z<(upper?8.:.1))return color;
  vec3 path=p-e;
  float len=min(17.,length(path));
  vec3 stepV=path*(len/(6.*max(.01,length(path))));
@@ -851,17 +810,17 @@ const ClubRoom=(()=>{
  const valid=s=>typeof s==='string'&&s.length===10&&[...s].every(ch=>alphabet.includes(ch))
  const clamp=(n,min,max)=>Math.min(max,Math.max(min,n))
  const booth=Object.freeze({x:0,y:10.14,z:.68,yaw:Math.PI,dance:0})
- const near=p=>!!p&&Math.abs(p.x)<2.78&&p.y>=10.03&&p.y<=11
+ const near=p=>!!p&&p.z===.68&&Math.abs(p.x)<2.78&&p.y>=10.03&&p.y<=11
  const waitingSpots=Array.from({length:limit-1},(_,index)=>{
   const side=index%2?1:-1,back=index<8
   const offset=back?.82+.60*Math.floor(index/2):1.22+.69*Math.floor((index-8)/2)
   return {x:side*offset,y:back?10.79:10.16,z:.68,yaw:Math.PI+side*.49,dance:0}
  })
- const panorama=Object.freeze({x:-18.2,y:8.96,z:4,yaw:Math.PI,dance:0})
+ const panorama=Object.freeze({x:0,y:8.96,z:8,yaw:Math.PI,dance:0})
  const consoles=[
   {name:'Berghain',booth,near,waitingSpots},
   {name:'Panorama Bar',booth:panorama,
-   near:p=>!!p&&p.z===4&&Math.abs(p.x-panorama.x)<3.05&&p.y>=8.62&&p.y<=9.6,
+   near:p=>!!p&&p.z===8&&Math.abs(p.x-panorama.x)<3.05&&p.y>=8.62&&p.y<=9.6,
    waitingSpots:waitingSpots.map((_,i)=>{
     const side=i%2?1:-1
     const dist=i<8?.77+.62*Math.floor(i/2):1.09+.62*Math.floor((i-8)/2)
@@ -1187,7 +1146,7 @@ const ClubRoom=(()=>{
   let peer,conn,hub,id,delta=0,best=Infinity,done=false,ready=false,interval,deadline,retry,last=now()
   const transfers=new Set()
   const download=ClubLibrary.receiver(send,song=>tell('library',{song}))
-  const key='berlin-live-v5-'+room
+  const key='berlin-gallery-v3-'+room
   const tell=(type,data={})=>{if(!done)event({t:type,...data})}
   function stop(){
    if(done)return
@@ -1304,7 +1263,7 @@ if(typeof module!=='undefined')module.exports=ClubRoom
 ;
 // Speaker centres follow the front and rear stacks in berlin.py.
 const stacks=[[[4.05,8.91,2.6],[-4.05,8.91,2.6],[5.42,-4.14,2],[-5.42,-4.14,2]],
- [[-22.57,8.01,5.4],[-13.93,8.01,5.4]]]
+ [[-4.37,8.01,9.4],[4.27,8.01,9.4]]]
 function bearing(x,y,yaw,px,py){
  const u=px-x,v=py-y
  return (u*Math.cos(yaw)-v*Math.sin(yaw))/Math.hypot(u,v,1)
@@ -1320,7 +1279,7 @@ function speakerField(hall,x,y,z,yaw){
  }
  const near=1/(1+(nearest/4)**2)
  const outside=hall===0&&(z< -2.5||x>11||y< -10)
- return {pan:outside?.58*bearing(x,y,yaw,x>11?10:0,y< -18?-18:-5):pan/total*(.42+.41*near),
+ return {pan:outside?.58*bearing(x,y,yaw,y< -38?0:x>11?11.5:z<0?-9.2:9.2,y< -38?-38:x>11?-30:z<0?-19:-10):pan/total*(.42+.41*near),
   gain:.86+.31*near,send:(hall?.082:.15)*(1-.68*near)}
 }
 function clubSpace(ac,bus,filter,outputs){
@@ -1394,7 +1353,7 @@ function clubSpace(ac,bus,filter,outputs){
    target(level.gain,field.gain)
    target(send.gain,field.send)
   })
-  const zone=Berlin.zone(x,y,z),wc=zone>=7,outdoor=zone===0||zone===6
+  const zone=Berlin.zone(x,y,z),wc=zone>=7&&zone<=8,outdoor=zone===0||zone===6
   let nearest=Infinity,bar
   for(const [,px,py,pz] of Berlin.barStaff){
    const d=Math.hypot(px-x,py-y,3*(pz-z))
@@ -1418,7 +1377,7 @@ function clubSpace(ac,bus,filter,outputs){
    steps-=.8;side*=-1
    const rate=.91+Math.random()*.16
    play(shoe,ambience,side*.14,.175,rate)
-   if(z> -5&&z<0||z>0&&z<4)play(metal,ambience,side*.16,.096,rate)
+   if(y<12&&(z> -5&&z<0||z>0&&z<8))play(metal,ambience,side*.16,.096,rate)
   }
  }
  function stop(){
@@ -1780,7 +1739,7 @@ function clubDoor(g,program,bytes,image){
  let camera,time
  function draw(w,h){
   const [X,Y,Z,yaw,pitch]=camera
-  if(Y> -12||Math.abs(X-x)>20||Z>0)return
+  if(Y> -32||Math.abs(X-x)>20||Z>0)return
   const a=Math.sin(yaw),b=Math.cos(yaw),d=Math.cos(pitch),e=Math.sin(pitch)
   if((x-X)*a+(y-Y)*b<-.75)return
   const f=(time%seconds)/seconds*frames,i=Math.floor(f),frac=f-i
@@ -1799,8 +1758,8 @@ function clubDoor(g,program,bytes,image){
 
 ;
 function mirrorPlane(x,y,z){
+ if(y> -10&&z>8.1)return 8
  if(y<=-10)return -1
- if(x< -11.2&&z>4.1)return 4
  return x>=-11.2&&z>.1&&x<16?0:-1
 }
 // Conservative actor bounds in the same camera basis as project(). Keep the
@@ -1875,13 +1834,13 @@ function clubPeople(g,program,bytes){
   light+=vec3(.79,.27,.11)*clamp((P.x-4.)*.52,0.,1.);
   if(P.y< -12.)light=P.x<0.?vec3(.97,.43,.22):vec3(.29,.64,.76);
   ${typeof Berlin!=='undefined'?`
-  if(P.y< -18.){
+  if(P.y< -38.){
    hot=vec3(.99,.52,.24);blue=vec3(.42,.56,.81);
-   light=blue*(.14+.52*max(0.,n.z))+(hot+.42)*max(.0,n.y+.16)*(.31+7./(2.+abs(P.y+19.)));
+   light=blue*(.14+.52*max(0.,n.z))+(hot+.42)*max(.0,n.y+.16)*(.31+7./(2.+abs(P.y+39.)));
   }else if(P.z<-.31){
    hot=vec3(1.,.22,.072);blue=vec3(.39,.29,.26);
    light=vec3(.28,.11,.08)+hot*max(.06,n.z+.21)+blue*cold;
-  }else if(P.x< -11.2){
+  }else if(P.z>=8.){
    hot=vec3(.86,.093,.019);blue=vec3(1.,.59,.32);
    light=vec3(.34,.074,.061)+hot*stage+blue*cold*.91;
   }else if(P.y> -10.&&P.z>-.3&&abs(P.x)<10.){
@@ -1899,12 +1858,12 @@ function clubPeople(g,program,bytes){
   float fold=kind==5||kind==0?.97+.03*sin(31.*rest.x+4.*sin(16.*rest.z+13.*rest.y)):1.;
   vec3 a=base*light*fold*(.58+.42*smoothstep(.04,1.02,rest.z));
   a+=shine*gloss+rim*(.25+gloss)*edge;
-  if(P.x< -11.2&&P.y> -10.&&P.z>3.9){
-   float glow=lift*exp(-.14*abs(P.x+23.4));
+  if(P.z>=8.&&P.y> -10.){
+   float glow=lift*exp(-.14*abs(P.x+5.2));
    a+=vec3(1.,.76,.54)*glow*(base*(.68+3.5*cold)+rim*(.14+.92*cold)+.035*min(dist,9.));
   }
   if(kind==1)a+=base*vec3(.165,.102,.056);
-  a+=min(dist*.047,1.)*${typeof Berlin!=='undefined'?'(P.y< -18.?vec3(.036,.043,.058):P.x< -11.2?vec3(.088,.022,.018):vec3(.053,.018,.048))':'vec3(.064,.013,.081)'};
+  a+=min(dist*.047,1.)*${typeof Berlin!=='undefined'?'(P.y< -38.?vec3(.036,.043,.058):P.z>=8.?vec3(.088,.022,.018):vec3(.053,.018,.048))':'vec3(.064,.013,.081)'};
   if(pass==2)a=smoke(a,eye,P,clock,lift);
   color=vec4(sqrt(a/(.87+a)),1.);
  }`
@@ -2317,11 +2276,10 @@ function clubOutings(venue){
  const {PI,hypot,atan2,cos,sin}=Math
  const trips=new Map(),rests=new Map()
  const spot=(name,x,y)=>venue.seats.find(b=>b.name===name&&hypot(b.x-x,b.y-y)<.2)
- const pipe=spot('Pipe',-9.68,-3.6)
  const breaks={
-  4:[1,spot('Lounge',-21.54,-8.39),8,[-16.7,-6.42,4]],
-  6:[6,spot('Klobar',-11.82,-12.47),10],
-  7:[1,spot('Picnic',27.32,-4.79),11]
+  2:[1,spot('Lounge',-3.77,-2.4),8],
+  4:[3,spot('Klobar',-6.32,-12.47),10],
+  5:[1,spot('Picnic',14.82,-20.79),11]
  }
  function rest(h,b,u,duration){
   h.rest=b.id;h.dance=0;h.social=false
@@ -2380,20 +2338,21 @@ function clubOutings(venue){
  }
  // Separate lanes to and from Panorama. The fourth coordinate is a dance
  // break in the other hall on the way back from the counter.
- plan([-3.5,.69,0],5,[
-  [-3.34,-.88,0],[-3.34,-8.12,0],[-9.14,-8.12,0],[-9.14,1.14,4],
-  [-14.14,1.14,4],[-14.36,.42,4,18],[-14.47,-2.58,4]
- ],8,96,1.31)
- plan([-15.76,1.85,4],2,[
-  [-13.84,2.1,4],[-10.09,2.1,4],[-10.09,-8.94,0],[-2.8,-8.94,0],
-  [-2.8,-.69,0],[4.92,-.69,0],[5.49,.53,0,17],[6.02,-1.98,0],
+ plan([4.3,.69,0],3,[
+  [5.8,-2,0],[8.7,-2,0],[8.7,-9.98,0],[8.7,-17.21,4],
+  [8.7,-18.05,4],[-3.4,-18.05,4],[-3.4,-17.21,4],[-3.4,-9.98,8],
+  [-3.4,-8.2,8],[1.3,-5.2,8],[1.7,.8,8,18],[3.73,2.7,8]
+ ],91,240,1.31)
+ plan([-1.1,-1.2,8],0,[
+  [-1.5,-6.8,8],[-4.3,-8,8],[-4.3,-9.98,8],[-4.3,-17.21,4],
+  [-4.3,-18.96,4],[9.6,-18.96,4],[9.6,-17.21,4],[9.6,-9.98,0],
+  [9.6,-1.7,0],[6,-1.7,0],[5.49,.53,0,17],[6.02,-1.98,0],
   [9.18,-2.02,0],[12.96,-2.14,0]
- ],43,120,1.36)
- plan([4.8,3.7,0],3,[[6.1,4.46,0],[8.46,4.48,0],[12,4.49,0],[12.97,3.54,0]],4,40,1.18)
- plan([-16.39,-4.12,4],4,[[-15.72,-5.7,4],[-14.49,-6.48,4]],15,48,1.08)
- plan([.73,.61,0],0,[[.88,-.65,0],[.88,-10.51,-5],[4.82,-10.51,-5],[6,-8.47,-5],[8.27,-8,-5]],29,80,1.24)
- plan([-4.61,1.3,0],6,[[-5.63,.32,0],[-5.85,-1.94,0],[-7.96,-2.21,0],[-7.96,-8.49,0],[-9.55,-8.77,0],[-9.55,-11.99,0],[-6.3,-13.45,0],[-3.94,-13.31,0]],6,80,1.13)
- plan([29.01,-3.87,-5],7,[[28.85,-2.04,-5],[29.87,-1.26,-5]],1,40,1.02)
+ ],61.5,240,1.36)
+ plan([4.8,3.7,0],1,[[6.1,4.46,0],[8.46,4.48,0],[12,4.49,0],[12.97,3.54,0]],4,40,1.18)
+ plan([1.3,-3.2,8],2,[[-1,-2.4,8],[3.71,-1.2,8]],15,60,1.08)
+ plan([-.73,.61,0],4,[[-3.13,-2,0],[-4.05,-7.2,0],[-4.05,-12.47,0],[-2,-13.45,0],[1.56,-13.31,0]],6,80,1.13)
+ plan([16.51,-19.87,-5],5,[[16.35,-18.04,-5],[17.37,-17.26,-5]],1,40,1.02)
 
  function sample(i,clock){
   const {steps,period,offset,server,pickup,stood}=trips.get(i)
@@ -2437,25 +2396,7 @@ function clubOutings(venue){
    }
   }
 
- // The lower-floor regular stops at the second Säule bartender.
- function local(i,time,visitor){
-  const h=venue.walkGuest(i,time,visitor)
-  const {server,duration,leg,offset}=venue.walkers[i]
-  if(server==null)return h
-  h.z=guests[i][2]
-  const t=(time+offset)%(leg*2),pause=t-leg-duration
-  if(t>=duration&&t<leg){
-   h.social=false
-   orderAt(h,server,t-duration)
-  }
-  if(t>=duration+2.6&&pause<leg-duration){
-   h.cup={kind:Math.floor((time+offset)/(leg*2))%drinks.length,left:3}
-   if(pause>=0)rest(h,pipe,pause,leg-duration)
-  }
-  return h
- }
- const regular=venue.walkers.find(w=>w?.server!=null)
- rests.set(pipe.id,t=>(t+regular.offset)%(2*regular.leg)>=regular.leg+regular.duration)
+ const local=(i,time,visitor)=>venue.walkGuest(i,time,visitor)
  const resting=(id,t)=>!!rests.get(id)?.(t)
  return {trips,sample,local,resting}
 }
@@ -3337,7 +3278,7 @@ function ClubLive({canvas,frame}){
     walker.height=b.height
     walker.x+=(b.x-walker.x)*walker.sit
     walker.y+=(b.y-walker.y)*walker.sit
-    if(b.name==='Lounge')walker.x+=1.17*shift
+    if(b.name==='Lounge')walker.x-=1.17*shift
     else walker.y+=(b.name==='Klobar'?1.1:-1.16)*shift
     walker.yaw+=Math.atan2(sin(b.yaw-walker.yaw),cos(b.yaw-walker.yaw))*walker.sit
    }
@@ -3350,11 +3291,11 @@ function ClubLive({canvas,frame}){
    if(active&&(Math.hypot(x-cam[0],y-cam[1])<.65&&Math.abs(floorZ+1-cam[2])<1.6||
       people.some(p=>p.seat==null&&Math.abs(p.z-floorZ)<1&&Math.hypot(x-p.x,y-p.y)<.57)))continue
    if(mode==='setup'&&y< -3.2)continue
-   figures.push({id:-(i+1),x,y,z:floorZ,style:still?(i*5+2)%6:(i*5+2+Math.floor(i/6))%6,npc:true,social:still&&!walker?.walk,dance:still?0:1+(i+Math.floor(i/4)*2)%5,yaw:heading,...walker,beat:(beats?.[x< -11.2&&z>=4?1:0]??beat)*(i%4===0?.5:1)+(i%3)*2})
+   figures.push({id:-(i+1),x,y,z:floorZ,style:still?(i*5+2)%6:(i*5+2+Math.floor(i/6))%6,npc:true,social:still&&!walker?.walk,dance:still?0:1+(i+Math.floor(i/4)*2)%5,yaw:heading,...walker,beat:(beats?.[z>=8?1:0]??beat)*(i%4===0?.5:1)+(i%3)*2})
   }
   for(const [i,[bar,x,y,z,style]] of Berlin.barStaff.entries()){
    const yaw=bar==='Klobar'||bar==='Garten'?PI:-PI/2
-   figures.push({id:-300-i,x,y,z,style,yaw,npc:true,staff:true,handoff:service[i],beat:beats?.[z===4?1:0]??beat})
+   figures.push({id:-300-i,x,y,z,style,yaw,npc:true,staff:true,handoff:service[i],beat:beats?.[z===8?1:0]??beat})
   }
   if(!active||(!stages[0]?.dj))
    figures.push({...ClubRoom.booth,id:-207,dj:true,npc:true,style:1,beat:beats?.[0]??beat})
@@ -3422,7 +3363,7 @@ void main(){
    bool pano=P.z>4.;
    vec4 state=consoleData[pano?1:0];
    if(tag==1){
-     vec2 hub=(pano?vec2(-18.2,7.856):vec2(0.,9.206))+vec2(.068+mix(-1.222,1.222,st.y),0.);
+     vec2 hub=(pano?vec2(0.,7.856):vec2(0.,9.206))+vec2(.068+mix(-1.222,1.222,st.y),0.);
      float a=st.y>.5?state.x:state.y;
      mat2 r=mat2(cos(a),-sin(a),sin(a),cos(a));
      P.xy=hub+r*(P.xy-hub);
@@ -3430,9 +3371,9 @@ void main(){
    }else if(st.y>(tag==2?state.w:state.z)) I=5;
  }
  // Raise the slats together for a brief wash of morning light.
- if(I==10 && abs(P.x+23.41)<.077 && P.z>4.7 && P.z<8.57){
+ if(I==10 && abs(P.x+5.21)<.077 && P.z>8.7 && P.z<12.57){
    float openAmount=show.z;
-   P.z=mix(P.z,8.56,.86*openAmount);
+   P.z=mix(P.z,12.56,.86*openAmount);
  }
  if(I>=40 && I!=58){
    mat2 rotation=mat2(turn.x,turn.y,-turn.y,turn.x);
@@ -3500,6 +3441,7 @@ vec3 morning(vec3 eyePos,vec3 dir,float t){
 }
 // Project each of the five apertures onto the room, softening with distance.
 float daylight(vec3 p,float lift){
+ p-=vec3(18.2,0.,4.);
  float x=max(0.,p.x+23.41);
  float y=p.y-.24*x,z=p.z+.48*x;
  float side=abs(y-3.86*clamp(round(y/3.86),-2.,2.));
@@ -3515,10 +3457,11 @@ vec3 fogLight(vec3 E,vec3 D,float len){
  }
  return wash.rgb*(shafts*(1.12+.6*wash.a)+.014*min(len,12.));
 }
+float sq(vec2 v){return dot(v,v);}
 float sq(vec3 v){return dot(v,v);}
 void main(){
  if(I==64)discard;
- if(pass==1 && (P.z<mirrorZ+.006||P.y< -10.||(mirrorZ>0.?P.x> -11.:P.x< -11.3))) discard;
+ if(pass==1 && (P.z<mirrorZ+.006||P.y< -10.||(mirrorZ==0.&&P.z>7.66))) discard;
  if(I==58){
    float r=length(st*2.-1.);
    frag=vec4(.023,.014,.028,.64*(1.-smoothstep(.21,1.,r)));
@@ -3588,7 +3531,22 @@ void main(){
    n=normalize(n+(T*bump.x+B*bump.y)*inv*(I<40?.86:1.28));
  }
 
+ // Formwork seams, paired tie holes and vertical rain traces in metres.
+ if((I==0||I==1)&&abs(n.z)<.65){
+   vec2 panel=mod(p,vec2(2.4,1.2));
+   vec2 edge=min(panel,vec2(2.4,1.2)-panel);
+   float aa=min(.06,max(fwidth(p.x),fwidth(p.y)));
+   float joint=1.-smoothstep(.002,.009+aa,min(edge.x,edge.y));
+   float hole=1.-smoothstep(.013,.023+aa,length(edge-vec2(.29,.22)));
+   float streak=noise(p*vec2(9.,.28))*.7+noise(p*vec2(39.,.62))*.3;
+   float tone=hash(floor(p/vec2(2.4,1.2)));
+   m.rgb=mix(m.rgb,vec3(dot(m.rgb,vec3(.3,.58,.12))),.53)
+        *(.56+.24*tone+.64*streak)*(1.-(.34*joint+.65*hole)*(.025/(.025+aa)));
+ }
+ if(I==6||I==7)m.rgb*=.79+.41*noise(p*vec2(3.,195.));
+ if(I==9)m.rgb*=.88+.34*det;
  float k=I<=5?clamp(.97+(f-.5)*2.65+(det-.5)*.51,.18,2.):1.;
+ if(I==0||I==1)k=mix(1.,k,.44);
  ${BerlinLight}
 }`;
 const vs2=`#version 300 es
@@ -3611,7 +3569,7 @@ function program(v,f){
  g.linkProgram(p);if(!g.getProgramParameter(p,g.LINK_STATUS))throw Error(g.getProgramInfoLog(p));return p
 }
 const assets= Promise.all([
- retryFile('berlin.bin?v=5c2239c13eff',path=>unpack(path,42,14)),
+ retryFile('berlin.bin?v=5355c6a4f1ce',path=>unpack(path,42,14)),
  retryFile('berlin-props.bin?v=7040ccd45eb5',unpack),
  retryFile('cast.bin?v=b503f225bde5',path=>unpack(path,1,16)),
  retryFile('sven.bin?v=e513c9b70504',path=>unpack(path,1)),

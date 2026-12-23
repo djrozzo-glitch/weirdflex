@@ -3,16 +3,18 @@ const b=require('./berlin.js'),room=require('./room.js'),tracks=require('./track
 const {readFileSync}=require('node:fs'),{gunzipSync}=require('node:zlib')
 const mesh=Buffer.from(require('./geometry.js')(gunzipSync(readFileSync(__dirname+'/berlin.bin')),14))
 assert.equal(mesh.length%42,0)
-const tops=[]
+const tops=[],gallery=[]
 for(let i=0;i<mesh.length;i+=42){
  assert(mesh[i+9]<=39)
  if(mesh.readInt8(i+8)!==126)continue
  const a=[0,14,28].map(k=>mesh.readInt16LE(i+k)/480)
  const c=[0,14,28].map(k=>mesh.readInt16LE(i+k+2)/480)
+ if(Math.max(...c)-Math.min(...c)>2&&Math.abs(Math.max(...a)-Math.min(...a)-.3)<.003)
+  gallery.push([Math.max(...a),(Math.max(...c)+Math.min(...c))/2,mesh.readInt16LE(i+4)/480])
  if(Math.max(...a)-Math.min(...a)<1||Math.max(...c)-Math.min(...c)<.28)continue
  tops.push([(Math.max(...a)+Math.min(...a))/2,Math.min(...c),mesh.readInt16LE(i+4)/480])
 }
-for(const [x,y,z,steps,rise] of [[0,-10,-5,30,1/6],[-9.6,-7,0,24,1/6],[6.6,8.71,0,4,.17],[-6.6,8.71,0,4,.17]]){
+for(const [x,y,z,steps,rise] of [[-9.2,-19,-5,30,1/6],[-10.2,-6,0,24,1/6],[-3.9,-17.2,4,24,1/6],[6.6,8.71,0,4,.17],[-6.6,8.71,0,4,.17]]){
  for(let i=0;i<steps;i++){
   const front=y+.3*i,height=z+rise*(i+1)
   assert(Math.abs(b.ground(x,front+.16,height)-height)<1e-6)
@@ -28,20 +30,28 @@ function route(steps){
   }
  }
 }
-for(const x of [-1.03,0,1.03])route([[x,-30.5,-5],[x,-12,-5],[x,-.4,0],[x,7.21,0]])
-for(const x of [-10.54,-9.6,-8.71])route([[0,-.45,0],[-3.14,-.45,0],[-3.14,-8.3,0],[x,-8.3,0],[x,1.6,4],[-18,1.6,4]])
+for(let i=0;i<24;i++){
+ const y=-10-.3*(i+1),z=(i+1)/6
+ assert.equal(b.ground(9.2,y+.15,z),z)
+ assert(tops.some(([a,c,h])=>Math.abs(a-9.2)<.002&&Math.abs(c-y)<.002&&Math.abs(h-z)<.002))
+}
+for(const x of [8.22,9.2,9.97])route([[0,-30,-5],[-x,-30,-5],[-x,-8.55,0],[x,-8.55,0],[x,-19,4],[5.3-x,-19,4],[5.3-x,-8,8],[0,-8,8],[0,5,8]])
+route([[-9.2,-8,0],[-10.2,-8,0],[-10.2,2,4],[-8.65,2,4],[-8.65,-9,4],[9.7,-9,4],[9.7,10.7,4],[-8.65,10.7,4],[-8.65,2,4]])
+assert.equal(b.zone(-8.65,2,4),9)
+assert.equal(b.blend(-8.65,2,4),0)
+assert.equal(b.deckHall({x:-8.65,y:2,z:4}),-1)
+assert.ok(b.walk(-8.65,2,4,5,0)[0]<-8.25)
+assert.ok(b.walk(-8.65,-3,4,-3,0)[0]>-9.14)
 for(const x of [6.5,6.6,6.93])route([[0,7.2,0],[x,7.2,0],[x,10.14,.68],[0,10.14,.68],[-x,10.14,.68],[-x,7.2,0],[0,7.2,0]])
 route([[0,4.35,0],[12.25,4.35,0],[12.25,-2,0],[8.46,-2,0]])
-route([[0,-12.63,-5],[5.3,-12.63,-5],[5.3,-9.6,-5],[5.3,-14,-5],[29.6,-14,-5],[29.6,-2,-5]])
+route([[0,-50,-5],[0,-30,-5],[17.1,-30,-5],[17.1,-17.35,-5]])
 for(const [name,,x,y,z] of b.stops)assert.equal(b.ground(x,y,z),z,name)
-assert.equal(b.ground(4.79,-9.6,-5),-5)
-assert.equal(b.ground(4.79,-9.6,0),0)
-assert.ok(b.walk(0,-5,-2.16,4,0)[0]<1.93)
-assert.ok(b.walk(-9.6,-3,2.33,4,0)[0]< -8.47)
+assert.equal(b.ground(0,2,0),0)
+assert.equal(b.ground(0,2,8),8)
+assert.ok(b.walk(9.2,-13,1.83,-4,0)[0]>7.94)
 assert.ok(b.walk(0,7,0,0,3)[1]<8.11)
-assert.ok(b.walk(8.5,-1,-5,0,3)[1]<-.96)
-assert.ok(b.acoustics(0,-30,-5)[0]<b.acoustics(0,-14,-5)[0])
-assert.ok(b.acoustics(0,-14,-5)[0]<b.acoustics(0,4,0)[0])
+assert.ok(b.acoustics(0,-50,-5)[0]<b.acoustics(0,-30,-5)[0])
+assert.ok(b.acoustics(0,-30,-5)[0]<b.acoustics(0,4,0)[0])
 let state
 const hub=room.authority(tracks,b.ground)
 for(let i=0;i<15;i++)hub.join({name:'Test'+i},m=>{if(m.t==='state')state={people:m.people,stages:m.stages,...m.stages[0]}})
@@ -49,7 +59,7 @@ assert.equal(state.people.length,15)
 for(const p of state.people){
  assert.equal(p.z,-5)
  assert.equal(b.ground(p.x,p.y,p.z),-5)
- route([[p.x,p.y,p.z],[p.x,1,0]])
+ route([[p.x,p.y,p.z],[p.x,-30,-5],[-9.2,-30,-5],[-9.2,-8.4,0],[0,-8.4,0]])
 }
 for(const [i,[name,,x,y,z]] of b.stops.entries()){
  const hall=i===3?0:i===5?1:-1
@@ -89,41 +99,17 @@ for(const {model,first,count,places} of b.props(Haven)){
 }
 assert.equal(props.length,end*14)
 
-// Cross the high end of the main stairs from both sides, beneath the rails.
-for(const y of [-5.4,-4.75,-4.12,-2.36,-1.45]){
- route([[4.79,-9.6,-5],[4.79,y,-5],[0,y,-5],[-5.21,y,-5]])
- assert.equal(b.zone(0,y,-5),2)
- assert.equal(b.ground(2.26,y,-5),-5)
- assert.ok(!Number.isFinite(b.ground(2.26,y,0)))
-}
-assert.ok(b.walk(4,-6,-5,-6,0)[0]>2.5)
-assert.ok(b.walk(0,-4,-5,0,-4)[1]>=-5.45)
-assert.ok(b.walk(0,-4,-5,0,4)[1]<=-1.32)
 const levels=room.authority(tracks,b.ground)
 let poses
 levels.join({},msg=>{if(msg.t==='poses')poses=msg.people})
 levels.join({},()=>{})
-const stairZ=b.ground(0,-4.75,0)
-for(const [id,z] of [[1,-5],[2,stairZ]])levels.recv(id,{t:'move',x:0,y:-4.75,z,yaw:0})
+const stairZ=b.ground(0,2,8)
+for(const [id,z] of [[1,0],[2,stairZ]])levels.recv(id,{t:'move',x:0,y:2,z,yaw:0})
 levels.tick()
-assert.deepEqual(poses.map(p=>p.z),[-5,stairZ])
-console.log('PASS lower crossing, headroom, railings and simultaneous guests above and below')
-
-// Enter the space under the upper landing from both open sides.
-route([[-9.6,5,0],[-9.6,-2.2,0],[-6,-2.2,0]])
-route([[-10.6,4.2,0],[-10.6,.7,0],[-6,.7,0]])
-assert.ok(b.walk(-9.6,-2,0,0,-2)[1]>-2.4)
-assert.equal(b.ground(-9.6,1,4),4)
-assert.equal(b.deckHall({x:-9.6,y:1,z:4}),-1)
-assert.equal(b.deckHall({x:-9.6,y:1,z:0}),0)
-assert.equal(b.deckHall({x:-9.6,y:-3,z:2}),-1)
-console.log('PASS Panorama underpass and hall-specific deck access')
-
+assert.deepEqual(poses.map(p=>p.z),[0,stairZ])
 // Compare the exported poster corners with the actual light strip on every pillar.
 const columns=[]
 for(const side of [-1,1]){
- for(const x of [3.68,7.36])for(const y of [-16,-11.4,-7.3,-3.3])
-  columns.push({x:x*side,y:y-.39,base:-5})
  for(const y of [-6.87,-3.6,1.6,6])columns.push({x:7.12*side,y:y-.45,base:0})
 }
 for(const c of columns){c.ink=[];c.light=[]}
@@ -142,12 +128,12 @@ for(const c of columns){
  assert.ok(c.light.length)
  for(const k of [0,1])assert.ok(Math.max(...c.ink.map(a=>a[k]))<Math.min(...c.light.map(a=>a[k])))
 }
-console.log('PASS posters in front of and below the strips on all 24 columns')
+console.log('PASS posters in front of and below the strips on all 8 columns')
 
-// A sit target must land on a real plank in the deployed instanced mesh.
-const furniture=b.props(Haven).filter(p=>['painted_wooden_bench','wooden_picnic_table'].includes(p.model))
-const sitting=b.seats.filter(s=>['Klobar','Panorama','Picnic'].includes(s.name))
-assert.equal(sitting.length,18)
+// A sit target must land on a real seat surface in the deployed instanced mesh.
+const furniture=b.props(Haven).filter(p=>['painted_wooden_bench','wooden_picnic_table','sofa_02'].includes(p.model))
+const sitting=b.seats.filter(s=>['Klobar','Panorama','Picnic','Garderobe','Berghain'].includes(s.name))
+assert.equal(sitting.length,40)
 for(const seat of sitting){
  let supported=false
  for(const {first,count,places} of furniture)for(const [x,y,z,u,v] of places){
@@ -166,4 +152,18 @@ for(const seat of sitting){
  }
  assert.ok(supported,'No seat surface at '+seat.name+' '+seat.id)
 }
-console.log('PASS 18 seat anchors on the new Poly Haven benches and picnic tables')
+console.log('PASS 40 seat anchors on benches, picnic tables and added sofas')
+
+for(const [i,[name,,x,y,z]] of b.stops.entries())assert.equal(b.zone(x,y,z),i,name)
+
+// Check the exported wall faces above the three changes of ceiling height.
+for(const [x,y,z] of [[-3.9,-17.2,10.65],[-9.2,-19,1.73],[9.2,-10,8.05]]){
+ let covered=false
+ for(let i=0;i<mesh.length;i+=42){
+  if(Math.abs(mesh.readInt16LE(i+2)/480-y)>.11||Math.abs(mesh.readInt8(i+7))<125)continue
+  const p=[0,14,28].map(k=>[mesh.readInt16LE(i+k)/480-x,mesh.readInt16LE(i+k+4)/480-z])
+  const edges=p.map(([a,b],k)=>a*p[(k+1)%3][1]-b*p[(k+1)%3][0])
+  if(edges.every(e=>e>=-1e-6)||edges.every(e=>e<=1e-6)){covered=true;break}
+ }
+ assert.ok(covered,'Missing stair header at '+[x,y,z])
+}

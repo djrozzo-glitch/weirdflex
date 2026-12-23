@@ -3,11 +3,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#090812">
-<meta name="description" content="Explore Berghain, take the decks in the main hall or Panorama Bar. An unofficial 3D reconstruction based on clubgoers’ memories. Bring friends or explore on your own.">
+<meta name="description" content="Explore Berghain, take the decks in the main hall or Panorama Bar. An unofficial reconstruction inspired by architectural studies and clubgoers’ memories. Bring friends or explore on your own.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2313101c'/%3E%3Cpath d='M4 23 10 9M12 23 18 9M20 23 26 9' stroke='%23d4ff39' stroke-width='5'/%3E%3C/svg%3E">
-<title>Afterparty · Berghain · Berlin</title>
-<link rel="preload" as="script" href="club.js?v=e14ad6f4dcae" fetchpriority="high">
-<link rel="preload" as="fetch" crossorigin href="berlin.bin?v=5c2239c13eff">
+<title>Afterparty · Berghain 2.0 · Berlin</title>
+<link rel="preload" as="script" href="club.js?v=5ff8c6874627" fetchpriority="high">
+<link rel="preload" as="fetch" crossorigin href="berlin.bin?v=5355c6a4f1ce">
 <link rel="preload" as="fetch" crossorigin href="cast.bin?v=b503f225bde5">
 <link rel="preload" as="fetch" crossorigin href="sven.bin?v=e513c9b70504">
 <link rel="preload" as="fetch" crossorigin href="berlin-props.bin?v=7040ccd45eb5">
@@ -495,16 +495,16 @@ input[type=range]::-moz-range-thumb{background:var(--color,#fff);border:none;bor
 #slide.shut kbd{border-color:currentColor}
 #slide:disabled{opacity:.79}
 #destinations{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 6px}
-#destinations button:nth-child(-n+7){grid-column:1/-1;padding-block:7px}
-#destinations button:nth-child(n+8){padding:10px 1px 5px;text-align:center;align-self:stretch}
-#destinations button:nth-child(n+8) strong{font-size:13px;white-space:normal;display:block}
-#destinations button:nth-child(n+8) small{display:none}
-#destinations button:nth-child(n+8)::before{content:'';display:block;width:15px;height:17px;margin:0 auto 6px;background:currentColor;clip-path:polygon(0 100%,0 0,100% 0,100% 100%,88% 100%,88% 10%,25% 10%,75% 19%,75% 88%,25% 100%,25% 10%,12% 10%,12% 100%)}
-#destinations button:nth-child(n+8)[aria-current=true]{color:var(--hot)}
-#destinations button:nth-child(n+8) strong:after{content:none}
-#destinations button:nth-child(n+8) strong{font-size:clamp(10px,3vw,13px)}
-#destinations button:nth-child(n+8)[aria-current=true]::before{filter:drop-shadow(0 0 4px var(--hot))}
-@media(max-height:700px){#destinations button:nth-child(-n+7){padding-block:5px}}
+#destinations button:is(:nth-child(-n+7),:nth-child(n+11)){grid-column:1/-1;padding-block:7px}
+#destinations button:nth-child(n+8):nth-child(-n+10){padding:10px 1px 5px;text-align:center;align-self:stretch}
+#destinations button:nth-child(n+8):nth-child(-n+10) strong{font-size:13px;white-space:normal;display:block}
+#destinations button:nth-child(n+8):nth-child(-n+10) small{display:none}
+#destinations button:nth-child(n+8):nth-child(-n+10)::before{content:'';display:block;width:15px;height:17px;margin:0 auto 6px;background:currentColor;clip-path:polygon(0 100%,0 0,100% 0,100% 100%,88% 100%,88% 10%,25% 10%,75% 19%,75% 88%,25% 100%,25% 10%,12% 10%,12% 100%)}
+#destinations button:nth-child(n+8):nth-child(-n+10)[aria-current=true]{color:var(--hot)}
+#destinations button:nth-child(n+8):nth-child(-n+10) strong:after{content:none}
+#destinations button:nth-child(n+8):nth-child(-n+10) strong{font-size:clamp(10px,3vw,13px)}
+#destinations button:nth-child(n+8):nth-child(-n+10)[aria-current=true]::before{filter:drop-shadow(0 0 4px var(--hot))}
+@media(max-height:700px){#destinations button:is(:nth-child(-n+7),:nth-child(n+11)){padding-block:5px}}
 
 /* The venue is the primary action, both social options remain directly accessible. */
 #hero p{max-width:37em;text-wrap:balance}
@@ -649,9 +649,9 @@ input[type=range]::-moz-range-thumb{background:var(--color,#fff);border:none;bor
  <header><div class="brand"><svg viewBox="0 0 30 26"><path d="M1 22 9 4h5L6 22zm8 0 8-18h5l-8 18zm8 0 8-18h5l-8 18z"/></svg>Afterparty</div>
  </header>
  <main id="hero">
-  <div class="over"><span class="spark"></span>BERLIN &nbsp; / &nbsp; FRIEDRICHSHAIN</div>
+  <div class="over"><span class="spark"></span>BERLIN &nbsp; / &nbsp; FRIEDRICHSHAIN &nbsp; / &nbsp; 2.0</div>
   <h1>BERGHAIN</h1>
-  <p>An unofficial 3D reconstruction based on clubgoers’ memories</p>
+  <p>An unofficial reconstruction inspired by architectural studies and clubgoers’ memories</p>
   <div class="choices">
    <button class="hot" id="roam">Free roam<svg viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></button>
    <div class="together"><button id="create"><svg><use href="#plus"/></svg>Create room</button>
@@ -794,7 +794,7 @@ input[type=range]::-moz-range-thumb{background:var(--color,#fff);border:none;bor
    if(!optional.has(path))optional.set(path,load(path).catch(error=>{optional.delete(path);throw error}))
    return optional.get(path)
   }))
-  await load('club.js?v=e14ad6f4dcae')
+  await load('club.js?v=5ff8c6874627')
  })().catch(error=>{
   const status=document.getElementById('load')
   status.textContent='Could not load '+error.message

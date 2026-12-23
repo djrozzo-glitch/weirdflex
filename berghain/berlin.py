@@ -52,6 +52,15 @@ def mat(n,h,r=.45,met=0,e=0,tex=0):
   def ramp(q,x,y,l,u,lo,hi):
    f=add('ShaderNodeValToRGB');f.location=(x,y);g,h=f.color_ramp.elements;g.position=l;h.position=u;g.color=(*lo,1);h.color=(*hi,1);link(q,f.inputs[0]);return f.outputs[0]
   q=noise(tex,320)
+  if n in ('concrete','cast'):
+   # Narrow vertical mould marks in exposed concrete.
+   axis=add('ShaderNodeVectorMath');axis.operation='MULTIPLY'
+   axis.inputs[1].default_value=(14,14,.44)
+   link(xyz.outputs['Object'],axis.inputs[0])
+   streak=add('ShaderNodeTexNoise');streak.inputs['Scale'].default_value=1
+   link(axis.outputs[0],streak.inputs[0])
+   mix=add('ShaderNodeMixRGB');mix.inputs[0].default_value=.38
+   link(q,mix.inputs[1]);link(streak.outputs[0],mix.inputs[2]);q=mix.outputs[0]
   link(ramp(q,-540,400,.29,.69,[v*.19 for v in a],[min(1,v*1.65) for v in a]),p.inputs['Base Color'])
   link(ramp(q,-515,140,.39,.60,[max(.055,r-.22)]*3,[min(1,r+.23)]*3),p.inputs['Roughness'])
   f=add('ShaderNodeBump');f.location=(-190,-260);f.inputs['Strength'].default_value=.56;f.inputs['Distance'].default_value=.009 if n!='slab' else .005
@@ -81,7 +90,10 @@ sunlit=mat('horizon','ffcb87',.8,0,2)
 far=mat('silos','a5958a',.8,0,.58)
 mirror=[mat('glass %s'%i,h,.085,.99) for i,h in enumerate(['948f8c','cacacb','ece7e2','7f8382'])]
 groups=defaultdict(lambda:[[],[],[]]);group='01  /  Structure'
+frontFacing=False
+def frontPoint(p):return V((p[0],p[1]-20,p[2]))
 def geo(v,f,m):
+ if frontFacing:v=[frontPoint(q) for q in v]
  vs,fs,ms=groups[group];o=len(vs);vs.extend(v);fs.extend([tuple(o+i for i in a) for a in f]);ms.extend([m]*len(f))
 cube=[(-1,-1,-1),(1,-1,-1),(1,1,-1),(-1,1,-1),(-1,-1,1),(1,-1,1),(1,1,1),(-1,1,1)]
 cf=[(3,2,1,0),(4,5,6,7),(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7)]
@@ -111,11 +123,21 @@ def light(name,p,c,power,size=1,aim=None,kind='AREA',height=None):
   if height:a.shape='RECTANGLE';a.size_y=height
  if kind=='POINT':a.shadow_soft_size=size
  if kind=='SUN':a.angle=size
+ if frontFacing:
+  p=frontPoint(p)
+  if aim:aim=frontPoint(aim)
+ elif group.startswith(('08 ','09 ','15 ')):
+  def place(q):return (q[0]-12.5,q[1]-16,q[2]) if group.startswith('15 ') else (18.2+q[0],q[1],q[2]+4)
+  p=place(p)
+  if aim:aim=place(aim)
  o=b.data.objects.new(name,a);s.collection.objects.link(o);o.location=p
  if aim:o.rotation_euler=(V(aim)-V(p)).to_track_quat('-Z','Y').to_euler()
  return o
 def camera(name,p,target,lens):
  a=b.data.cameras.new(name);a.lens=lens;a.clip_start=.035
+ if frontFacing:
+  p=frontPoint(p)
+  if aim:aim=frontPoint(aim)
  o=b.data.objects.new(name,a);s.collection.objects.link(o);o.location=p;o.rotation_euler=(V(target)-V(p)).to_track_quat('-Z','Y').to_euler()
  return o
 uvs=[]
@@ -148,12 +170,10 @@ s.name='Afterparty    /    Berlin • Studie'
 s.world.name='Blue hour'
 s.world.node_tree.nodes.get('Background').inputs[0].default_value=(.084,.119,.23,1)
 s.world.node_tree.nodes.get('Background').inputs[1].default_value=.31
-s.camera=camera('01  •  Am Wriezener Bahnhof',(-11,-49,-2.85),(1,-18,5.4),25)
-camera('02  •  Garderobe',(0,-17,-3.38),(0,-6,-2.75),19)
-camera('03  •  Turbinenhalle',(-.48,-.68,1.66),(0,9,3.8),18)
-camera('04  •  Panorama Bar',(-12.2,1.36,5.65),(-18,3.1,6.1),18)
-camera('05  •  DJ',(1.09,11.06,2.98),(-.34,6.18,1.59),19)
-camera('06  •  Säule',(3.7,-9,-3.42),(8.64,-4.3,-3.3),20)
+s.camera=camera('Entry',(0,-54,-2.85),(0,-38,3),23)
+camera('Desk',(0,-36,-3.38),(-3,-19,-2.75),19)
+camera('Main',(-9.2,-9,1.66),(0,9,3.8),18)
+camera('Panorama',(-3.9,-9.2,9.65),(0,6,9.8),18)
 glass=mat('wire glass','243449',.17,.73)
 violet=mat('prism','bd99fe',.28,0,1.8)
 sodium=mat('sodium','ff8642',.4,0,2.6)
@@ -202,44 +222,37 @@ def steps(x,w,y,z,h,n):
   beam((X,y,z-.19),(X,y+n*d,z+h-.19),.14,.28,iron)
   rail(X,y,X,y+n*d,z+.085,z+h+.085)
 group='01  /  Façade'
-# Three tiers of tall steel sashes and the heavy, stepped parapet.
-B(0,-17.9,8,48,.46,16,plaster)
-for z,w,h,d in [(16.14,49.5,.28,1.52),(15.87,49,.33,1.04),(15.46,48.6,.24,.89),(13.74,48.32,.1,.79),(11.81,48.42,.16,.91),(.03,48.6,.29,1.08)]:
- B(0,-18,z,w,d,h,plaster)
+frontFacing=True
+B(-6.5,-17.91,8,38,.36,16,plaster)
+for z,w,h,d in [(16.14,39.5,.28,1.52),(15.87,39,.33,1.04),(15.46,38.6,.24,.89),(13.74,38.32,.1,.79),(11.81,38.42,.16,.91),(.03,38.6,.29,1.08)]:
+ B(-6.5,-18,z,w,d,h,plaster)
 for side in [-1,1]:
- B(12.85*side,-18,-2.48,22.3,.52,5,stone)
- if side<0:B(-23.95,-2,5.5,.42,32,21,stone)
- else:
-  B(23.95,-2,7.25,.42,32,17.5,stone)
-  for y,d in [(-16.94,2.12),(.94,26.12)]:B(23.95,y,-3.25,.42,d,3.5,stone)
+ w=17.3-6.5*side
+ x=side*(1.7+w/2)
+ B(x,-18,-2.48,w,.52,5,stone)
  for i in range(1,10):
-  B(12.85*side,-18.281,-5+i*.494,22.3,.04,.019,iron)
-  for j in range(13):B(side*(2.2+1.68*j+(i%2)*.79),-18.282,-5+i*.494-.255,.017,.041,.5,iron)
+  B(x,-18.281,-5+i*.494,w,.04,.019,iron)
+  for j in range(int(w/1.68)):B(side*(2.2+1.68*j+(i%2)*.79),-18.282,-5+i*.494-.255,.017,.041,.5,iron)
  B(1.69*side,-18.15,-3.61,.14,.67,2.82,iron)
  B(1.59*side,-17.5,-3.61,.085,1.07,2.78,black)
  B(1.534*side,-17.65,-3.73,.049,.043,.48,chrome)
- B(side*22.71,-18.21,6,2.62,.46,11.44,plaster)
 B(0,-18,-1,3.5,.52,2.22,stone)
-for x in range(-20,21,5):
- B(x,-18.2,12.77,.82,.078,1.24,stone)
- for i in range(8):B(x,-18.25,12.27+.14*i,.81,.04,.054,iron)
-for i in range(-8,9):B(2.4*i,-18.18,14.93,.72,.13,.12,black)
-for i in range(-6,7):
- x=i*3.4
- if i<6:
-  B(x+1.7,-18.25,5.92,1.72,.47,11.6,plaster)
-  B(x+1.7,-18.3,.31,1.93,.59,.22,plaster)
-  B(x+1.7,-18.28,11.58,1.92,.56,.27,plaster)
+for i in range(-5,5):
+ x=i*3.86-5.5
+ if i<4:
+  B(x+1.93,-18.25,5.92,1.19,.47,11.6,plaster)
+  B(x+1.93,-18.3,.31,1.38,.59,.22,plaster)
+  B(x+1.93,-18.28,11.58,1.37,.56,.27,plaster)
  B(x,-18.15,.84,1.24,.104,.63,iron)
  for z,h,rows in [(2.86,1.9,3),(6.74,4.22,6),(10.23,1.84,3)]:
-  lit=(z==6.74 and i in (-5,-4,-3,-2)) or (i in (-1,0,5) and z>9)
+  lit=(z==6.74 and i in (-2,-1,0,1,2)) or (i in (-1,0,5) and z>9)
   B(x,-18.18,z,1.61,.095,h+.12,dark)
   B(x,-18.24,z,1.53,.042,h,(violet if z<9 else sodium) if lit else glass)
   for j in range(5):B(x+(j-2)*.38,-18.28,z,.041,.073,h+.023,iron)
   for j in range(rows+1):B(x,-18.28,z-h/2+h*j/rows,1.58,.073,.04 if j!=rows//2 else .081,iron)
   B(x,-18.28,z-h/2-.052,1.62,.282,.097,stone)
-for j in range(17):
- x=(-22+2.7*j)
+for j in range(13):
+ x=(-21+2.59*j)
  if abs(x)<2.78:continue
  art(C([4,5,6,7,12,13]),x,-18.324,-3.5,R(2.4,3.45),R(1.5,2.8),0,R(-.12,.12))
  for k in range(3):art(C([0,2,3,6,13]),x+R(-1,1),-18.339-k*.012,R(-4,-2),R(.46,1.32),R(.6,1.5),0,R(-.2,.2))
@@ -248,11 +261,15 @@ for x in [-2.4,2.4]:
  rod((x,-18.32,-1.03),(x,-19.67,-2.02),.023,iron)
  B(x,-19.66,-3.52,.083,.086,2.98,iron)
  B(x,-19.52,-2.16,.22,.52,.039,flood)
-sign('BERGHAIN',0,-19.79,-2.025,2.68,0,white,.271)
+# Unmarked portal. Recessed overhead light and seams in the metal reveal.
+B(0,-19.66,-2.04,5.26,.19,.24,dark)
+for x in [-1.57,1.57]:
+ B(x,-18.96,-2.14,.91,.11,.024,lamp)
+ for j in range(5):B(x,-18.44-j*.26,-3.62,.085,.23,2.76,iron if j%2 else dark)
 group='02  /  Vorplatz'
-B(0,-39.15,-5.13,105,42.4,.26,gravel)
+B(0,-32,-5.13,105,27.56,.26,gravel)
 for i in range(65):
- x=R(-18,18);y=R(-50,-19)
+ x=R(-18,18);y=R(-46,-19)
  B(x,y,-4.991,.111,R(.05,.21),.006,C([stone,white,iron]),(0,0,R(-2,2)))
 for side in [-1,1]:
  x=side*3.42
@@ -281,63 +298,20 @@ def tree(x,y,h):
 for x,y,h in [(-14,-21,12),(8,-21,12),(13,-25,10),(-9,-27,9),(16,-20,15),(-17,-31,11),(10,-37,10),(-10,-40,14),(-21,-22,13)]:
  tree(x,y,h)
 for x in range(-45,46,3):
- B(x,-56,-2,3,5,R(5,16),dark)
+ B(x,-47,-2,3,2,R(5,16),dark)
 for side in [-1,1]:
- for y in range(-50,-19,3):B(side*33,y,-2,5,3,R(6,23),dark)
+ for y in range(-45,-19,3):B(side*33,y,-2,5,3,R(6,23),dark)
 light('Lunar wash',(-12,-34,18),(.43,.64,1),2,.15,(0,-18,7),'SUN')
 light('Porch',(0,-21,-1.8),(1,.58,.23),480,4,(0,-17,-4))
 light('Sky',(-12,-30,3),(.48,.66,1),2200,10,(0,-16,7))
-group='03  /  Foyer and garderobe'
-B(0,-9.41,-5.15,23,17.4,.30,floor)
-B(0,-14,-.18,23,8,.36,stone)
+frontFacing=False
 def lintel(lo,hi,Y,width,Z,H,c,m):
  for l,u in [(lo,c-1.09),(c+1.09,hi)]:
   B((l+u)/2,Y,Z+H/2,u-l,width,H,m)
  B(c,Y,Z+(H+2.56)/2,2.18,width,H-2.56,m)
-lintel(-11.5,11.5,-.8,.4,-5,5,5.56,cement)
-for side in [-1,1]:
- if side<0:B(-11.54,-9.5,-2.5,.4,17,5,cement)
- else:
-  B(11.54,-9.5,-.87,.4,17,1.74,cement)
-  for y,d in [(-16.94,2.12),(-6.56,11.12)]:B(11.54,y,-3.37,.4,d,3.26,cement)
- for y in [-16,-11.4,-7.3,-3.3]:
-  for x in [3.68,7.36]:
-   B(side*x,y,-2.65,.69,.76,4.7,cement)
-   B(side*x,y,-.73,1.04,1.09,.55,stone)
-   B(side*x,y,-4.58,.75,.81,.82,iron)
-   B(side*x,y-.385,-2.69,.063,.01,1.28,sodium if y<-10 else tape)
-   art(C([0,2,3,7]),side*x,y-.396,-3.81,.47,.68,0,.054)
- for k in range(3):
-  x=side*(2.73+.31*k)
-  rod((x,-17.6,-.83),(x,-1,-.83),.105,red if k==1 else iron,12)
- for y in [-15,-12.1,-8.5,-5.6,-2]:
-  B(side*6.92,y,-.49,8.94,.26,.4,stone)
-  B(side*5.7,y,-1.23,1.71,.136,.11,dark)
-  B(side*5.7,y,-1.292,1.56,.092,.03,lamp if y<-10 else tape)
-  light('Garderobe',(side*5.7,y,-1.36),(1,.42,.18) if y<-10 else (1,.043,.012),65,1.4)
-for x in [-2.15,2.15]:
- B(x,-15,-4.43,.84,1.94,1.14,iron);B(x,-15,-3.85,.94,2,.09,silver)
- B(x,-14.5,-3.66,.25,.18,.36,black);B(x,-14.601,-3.63,.19,.012,.132,led)
-# Cloak rail on the left, anodised abstract relief opposite
-B(-7.3,-13.35,-4.51,7.1,1.04,.98,black)
-B(-7.3,-13.35,-3.96,7.22,1.1,.12,silver)
-for j in range(2):
- rod((-11,-16.9,-2.63+j*1.61),(-4,-16.9,-2.63+j*1.61),.043,silver)
- for i in range(39):
-  x=-10.89+i*.176;z=-3.34+1.6*j
-  m=C([iron,black,black,dark,red,rubber])
-  B(x,-16.91,z,.145,.51,R(.85,1.23),m,(0,R(-.12,.12),0))
-  B(x,-16.615,z+.26,.089,.02,.119,white)
-  rod((x,-16.91,z+.46),(x,-16.91,z+.72),.014,silver,5)
-sign('GARDEROBE',-6,-13.24,-1.89,3.8,pi,lamp,.34)
-for i in range(15):
- for j in range(7):
-  x=4.25+.46*i;z=-4.5+.49*j
-  B(x,-17.6,z,.43,.11,.47,C([silver,iron,dark,chrome]),(sin(i+.8*j)*.4,0,cos(i*.54+j*.34)*.57))
-group='04  /  Säule'
 def backbar(x,y,z,length,accent):
  # Independent panels, recessed kick, rolled edge and supported foot rail.
- front,top,trim=(oak,oak,brass) if accent==sodium else (plate,marble,chrome) if accent==blue else (plate,plate,silver)
+ front,top,trim=(rubber,rubber,brass) if accent==sodium else (plate,marble,chrome) if accent==blue else (plate,plate,silver)
  B(x,y,z+.53,.804,length,1.06,black)
  B(x,y,z+1.083,1.035,length+.07,.056,trim)
  B(x,y,z+1.138,1.06,length+.07,.058,top)
@@ -383,73 +357,107 @@ def backbar(x,y,z,length,accent):
   rod((x-.10,Y,z+1.167),(x-.10,Y,z+1.335),.037,silver,14,.054)
   cyl(x-.10,Y,z+1.337,.057,.006,chrome,14)
   cyl(x-.10,Y,z+1.341,.050,.003,rubber,14)
-backbar(9.33,-6,-5,7,tape)
-sign('SÄULE',9.4,-6,-2.12,2,-pi/2,lamp,.33)
-for y in [-3.6,-7.3]:
- for i in range(26):
-  t=i*tau/26;u=(i+1)*tau/26
-  def ring(a,x,r):return (x,y+r*sin(a),-3.68+r*cos(a))
-  for x,X,r,R2 in [(-11,-9.37,1.29,1.29),(-9.37,-9.37,1.29,1.12),(-9.37,-11,1.12,1.12)]:
-   geo([ring(t,x,r),ring(u,x,r),ring(u,X,R2),ring(t,X,R2)],[(0,1,2,3)],cement)
- B(-10.14,y,-4.45,1.47,1.73,.26,red)
- B(-10.91,y,-3.97,.2,1.85,.97,black)
- light('Pipe',(-9.7,y,-3.04),(.79,.035,.01),29,.47,kind='POINT')
-group='05  /  Steel stairs and bridges'
-steps(0,4.4,-10,-5,5,30)
-steps(-9.6,2.8,-7,0,4,24)
-for side in [-1,1]:
- rail(side*2.26,-9.95,side*2.26,-1.08,0,0)
- B(side*2.26,-5.5,-.17,.09,9,.36,iron)
- B(side*2.265,-5.5,.04,.05,8.96,.032,tape)
- for y in [-8.7,-5.7,-2.7]:
-  rod((side*2.31,y,-5+(y+10)*5/9),(side*2.31,y,12),.026,iron)
-B(-9.64,1.75,3.85,2.91,3.1,.3,iron)
-rail(-8.24,.2,-8.24,3.25,4,4);rail(-8.24,3.25,-11,3.25,4,4)
-sign('PANORAMA BAR',-9.6,-6.85,3.02,2.92,0,lamp,.254)
-sign('BERGHAIN',0,-10.11,-1.12,3.61,0,flood,.36)
-for X,Y,Z in [(-9.6,-6.85,3.26),(0,-10.11,-.87)]:
- for j in [-1,1]:rod((X+j*1.32,Y,Z),(X+j*1.32,Y,11.8 if Z>0 else -.33),.013,iron)
+
+group='03 / Garderobe'
+B(0,-28.5,-5.15,23,19,.3,floor)
+B(0,-28.5,-.17,23,19,.34,stone)
+B(-11.5,-28.5,-2.5,.28,19,5,cement)
+for y,d in [(-34.9,6.2),(-23.6,9.2)]:B(11.5,y,-2.5,.26,d,5,cement)
+B(11.5,-17.05,-3.15,.26,3.9,3.7,stone)
+B(11.5,-30,-.85,.26,3.6,1.7,stone)
+B(1.95,-19,-2.5,19.1,.26,5,cement)
+B(-11.15,-19,-2.5,.7,.26,5,cement)
+B(5.65,-22,-4.47,9.5,1.07,1.06,rubber)
+B(5.65,-22,-3.91,9.57,1.1,.08,silver)
+B(5.65,-22.56,-4,9.46,.018,.021,sodium)
+for j in range(2):
+ rod((1,-20,-2.7+j*1.52),(10.4,-20,-2.7+j*1.52),.04,silver)
+ for i in range(50):
+  x=1.14+i*.184;z=-3.43+1.52*j
+  B(x,-20,z,.164,.5,.89+.35*abs(sin(i)),[iron,dark,rubber,red,black][(i+j)%5])
+  B(x,-20.26,z+.16,.084,.024,.114,white)
+  rod((x,-20,z+.4),(x,-20,z+.73),.013,silver)
+for i in range(25):
+ for j in range(7):
+  B(-11.31,-36+i*.638,-4.58+j*.55,.08,.622,.537,silver,(0,.037*sin(i*.5+j),.042*cos(j*.4+i)))
+for x in [-9,-3,3,9]:
+ for y in [-34,-28,-23.8]:
+  cyl(x,y,-1,.018,1.4,iron)
+  cyl(x,y,-1.7,.45,.16,dark)
+  cyl(x,y,-1.89,.43,.24,lamp)
+  light('Opal',(x,y,-2.08),(1,.58,.29),69,1.5,kind='POINT')
+group='05 / Opposed steel flights'
+steps(-9.2,3.2,-19,-5,5,30)
+vs=groups[group][0];start=len(vs)
+steps(0,3.2,0,0,4,24)
+for i in range(start,len(vs)):
+ x,y,z=vs[i];vs[i]=V((9.2-x,-10-y,z))
+steps(-3.9,3.2,-17.2,4,4,24)
+for cx,y0,length,base,direction in [(-9.2,-19,9,-5,1),(9.2,-17.2,7.2,0,-1),(-3.9,-17.2,7.2,4,1)]:
+ for x in [cx-1.6,cx+1.6]:B(x,y0+length/2,base+4.4,.14,length,8.8,cement)
+ B(cx,y0+length/2,base+8.67,3.2,length,.26,stone)
+ for j in range(round(length/1.62)):
+  y=-10.64-j*1.62
+  z=base+((y-y0) if direction>0 else (-10-y))/1.8
+  B(cx-1.47,y,z+.42,.052,.65,.045,lamp)
+  light('Step',(cx-1.15,y,z+.68),(.48,.62,1),30,.5,kind='POINT')
+ # Close the sightline through the open steel treads with a sloping soffit.
+ rise=length/1.8
+ B(cx,y0+length/2,base+rise/2-.16,3.2,hypot(length,rise)+.24,.15,dark,(direction*.5070985,0,0))
+# Headers between adjoining spaces with different ceiling heights.
+B(-3.9,-17.2,10.65,3.22,.18,4.3,cement)
+B(-9.2,-19,1.73,3.22,.18,4.16,cement)
+B(9.2,-10,8.05,3.22,.18,1.1,cement)
+# Return landing, enclosed behind the washrooms
+B(2.65,-18.55,3.83,16.3,2.7,.34,stone)
+B(2.65,-18.55,8.67,16.3,2.7,.26,stone)
+for x in [-5.5,10.8]:B(x,-18.55,6.3,.14,2.7,4.6,cement)
+B(2.65,-19.9,6.3,16.3,.16,4.6,cement)
+B(2.65,-17.2,6.3,9.9,.14,4.6,cement)
+for x in [-4,0,4,8]:
+ B(x,-19.78,5.22,2.8,.045,.045,lamp)
+ light('Turn',(x,-19.4,5.3),(1,.49,.21),64,.75,kind='POINT')
+B(0,-10,5.55,22.64,.24,4.14,stone)
+for x,w in [(-7.12,.96),(5.13,4.94),(-11,.4),(11,.4)]:B(x,-10,1.74,w,.22,3.48,cement)
+B(0,12.12,3.8,23,.29,7.6,cement)
+B(-11.25,1,3.8,.34,22,7.6,cement)
 group='06  /  Turbinenhalle'
 B(0,5.5,-.169,22.64,13,.338,floor)
-for side in [-1,1]:B(side*6.76,-5.5,-.169,9.12,9,.338,floor)
-B(0,1,17.76,23,22.5,.48,stone)
-B(0,12.12,8.75,23,.29,17.5,cement)
-lintel(-11.375,11.375,-10.13,.26,0,17.5,-9.55,stone)
+B(0,-5.5,-.169,22.64,9,.338,floor)
+B(0,1,7.6,22.64,22,.12,stone)
+# Gallery with an open stairwell in the west aisle
+steps(-10.2,1.52,-6,0,4,24)
+def deck(a,b,c,d):
+ B((a+b)/2,(c+d)/2,3.9,b-a,d-c,.2,iron)
+deck(-11.08,11.08,-10,-8)
+deck(-11.08,11.08,9.8,12)
+deck(8.7,11.08,-8,9.8)
+deck(-9.44,-7.95,-8,9.8)
+deck(-11.08,-9.44,-8,-6)
+deck(-11.08,-9.44,1.2,9.8)
+for x,y,X,Y in [(-7.95,-8,8.7,-8),(-7.95,9.8,8.7,9.8),(-7.95,-8,-7.95,9.8),(8.7,-8,8.7,9.8),(-11,-6,-9.44,-6)]:
+ rail(x,y,X,Y,4,4)
+ beam((x,y,3.8),(X,Y,3.8),.13,.34,dark)
+ beam((x,y,3.66),(X,Y,3.66),.14,.022,lamp)
+rail(-9.44,-6,-9.44,1.2,4,4)
+camera('Gallery',(-8.66,-7.32,5.55),(1,4,1.32),19)
 for x in [-7.12,7.12]:
  for y in [-6.87,-3.6,1.6,6]:
-  B(x,y,8.75,.77,.88,17.5,cement)
+  B(x,y,3.8,.77,.88,7.6,cement)
   B(x,y,.49,.87,.94,.98,stone)
-  B(x,y,8.4,1.08,1.12,.72,iron)
-  B(x,y,16.76,1.32,1.44,.76,stone)
+  B(x,y,7.16,1.08,1.12,.72,iron)
   for j in [-1,1]:
-   B(x+j*.331,y-.445,4.2,.051,.041,8.3,iron)
+   B(x+j*.331,y-.445,3.8,.051,.041,7.4,iron)
   B(x,y-.445,3.21,.051,.01,1.26,tape if x<0 else blue)
-  art(9,x,y-.458,5.8,.59,3.8)
+  art(9,x,y-.458,5.65,.59,3.6)
   for j in range(3):art(C([0,2,3,7]),x,y-.458-j*.01,1.39+j*.4,.47,.71,0,R(-.15,.15))
- for y in [-8,-3,2,7,11]:
-  B(0,y,16.51,22,.33,.72,iron)
-  for j in range(10):beam((-11+j*2.2,y,16.11),(-8.8+j*2.2,y,17.42),.12,.12)
-for side in [-1,1]:
- for j in range(3):
-  x=side*(6.01-j*.59);z=10.35+j*.69
-  rod((x,-10,z),(x,12,z),.38-j*.084,silver if j==0 else iron,18)
-  for y in range(-9,12,3):rod((x,y,z),(x,y+.093,z),.44-j*.084,dark,14)
- for y in [-8,-4,2,6]:
-  wire((side*7,y,8.41),(side*1.2,y+.46,11.21),1.6,.037)
-for j in range(-5,6):
- x=j*1.87
- B(x,11.91,9.61,.38,.27,14.4,stone)
- B(x,11.73,11.33,.047,.045,7.91,tape if j%2 else iron)
- B(x,-9.9,10.22,.25,.35,14.4,iron)
-for z in [8.14,14.3]:
- B(0,11.35,z,21,.82,.16,dark)
- rail(-10.4,10.98,10.4,10.98,z,z)
+ for y in [-8,-3,2,7,11]:B(0,y,7.29,22,.33,.46,iron)
 light('White cut',(0,8,7.4),(.7,.82,1),820,3,(1,0,0))
 for i in [-1,1]:
  light('Hall',(-6*i,1,5),(.25,.36,1) if i<0 else (1,.03,.01),500,2,kind='POINT')
  light('Booth',(i*3,10,3),(1,.03,.005),470,2,(i*3,12,3))
 group='07  /  Eisbar'
-B(11.25,1,10.85,.35,22,13.3,stone)
+B(11.25,1,5.9,.35,22,3.4,stone)
 for y,d in [(-8.22,3.56),(9.72,4.56)]:B(11.25,y,2.1,.35,d,4.2,cement)
 B(13.45,.5,-.17,4.9,13.9,.34,floor)
 B(13.45,.5,4.31,4.9,13.9,.26,stone)
@@ -460,17 +468,18 @@ for a,d in [(-6.47,-3.35),(-1.04,3.47),(5.7,7.44)]:
  for i in range(round((d-a)/.76)+1):B(11.23,a+i*(d-a)/round((d-a)/.76),2.53,.1,.047,3.28,silver)
  for z in [.97,2.94,3.96]:B(11.23,(a+d)/2,z,.135,d-a,.065,blue)
 backbar(13.97,.54,0,9.85,blue)
-sign('EISBAR',11.16,-2.19,3.21,2.32,-pi/2,flood,.33)
 for y in [-4,0,5]:
  light('Ice',(12.61,y,2.5),(.09,.27,1),134,1.3,kind='POINT')
  B(12.81,y,3.85,2.33,.087,.07,flood)
 group='08  /  Panorama Bar'
-for y,d in [(-4.9,10.2),(7.63,8.74)]:B(-11.25,y,8.75,.34,d,17.5,cement)
-for z,h in [(2,4),(12.48,10.04)]:B(-11.25,1.73,z,.34,3.06,h,cement)
+
+B(-11.25,0,6.68,.34,20,5.36,cement)
+B(-22.1,-10,8.62,3.2,.25,1.48,cement)
+for x,w in [(-23.91,.37),(-20.28,.44),(-12.15,2.1)]:B(x,-10,6.68,w,.24,5.36,cement)
+B(-16.35,-10,8.47,7.5,.24,1.8,cement)
 B(-17.54,0,3.83,13.12,20,.34,floor)
 B(-17.54,0,9.52,13.12,20,.32,stone)
 B(-17.5,10.12,6.68,13.16,.24,5.36,stone)
-lintel(-24.08,-10.92,-10.12,.24,4,5.36,-18.54,stone)
 B(-23.76,0,6.68,.22,20,5.36,stone)
 for i in [-2,-1,0,1,2]:
  y=i*3.86
@@ -478,6 +487,8 @@ for i in [-2,-1,0,1,2]:
  B(-23.49,y,6.67,.052,2.75,3.82,slat)
  for j in range(23):B(-23.41,y,4.84+j*.165,.092,2.83,.123,black,(0,-.34,0))
  for j in range(-2,3):B(-23.29,y+.69*j,6.68,.09,.062,3.91,iron)
+ B(-23.21,y,8.55,.47,3.06,.39,rubber)
+ for h in [5.66,6.72,7.78]:B(-23.21,y,h,.105,2.88,.052,dark)
  B(-23.25,y,4.67,.53,2.99,.09,silver)
  B(-17.46,y,9.11,12.42,.23,.49,iron)
  light('Blind',(-23.12,y,6.4),(1,.52,.33),145,2.6,(-18,y,5),height=3)
@@ -489,11 +500,10 @@ for y in [-8.7,-5.7,-2.7,.3,3.3,6.3,9.3]:
 for x in [-15,-19,-21]:
  rod((x,-10,8.84),(x,10,8.84),.21,dark,14)
  for y in range(-9,9,3):rod((x,y,8.84),(x,y+.072,8.84),.24,silver,12)
-backbar(-13.41,-4.75,4,8,sodium)
-B(-15.53,-8.29,4.53,3.46,.92,1.06,plate)
-B(-15.53,-8.29,5.108,3.46,1,.119,oak)
-for i in range(22):B(-17.18+i*.157,-7.815,4.563,.139,.032,.88,oak)
-B(-15.53,-7.78,5.017,3.37,.02,.016,sodium)
+for j in range(7):
+ for k in range(11):
+  cyl(-21.92+j*1.43,-7.85+k*1.59,9.28,.05,.077,lamp,8)
+backbar(-13.41,.75,4,8.6,sodium)
 # Coasters and a glazed bottle on the low round table.
 for j,(x,y) in enumerate([(-14.34,6.45),(-13.92,6.72)]):
  cyl(x,y,4.454,.083,.006,rubber,20)
@@ -516,21 +526,16 @@ B(-18.2,7.64,4.92,4.23,1.39,.23,black)
 B(-18.2,7.64,5.054,4.23,1.39,.038,silver)
 # Second console on the original chain-suspended table.
 B(-18.2,6.926,4.92,4.18,.03,.19,black)
-label('PANORAMA   BAR',-18.2,6.906,4.918,.153,lamp)
 for side in [-1,1]:
  B(-18.2+side*1.506,6.907,4.92,1.016,.01,.023,sodium)
 light('Second mixer',(-18.2,8.05,6.74),(1,.57,.29),84,1.35,(-18.2,7.7,5.13))
-camera('07  •  Panorama DJ',(-16.99,9.34,6.35),(-18.63,5.87,5.01),19)
-camera('08  •  Tür',(-.34,-21.94,-3.47),(-1.54,-19.35,-3.74),38)
-for i in range(-5,6):
- x=-18.2+.67*i
- B(x,9.79,6.74,.65,.31,3.18,iron)
- for z in [6.8,7.62]:
-  rod((x,9.61,z),(x,9.5,z),.257,dark,16)
-  rod((x,9.5,z),(x,9.48,z),.211,white,16)
-  a=R(-1,1)
-  rod((x,9.45,z),(x+.19*sin(a),9.45,z+.19*cos(a)),.013,black,5)
- for j in range(4):B(x-.19+.128*j,9.61,6.19,.051,.041,.053,C([tape,iron,sodium]))
+# Four factory windows behind the suspended console.
+for x in [-21.8,-19.45,-16.95,-14.6]:
+ B(x,9.94,6.8,1.56,.12,4.32,iron)
+ B(x,9.86,6.8,1.36,.06,4.12,slat)
+ B(x,9.79,6.8,.047,.09,4.1,dark)
+ for j in range(1,6):B(x,9.78,4.74+j*.68,1.4,.09,.052,dark)
+ B(x,9.74,4.69,1.68,.37,.11,stone)
 for x,y in [(-15,1),(-21,6),(-16,-6)]:
  light('Amber room',(x,y,6.74),(1,.135,.034),195,1,kind='POINT')
 group='09  /  Spiegelkugel'
@@ -628,10 +633,31 @@ def speaker(x,y,z,w,h,ways=1):
  for d in [-1,1]:B(x+d*(w/2-.021),y-.566,z,.03,.044,h-.024,iron)
  B(x,y-.58,z-h*.46,.094,.035,.035,brass)
 group='12  /  DJ'
-B(0,9.21,1.19,4.52,1,1,cement)
+# A shallow steel cradle, suspended by four alternating welded-link chains.
 B(0,9.21,1.709,4.61,1.11,.086,iron)
-for i in range(-24,25):B(i*.09,8.7,1.21,.045,.086,.91)
-B(0,8.64,1.6,4.45,.04,.034,tape)
+B(0,9.21,1.605,4.55,1.06,.124,black)
+B(0,8.675,1.61,4.45,.02,.025,tape)
+def link(x,y,z,angle):
+ u=V((cos(angle),sin(angle),0));v=V((-sin(angle),cos(angle),0))
+ verts=[];faces=[]
+ for i in range(10):
+  a=i*tau/10
+  n=(u*(.091*cos(a))+V((0,0,.046*sin(a)))).normalized()
+  c=V((x,y,z+.091*sin(a)))+u*(.046*cos(a))
+  for j in range(5):
+   verts.append(c+.014*(n*cos(j*tau/5)+v*sin(j*tau/5)))
+   k=i*5+j;l=i*5+(j+1)%5
+   faces.append((k,l,(l+5)%50,(k+5)%50))
+ geo(verts,faces,silver)
+for y in [8.78,9.59]:
+ B(0,y,7.435,5.14,.22,.23,iron)
+ B(0,y,7.32,5.15,.35,.035,silver)
+ for x in [-2.22,2.22]:
+  B(x,y,7.26,.24,.25,.1,dark)
+  B(x,y,1.76,.16,.19,.09,silver)
+  for i in range(36):link(x,y,1.83+i*.152,.52+i*pi/2)
+  for d in [-1,1]:cyl(x+d*.059,y,1.81,.016,.02,brass,6)
+for x in [-2.19,2.19]:B(x,9.21,1.526,.13,1.1,.063,silver)
 # Keep the sequence for the venue dressing.
 group='12b  /  Players and mixer'
 # Reserve small UV tags for rotating record labels and channel meter segments.
@@ -841,20 +867,6 @@ for side in [-1,1]:
   vs=groups[group][0]
   for i in range(start,len(vs)):vs[i]=V((x,y,z))+Matrix.Rotation(a,3,'Z')@(V(vs[i])-V((x,y,z)))
 group='15  /  Garten'
-# A covered passage turns from the foyer into the enclosed summer yard.
-B(17.68,-14,-5.15,12.95,3.8,.30,floor)
-B(17.68,-14,-1.69,12.95,3.8,.34,stone)
-for side in [-1,1]:
- B(17.68,-14+side*1.86,-3.39,12.95,.19,3.21,stone)
- for i in range(5):
-  x=12.4+i*2.45
-  B(x,-14+side*1.7,-3.62,.052,.09,2.77,iron)
-  B(x,-14+side*1.64,-3.61,.062,.032,1.08,sodium)
-  art(C([6,7,12,13]),x+.9,-14+side*1.758,-3.65,1.55,1.11,0 if side>0 else 2)
-for x in [13,18,23]:
- B(x,-14,-1.91,.094,2.23,.071,lamp)
- light('Passage',(x,-14,-2.16),(1,.48,.21),45,2)
-sign('GARTEN',11.24,-14,-2,2.71,-pi/2,lamp,.34)
 B(30,-8,-5.16,12.2,18,.32,gravel)
 for x,y,w,d in [(30,-17,12,.27),(36,-8,.28,18),(30,1,12,.26)]:
  B(x,y,-3.35,w,d,3.3,stone)
@@ -911,7 +923,6 @@ for x in [28.85,29.03,30.77,30.94]:
  cyl(x,-.48,-3.582,.022,.09,amber,8)
 light('Garten service',(30,-.46,-3.01),(1,.56,.22),45,.5,kind='POINT')
 B(30.04,-.715,-4.04,5.83,.08,.048,sodium)
-sign('GARTEN',30.02,-.82,-2.703,2.84,0,lamp,.31)
 
 # Public WC wings. The same records drive host validation, collisions and Blender.
 import json
@@ -924,7 +935,7 @@ def restroom(i,r):
  x,y,z,direction,n,entry=[r[k] for k in ('x','y','z','s','n','entry')]
  w=n*1.86/2
  left=-w
- right=w+(1.70 if i==1 else 0)
+ right=w
  mid=(left+right)/2
  e=direction*(entry-x)
  angle=pi if direction>0 else 0
@@ -970,7 +981,7 @@ def restroom(i,r):
  tile(mid,3.68,3.48,right-left+.17,7.24,.22,stone)
  tile(mid,7.23,1.69,right-left+.17,.14,3.38,cement)
  for side in [left,right]:
-  a,b0=(1.61,7.25) if i==0 and side==left else (0,5.75) if i==1 and side==right else (0,7.25)
+  a,b0=0,7.25
   tile(side,(a+b0)/2,1.73,.14,b0-a,3.46,stone)
   tile(side-.077*(1 if side>0 else -1),(a+b0)/2,.16,.03,b0-a,.32,dark)
  for t0,t1 in [(left,e-1.09),(e+1.09,right)]:
@@ -981,14 +992,6 @@ def restroom(i,r):
   tile(e+side*1.005,-.121,1.49,.018,.023,1.9,accent)
  tile(e,.09,2.554,2.16,.5,.056,chrome)
  tile(e,.12,.007,2.12,.46,.014,silver)
- sign(['KLOBAR   /   WC','WC   /   PANO','WC   /   SÄULE'][i],*P(e,-.105,2.89),2.34,angle,accent,.202)
- # Projecting two-sided wayfinding blade, above head height.
- badge=P(e+.98,-.53,2.52)
- B(*badge,.087,.73,.507,black)
- for side in (-1,1):
-  label('WC',badge[0]+side*.052,badge[1],badge[2],.273,accent,side*pi/2)
- tile(e+.98,-.88,2.51,.091,.032,.483,accent)
- txt(['BERGHAIN','PANORAMA BAR','SÄULE'][i],e,.265,2.85,.16,lamp,True)
  for j in range(4):
   stick((left+.14,2.59+.097*j,3.2),(right-.14,2.59+.097*j,3.2),.037,[silver,iron,red,dark][j])
  for j in range(n):
@@ -1007,7 +1010,13 @@ def restroom(i,r):
   width=end-start
   if width<.82:return
   a=(start+end)/2
-  tile(a,.29,1.51,width,.065,1.42,dark)
+  tile(a,.29,1.51,width,.065,1.42,silver if i==0 else dark)
+  if i==0:
+   for j in range(1,int(width/.13)):
+    u=start+.13*j
+    tile(u,.325,1.51,.012,.005,.41+.31*cos(j*.35),iron)
+   for h in [.84,2.17]:tile(a,.332,h,width,.024,.038,brass)
+   tile(a,.93,.12,width,.038,.24,rubber)
   tile(a,.35,1.97,width-.11,.084,.085,lamp)
   tile(a,.63,.694,width,.62,.053,silver)
   tile(a,.906,.79,width,.063,.17,iron)
@@ -1038,13 +1047,10 @@ def restroom(i,r):
     cyl(*P(a,.538,h+.117),.058,.234,[amber,bottle,iron][(j+k)%3],8)
     cyl(*P(a,.538,h+.272),.026,.082,iron,7)
     tile(a,.60,h+.12,.083,.012,.07,white)
-  txt('KLOBAR',3.56,.39,2.33,.203,lamp,True)
-  wallArt(5,left+.086,2.85,1.599,1.73,1.52,3,.03)
-  sign('PANORAMA   /   UP',*P(left+.07,.81,2.44),1.53,pi/2,lamp,.116)
+  tile(3.56,.39,2.33,1.34,.04,.021,brass)
  elif i==1:
   basin(e+1.33,right-.22)
-  wallArt(6,-1.69,.269,1.93,2.86,1.51,0)
-  sign('BERGHAIN   /   DOWN',*P(right-.06,6.46,2.45),1.53,-pi/2,lamp,.112)
+  wallArt(6,-3.04,.269,1.93,1.02,1.51,0)
  else:
   basin(left+.17,-1.3);basin(1.3,right-.17)
  for side in [left,right]:
@@ -1070,10 +1076,10 @@ def restroom(i,r):
   tile(a,4.34,2.379,1.86,.241,.168,black)
   tile(a,4.206,2.353,1.81,.036,.03,chrome)
   tile(a,4.29,2.205,1.86,.037,.047,iron)
-  tile(a-.598,4.335,1.138,.584,.19,2.276,iron)
+  tile(a-.598,4.335,1.138,.584,.19,2.276,rubber)
   tile(a-.598,4.224,1.761,.418,.04,.418,black)
   txt('%02d'%(j+1),a-.598,4.197,1.746,.251,lamp)
-  tile(a-.598,4.199,2.034,.414,.02,.036,accent)
+  tile(a-.598,4.199,2.034,.414,.02,.036,brass)
   mark(a-.613,4.219,1.128,.51,j+i,white)
   mark(a-.57,4.209,.72,.44,j+1,black)
   for k in range(2):
@@ -1083,7 +1089,7 @@ def restroom(i,r):
    group='19  /  '+r['name']+'   '+str(j+1)+' · '+str(pane+1)
    sliders[group]=(counter,-direction*.59*(pane+1),j==0)
    b0=a-.016+.59*pane;d=4.34+.064*pane
-   tile(b0,d,1.147,.594,.059,2.21,[silver,iron,dark][i])
+   tile(b0,d,1.147,.594,.059,2.21,silver)
    rng=random.Random(301+i*568+j*9+pane)
    for v in [-1,1]:
     face=d+.033*v
@@ -1119,32 +1125,13 @@ def restroom(i,r):
   mark(a-.015,7.115,1.81,.645,j+1,black)
  camera(['09  •  Klobar','10  •  Panorama WC','11  •  Säule WC'][i],P(min(right-.48,1.99) if i!=0 else -3.76,1.42,1.64),P(-.76 if i!=0 else -.978,4.43,1.22),17)
 for i,r in enumerate(records):restroom(i,r)
-group='20  /  Klobar stairs'
-B(-13.24,-10.78,-.079,2.19,1.56,.158,floor)
-B(-13.24,-16.50,3.913,2.19,1.5,.174,floor)
-B(-13.24,-10.076,3.66,2.22,.147,7.33,cement)
-B(-13.24,-17.205,3.66,2.22,.136,7.33,cement)
-B(-13.24,-13.6,7.31,2.22,7.17,.19,cement)
-B(-14.33,-12.88,1.963,.155,5.77,3.93,stone)
-B(-14.33,-16.5,1.865,.155,1.52,3.73,stone)
-B(-12.15,-14.45,5.322,.157,5.7,3.97,stone)
-B(-12.15,-10.8,5.323,.157,1.608,3.97,stone)
-for j in range(20):
- top=(j+1)*.2
- Y=-11.55-j*.21
- B(-13.24,Y-.105,top-.10,2.086,.21,.2,dark)
- B(-13.24,Y-.014,top-.006,2.049,.028,.019,silver)
- for side in (-1,1):B(-13.24+side*.82,Y-.007,top+.001,.315,.019,.01,led if not j%3 else iron)
-for x in [-14.14,-12.34]:
- rail(x,-11.55,x,-15.75,.09,4.09)
- beam((x,-11.55,.22),(x,-15.75,4.22),.03,.026,lamp)
-for j in range(3):
- light('Stairwell',(-13.24,-11.87-1.884*j,2.84+j*1.72),(1,.42,.18),39,1.32,kind='POINT')
-sign('PANORAMA',-13.24,-17.092,5.88,1.96,pi,lamp,.207)
-sign('KLOBAR',-13.24,-10.21,2.097,1.68,0,tape,.237)
 
+# Panorama looks back toward the main hall. The garden opens off the east wall.
+for name,(vs,fs,ms) in groups.items():
+ if name.startswith(('08 ','09 ','12c ')):vs[:]=[V((18.2+x,y,z+4)) for x,y,z in vs]
+ if name.startswith('15 '):vs[:]=[V((x-12.5,y-16,z)) for x,y,z in vs]
 group='14  /  Sky surround'
-B(0,-22,10,100,82,82,sky)
+B(-6,-10,10,120,110,82,sky)
 # The unmodified faces are the identical source for Blender and the browser.
 payload=bytearray()
 pack=struct.Struct('<hhhbbbBHH').pack
@@ -1218,15 +1205,15 @@ if (root/'Phase-Cast.blend').exists():
   rig=rigs[1+i%5];m=rig.children[0]
   dupe=rig.copy();people.objects.link(dupe)
   actor=m.copy();people.objects.link(actor);actor.parent=dupe;actor.modifiers[0].object=dupe
-  if i<16:dupe.location=(R(.86,2.6),-22-i*1.03,-5)
-  elif i<29:dupe.location=(-18+R(-2.51,2.53),R(-4,5.7),4)
-  else:dupe.location=(R(-3.1,3.1),R(-15,-12.1),-5)
+  if i<16:dupe.location=(R(1.7,2.6),-42-i*1.03,-5)
+  elif i<29:dupe.location=(5.3+R(-2.51,2.53),R(-33,-23),4)
+  else:dupe.location=(R(-3.1,3.1),R(-32,-25),-5)
   dupe.rotation_euler.z=R(-.66,.66)
  # A second performer faces the bar's crowd.
  r=rigs[0];m=r.children[0]
  dupe=r.copy();people.objects.link(dupe)
  actor=m.copy();people.objects.link(actor);actor.parent=dupe;actor.modifiers[0].object=dupe
- dupe.location=(-18.2,8.96,4);dupe.rotation_euler.z=pi
+ dupe.location=(5.3,-36.16,4);dupe.rotation_euler.z=0
  # Reuse the forward-reaching booth rig, with independent animation phases.
  staff=json.loads(next(l.split('const barStaff=',1)[1] for l in (root/'berlin.js').read_text().splitlines() if 'const barStaff=[' in l))
  for i,(bar,x,y,z,look) in enumerate(staff):
@@ -1234,7 +1221,7 @@ if (root/'Phase-Cast.blend').exists():
   dupe.name='Service • '+bar+' '+str(i+1)
   actor=rigs[look].children[0].copy();people.objects.link(actor)
   actor.parent=dupe;actor.modifiers[0].object=dupe
-  dupe.location=(x,y,z);dupe.rotation_euler.z=pi if bar in ('Klobar','Garten') else pi/2
+  dupe.location=(x,y,z);dupe.rotation_euler.z=pi if bar in ('Klobar','Garten') else -pi/2 if bar=='Panorama Bar' else pi/2
   ad=dupe.animation_data
   if ad and ad.action:
    motion=ad.action;ad.action=None
@@ -1244,7 +1231,7 @@ if (root/'Sven-web.glb').exists():
  b.ops.import_scene.gltf(filepath=str(root/'Sven-web.glb'))
  new=set(s.objects)-before
  pivot=b.data.objects.new('Sven • door',None);s.collection.objects.link(pivot)
- pivot.location=(-1.64,-19.36,-4.971)
+ pivot.location=(-2.05,-40.02,-4.971)
  pivot.rotation_euler.z=.552;pivot.scale=(1.035,)*3
  for o in new:
   if not o.parent:o.parent=pivot

@@ -23,15 +23,15 @@ assert.equal(join(15),null)
 assert.equal(received[15][0].t,'error')
 const latest=t=>received[0].findLast(m=>m.t===t)
 assert.equal(new Set(latest('state').people.map(p=>[p.x,p.y].join())).size,15)
-for(const p of latest('state').people)assert(Number.isFinite(Berlin.ground(p.x,p.y)),JSON.stringify(p))
+for(const p of latest('state').people)assert(Number.isFinite(Berlin.ground(p.x,p.y,p.z)),JSON.stringify(p))
 assert(Room.valid(Room.code()))
-// The lower bar is directly beneath the main room.
-for(const [id,z] of [[1,-5],[2,0],[4,999]]){
- hub.recv(id,{t:'move',x:id===4?6.6:4,y:id===4?9.46:-6,z,yaw:0})
+// The main floor is directly beneath Panorama.
+for(const [id,z] of [[1,0],[2,8],[4,999]]){
+ hub.recv(id,{t:'move',x:id===4?6.6:0,y:id===4?9.46:2,z,yaw:0})
 }
 hub.tick()
 const positions=latest('poses').people
-assert.deepEqual(positions.slice(0,2).map(p=>p.z),[-5,0])
+assert.deepEqual(positions.slice(0,2).map(p=>p.z),[0,8])
 assert.equal(positions[3].z,.51)
 const booth=id=>hub.recv(id,{t:'booth'})
 const control=(id,key,value,side=0)=>hub.recv(id,{t:'mix',hall:0,key,value,side})
@@ -44,7 +44,7 @@ function assertBooth(id){
  assert(Math.cos(who.yaw)<-.999)
  assert.equal(who.dance,0)
 }
-booth(1);assert.equal(latest('state').stages[0].dj,null)
+booth(2);assert.equal(latest('state').stages[0].dj,null)
 for(const id of clients)if(id)hub.recv(id,{t:'move',x:0,y:2,z:0,yaw:0})
 hub.recv(3,{t:'dance',d:4})
 booth(3);assertBooth(3)
@@ -180,8 +180,8 @@ assert.equal(field(7,0).volume,0)
 assert.equal(field(0,0).volume,1)
 listener.yaw=Math.PI
 assert(field(2,0).pan<0)
-assert.equal(Voice.spatial({x:2,y:-19,z:-5,yaw:0},{x:2,y:-17,z:-5},Berlin.ground).volume,0)
-assert(Voice.spatial({x:0,y:-19,z:-5,yaw:0},{x:0,y:-17,z:-5},Berlin.ground).volume>0)
+assert.equal(Voice.spatial({x:2,y:-39,z:-5,yaw:0},{x:2,y:-37,z:-5},Berlin.ground).volume,0)
+assert(Voice.spatial({x:0,y:-39,z:-5,yaw:0},{x:0,y:-37,z:-5},Berlin.ground).volume>0)
 const callRoom=Room.authority(Tracks,Berlin.ground)
 let state
 callRoom.join({},m=>{if(m.t==='state')state=structuredClone(m)},undefined,'host')

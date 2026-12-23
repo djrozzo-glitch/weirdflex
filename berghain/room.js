@@ -7,17 +7,17 @@ const ClubRoom=(()=>{
  const valid=s=>typeof s==='string'&&s.length===10&&[...s].every(ch=>alphabet.includes(ch))
  const clamp=(n,min,max)=>Math.min(max,Math.max(min,n))
  const booth=Object.freeze({x:0,y:10.14,z:.68,yaw:Math.PI,dance:0})
- const near=p=>!!p&&Math.abs(p.x)<2.78&&p.y>=10.03&&p.y<=11
+ const near=p=>!!p&&p.z===.68&&Math.abs(p.x)<2.78&&p.y>=10.03&&p.y<=11
  const waitingSpots=Array.from({length:limit-1},(_,index)=>{
   const side=index%2?1:-1,back=index<8
   const offset=back?.82+.60*Math.floor(index/2):1.22+.69*Math.floor((index-8)/2)
   return {x:side*offset,y:back?10.79:10.16,z:.68,yaw:Math.PI+side*.49,dance:0}
  })
- const panorama=Object.freeze({x:-18.2,y:8.96,z:4,yaw:Math.PI,dance:0})
+ const panorama=Object.freeze({x:0,y:8.96,z:8,yaw:Math.PI,dance:0})
  const consoles=[
   {name:'Berghain',booth,near,waitingSpots},
   {name:'Panorama Bar',booth:panorama,
-   near:p=>!!p&&p.z===4&&Math.abs(p.x-panorama.x)<3.05&&p.y>=8.62&&p.y<=9.6,
+   near:p=>!!p&&p.z===8&&Math.abs(p.x-panorama.x)<3.05&&p.y>=8.62&&p.y<=9.6,
    waitingSpots:waitingSpots.map((_,i)=>{
     const side=i%2?1:-1
     const dist=i<8?.77+.62*Math.floor(i/2):1.09+.62*Math.floor((i-8)/2)
@@ -343,7 +343,7 @@ const ClubRoom=(()=>{
   let peer,conn,hub,id,delta=0,best=Infinity,done=false,ready=false,interval,deadline,retry,last=now()
   const transfers=new Set()
   const download=ClubLibrary.receiver(send,song=>tell('library',{song}))
-  const key='berlin-live-v5-'+room
+  const key='berlin-gallery-v3-'+room
   const tell=(type,data={})=>{if(!done)event({t:type,...data})}
   function stop(){
    if(done)return
