@@ -1,7 +1,21 @@
 const assert=require('node:assert/strict')
 const fs=require('node:fs'),vm=require('node:vm')
 const B=require('./berlin.js'),frustum=require('./people.js'),Rig=require('./rig.js')
-const dancers=B.guests.filter(([x,y,z,a,still])=>z===0&&!still).map(([x,y,z])=>({x,y,z}))
+const {crowd,trips,sample}=require('./outings')(B)
+assert.deepEqual(crowd,require('./outings')(B).crowd)
+for(let i=B.guests.length;i<crowd.length;i++){
+ const [x,y,z]=crowd[i]
+ assert.equal(B.ground(x,y,z),z)
+ for(const [a,b,h] of crowd.slice(0,i))assert.ok(Math.hypot(x-a,y-b,z-h)>=.69)
+}
+for(const [id,trip] of trips)for(let t=0;t<trip.period;t+=.2){
+ const h=sample(id,t)
+ for(let i=B.guests.length;i<crowd.length;i++){
+  const [x,y,z]=crowd[i]
+  assert.ok(Math.hypot(x-h.x,y-h.y,z-h.z)>.59)
+ }
+}
+const dancers=crowd.filter(([x,y,z,a,still])=>z===0&&!still).map(([x,y,z])=>({x,y,z}))
 assert.ok(dancers.length>40)
 for(const x of [12.99,13,13.01]){
  const visible=frustum([x,-2.62,1.61,-1.16,-.05],16/9,true)
@@ -31,8 +45,10 @@ for(const [i,[bar,x,y,z,style]] of B.barStaff.entries()){
 }
 // Exercise the real render loop with a recording WebGL stub.
 let draws=0
-const batches=[]
+const batches=[],tints=[]
 const gl=new Proxy({
+ getUniformLocation(obj,name){return name},
+ uniform1f(name,v){if(name==='tint')tints.push(v)},
  drawElements(){draws++},
  drawArraysInstanced(mode,first,num,n){batches.push(n)},
  uniform3fv(loc,feet,start,length){assert.ok(length<=feet.length)}
@@ -43,12 +59,23 @@ renderer.prepare(Array.from({length:225},(_,i)=>({id:i,x:0,y:7+i*.01,z:0,style:1
 renderer.draw(2,1280,720)
 assert.equal(draws,225)
 assert.deepEqual(batches,[112,112,1])
+for(const z of [0,8]){
+ tints.length=0
+ const list=crowd.flatMap(([x,y,h,yaw,still],i)=>h>=0&&!still?
+  [{id:-i-1,x,y,z:h,homeFloor:h,yaw,style:i%6,dance:1,npc:true,beat:0}]:[])
+ renderer.prepare(list,[0,-9,z+1.6,0,0],2,1,16/9,0,new Float32Array(8))
+ renderer.draw(2,1280,720)
+ assert.equal(tints.length,z===0?92:44)
+ const black=tints.filter(v=>v<0).length
+ assert.ok(Math.abs(black/tints.length-(z===0?.9:.7))<.06)
+ console.log('Floor',z,'black outfits',black,'of',tints.length)
+}
 console.log('Crowd view, shadow batches and bar staff OK')
 
 const lower=B.guests.filter(([x,y,z])=>z===-5&&y>=-38&&x<11&&x> -11.54)
 assert.ok(lower.length<=8)
-assert.equal(B.guests.filter(g=>g[2]===8&&!g[4]).length,25)
-assert.equal(dancers.length,54)
+assert.equal(crowd.filter(g=>g[2]===8&&!g[4]).length,44)
+assert.equal(dancers.length,92)
 assert.ok(B.walkers.some(w=>w.x<0&&w.X>0))
 B.walkers.forEach((w,i)=>{
  for(let t=0;t<2*w.leg;t+=.1){

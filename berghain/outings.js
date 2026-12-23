@@ -127,6 +127,31 @@ function clubOutings(venue){
 
  const local=(i,time,visitor)=>venue.walkGuest(i,time,visitor)
  const resting=(id,t)=>!!rests.get(id)?.(t)
- return {trips,sample,local,resting}
+ // Fill gaps between the regulars deterministically on every client.
+ // Keep the rear cross-aisle and the sides of each floor clear.
+ const crowd=guests.slice()
+ const aisles=[...trips.values()].flatMap(t=>t.steps.filter(s=>s.action==='walk'&&s.from[2]===s.to[2]))
+ function onRoute(x,y,z){
+  return aisles.some(({from:[a,b,h],to:[u,v]})=>{
+   if(h!==z)return false
+   const dx=u-a,dy=v-b
+   const t=Math.max(0,Math.min(1,((x-a)*dx+(y-b)*dy)/(dx*dx+dy*dy||1)))
+   return (x-a-t*dx)**2+(y-b-t*dy)**2<.6**2
+  })
+ }
+ function fillFloor(z,count,width,back,front){
+  let seed=8127+z
+  const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+  for(let n=0;n<2400&&count;n++){
+   const x=(random()*2-1)*width,y=back+(front-back)*random()
+   if(ground(x,y,z)!==z||Math.abs(x)<.46)continue
+   if(onRoute(x,y,z)||crowd.some(([a,b,h])=>h===z&&(x-a)**2+(y-b)**2<.69**2))continue
+   crowd.push([x,y,z,Math.atan2(-x,9-y)*.63+(random()-.5)*1.3,false])
+   count--
+  }
+ }
+ fillFloor(0,38,5.15,-2.55,7.15)
+ fillFloor(8,19,3.05,-4.55,6.35)
+ return {trips,sample,local,resting,crowd}
 }
 if(typeof module!=='undefined')module.exports=clubOutings

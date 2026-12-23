@@ -52,7 +52,12 @@ function clubPeople(g,program,bytes){
   P=(tr*vec4(rest,1.)).xyz;
   N=mat3(tr)*norm;
   kind=int(skinInfo.x);
-  base=dye*dye*(kind==5?tint:1.);
+  base=dye*dye;
+  // Negative tint selects a neutral black fabric without changing skin or hardware.
+  if(tint<0. && (kind==5||kind==0||kind==3)){
+   float value=dot(base,vec3(.21,.72,.07));
+   base=vec3(.92,.95,1.)*(-tint)*(.006+.04*value);
+  }else if(kind==5)base*=tint;
   vec3 v=P;if(pass==1)v.z=2.*mirrorZ-v.z;
   gl_Position=project(v);
  }`
@@ -213,6 +218,8 @@ function clubPeople(g,program,bytes){
   const inView=actorFrustum(view,aspect,!berlin||mirrorPlane(x,y,z)>=0)
   seen.clear()
   for(const h of list){
+   // The solid slab separates both dance floors, including reflected views.
+   if(berlin&&y> -10&&h.y> -10&&((z>=8&&h.z<5)||(z<7.6&&h.z>=8)))continue
    seen.add(h.id)
    const dx=h.x-x,dy=h.y-y,d=hypot(dx,dy)
    const passes=inView(h)
@@ -228,7 +235,10 @@ function clubPeople(g,program,bytes){
    }
    ClubRig.pose(h,time,a.weights,a.bones)
    a.style=h.style*2;a.detail=d<(h.npc?4.6:7)
-   a.tint=h.npc?(.052+(typeof Berlin!=='undefined'?.19:.843)*(.5+.5*sin(h.id*16.76))):1
+   const shade=.5+.5*sin(h.id*16.76)
+   a.tint=h.npc?.052+(berlin?.19:.843)*shade:1
+   if(berlin&&h.npc&&!h.staff&&!h.dj&&Math.abs(h.id)%10<(h.homeFloor===8?7:9))
+    a.tint=-(.55+.72*shade)
    a.passes=passes;a.person=h
    visible.push(a)
   }

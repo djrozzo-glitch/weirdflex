@@ -1811,7 +1811,12 @@ function clubPeople(g,program,bytes){
   P=(tr*vec4(rest,1.)).xyz;
   N=mat3(tr)*norm;
   kind=int(skinInfo.x);
-  base=dye*dye*(kind==5?tint:1.);
+  base=dye*dye;
+  // Negative tint selects a neutral black fabric without changing skin or hardware.
+  if(tint<0. && (kind==5||kind==0||kind==3)){
+   float value=dot(base,vec3(.21,.72,.07));
+   base=vec3(.92,.95,1.)*(-tint)*(.006+.04*value);
+  }else if(kind==5)base*=tint;
   vec3 v=P;if(pass==1)v.z=2.*mirrorZ-v.z;
   gl_Position=project(v);
  }`
@@ -1972,6 +1977,8 @@ function clubPeople(g,program,bytes){
   const inView=actorFrustum(view,aspect,!berlin||mirrorPlane(x,y,z)>=0)
   seen.clear()
   for(const h of list){
+   // The solid slab separates both dance floors, including reflected views.
+   if(berlin&&y> -10&&h.y> -10&&((z>=8&&h.z<5)||(z<7.6&&h.z>=8)))continue
    seen.add(h.id)
    const dx=h.x-x,dy=h.y-y,d=hypot(dx,dy)
    const passes=inView(h)
@@ -1987,7 +1994,10 @@ function clubPeople(g,program,bytes){
    }
    ClubRig.pose(h,time,a.weights,a.bones)
    a.style=h.style*2;a.detail=d<(h.npc?4.6:7)
-   a.tint=h.npc?(.052+(typeof Berlin!=='undefined'?.19:.843)*(.5+.5*sin(h.id*16.76))):1
+   const shade=.5+.5*sin(h.id*16.76)
+   a.tint=h.npc?.052+(berlin?.19:.843)*shade:1
+   if(berlin&&h.npc&&!h.staff&&!h.dj&&Math.abs(h.id)%10<(h.homeFloor===8?7:9))
+    a.tint=-(.55+.72*shade)
    a.passes=passes;a.person=h
    visible.push(a)
   }
@@ -2398,7 +2408,32 @@ function clubOutings(venue){
 
  const local=(i,time,visitor)=>venue.walkGuest(i,time,visitor)
  const resting=(id,t)=>!!rests.get(id)?.(t)
- return {trips,sample,local,resting}
+ // Fill gaps between the regulars deterministically on every client.
+ // Keep the rear cross-aisle and the sides of each floor clear.
+ const crowd=guests.slice()
+ const aisles=[...trips.values()].flatMap(t=>t.steps.filter(s=>s.action==='walk'&&s.from[2]===s.to[2]))
+ function onRoute(x,y,z){
+  return aisles.some(({from:[a,b,h],to:[u,v]})=>{
+   if(h!==z)return false
+   const dx=u-a,dy=v-b
+   const t=Math.max(0,Math.min(1,((x-a)*dx+(y-b)*dy)/(dx*dx+dy*dy||1)))
+   return (x-a-t*dx)**2+(y-b-t*dy)**2<.6**2
+  })
+ }
+ function fillFloor(z,count,width,back,front){
+  let seed=8127+z
+  const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+  for(let n=0;n<2400&&count;n++){
+   const x=(random()*2-1)*width,y=back+(front-back)*random()
+   if(ground(x,y,z)!==z||Math.abs(x)<.46)continue
+   if(onRoute(x,y,z)||crowd.some(([a,b,h])=>h===z&&(x-a)**2+(y-b)**2<.69**2))continue
+   crowd.push([x,y,z,Math.atan2(-x,9-y)*.63+(random()-.5)*1.3,false])
+   count--
+  }
+ }
+ fillFloor(0,38,5.15,-2.55,7.15)
+ fillFloor(8,19,3.05,-4.55,6.35)
+ return {trips,sample,local,resting,crowd}
 }
 if(typeof module!=='undefined')module.exports=clubOutings
 
@@ -3182,7 +3217,7 @@ function ClubLive({canvas,frame}){
   }
   return {beat,power,pulse:power*Math.pow(.5+.5*cos(beat*2*PI),4)}
  }
- const crowd=Berlin.guests,outings=clubOutings(Berlin)
+ const outings=clubOutings(Berlin),crowd=outings.crowd
  Berlin.ground.resting=outings.resting
  let sitPending=false,nearest=null
  const yielding=new Map()
@@ -3291,7 +3326,7 @@ function ClubLive({canvas,frame}){
    if(active&&(Math.hypot(x-cam[0],y-cam[1])<.65&&Math.abs(floorZ+1-cam[2])<1.6||
       people.some(p=>p.seat==null&&Math.abs(p.z-floorZ)<1&&Math.hypot(x-p.x,y-p.y)<.57)))continue
    if(mode==='setup'&&y< -3.2)continue
-   figures.push({id:-(i+1),x,y,z:floorZ,style:still?(i*5+2)%6:(i*5+2+Math.floor(i/6))%6,npc:true,social:still&&!walker?.walk,dance:still?0:1+(i+Math.floor(i/4)*2)%5,yaw:heading,...walker,beat:(beats?.[z>=8?1:0]??beat)*(i%4===0?.5:1)+(i%3)*2})
+   figures.push({id:-(i+1),homeFloor:startZ,x,y,z:floorZ,style:still?(i*5+2)%6:(i*5+2+Math.floor(i/6))%6,npc:true,social:still&&!walker?.walk,dance:still?0:1+(i+Math.floor(i/4)*2)%5,yaw:heading,...walker,beat:(beats?.[z>=8?1:0]??beat)*(i%4===0?.5:1)+(i%3)*2})
   }
   for(const [i,[bar,x,y,z,style]] of Berlin.barStaff.entries()){
    const yaw=bar==='Klobar'||bar==='Garten'?PI:-PI/2
