@@ -4,7 +4,7 @@
 
 ## Homepage
 
-**Small games. Big ideas.** One cylindrical carousel presents all 13 featured games. Each card links directly to the game and shows its artwork, genre, title and a short gameplay description. Keep the homepage focused on choosing and playing games. Omit pricing, services, sales links and contact prompts. Both #work and #choose-game lead to the collection.
+**Small games. Big ideas.** One cylindrical carousel presents all 14 featured games. Each card links directly to the game and shows its artwork, genre, title and a short gameplay description. Keep the homepage focused on choosing and playing games. A short first-person introduction below the carousel invites collaborations at ideas@weirdflex.online. Both #work and #choose-game lead to the collection.
 
 The visual identity uses a warm off-white background, near-black type, terracotta accents, tight editorial headings, and purposeful whitespace. Keep game artwork prominent, use subtle animation, and keep copy direct. Aim for roughly one desktop screen per logical section with natural overflow when the content needs it. Mobile readability and touch controls take priority over matching a viewport height.
 
@@ -22,6 +22,7 @@ The visual identity uses a warm off-white background, near-black type, terracott
 
 | Game | Route | Role and source |
 | --- | --- | --- |
+| Never Been | [/neverbeen/](https://weirdflex.online/neverbeen/) | Virtual nightclub with two dance floors, private rooms and DJ decks. |
 | ShibaRun | [/shibarun/](https://weirdflex.online/shibarun/) | Ozzy endless runner. |
 | Kombucha | [/kombucha/](https://weirdflex.online/kombucha/) | Christmas runner. [Source](https://github.com/djrozzo-glitch/kombucha) |
 | Waves of Light | [/grooverider/](https://weirdflex.online/grooverider/) | Jungle EP inside a vinyl-themed shooter. |

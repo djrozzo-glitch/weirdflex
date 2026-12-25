@@ -92,3 +92,20 @@ p{color:var(--muted);max-width:36ch;margin:10px auto 0;font-size:clamp(16px,1.3v
 @media(max-width:750px){
  .game-orbit>.project[tabindex="-1"] :is(.play-pill,.tag,h2,p){opacity:0}
 }
+
+.studio{
+ width:min(1120px,91%);margin:clamp(16px,4svh,48px) auto 0;
+ padding:clamp(24px,4svh,44px) 0 16px;border-top:1px solid #d8d6cf;
+ display:flex;align-items:center;justify-content:space-between;gap:32px;
+}
+.studio h2{font-size:clamp(24px,2.4vw,36px);line-height:1.1;letter-spacing:-.05em;text-wrap:balance}
+.studio p{max-width:60ch;margin:12px 0 0;text-wrap:pretty;line-height:1.5}
+.studio a{
+ display:inline-flex;align-items:center;gap:.3em;min-height:44px;
+ color:var(--accent);font-size:clamp(21px,2.2vw,32px);font-weight:700;
+ letter-spacing:-.045em;text-decoration-thickness:1px;text-underline-offset:.2em;
+}
+.studio a:hover{color:var(--ink)}
+@media(max-width:850px){
+ .studio{flex-direction:column;align-items:flex-start;gap:10px}
+}

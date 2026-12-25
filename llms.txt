@@ -4,6 +4,7 @@
 
 ## [Games](https://weirdflex.online/)
 
+- [Never Been](https://weirdflex.online/neverbeen/)
 - [Paper Quest](https://weirdflex.online/paperquest/)
 - [High Fidelity](https://weirdflex.online/highfidelity/)
 - [Twilight](https://weirdflex.online/twilight/)
@@ -17,3 +18,5 @@
 - [VOID SIGNAL](https://weirdflex.online/voidsignal/)
 - [Gull and the City](https://weirdflex.online/gullcity/)
 - [Kollegium](https://kollegium.online/en/)
+
+WeirdFlex is a one-man creative studio. Contact: ideas@weirdflex.online
