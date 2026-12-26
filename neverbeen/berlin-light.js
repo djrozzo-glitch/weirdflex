@@ -55,27 +55,99 @@ const BerlinLight=`
    bool upper=P.z>3.74;
    float z=upper?P.z-8.:P.z;
    float d=-10.-P.y;
-   float u=upper?P.x-1.85:P.x+2.;
-   float w=upper?3.72:4.65;
-   float along=mod(u+w,1.86)-.93;
-   vec3 tint=(upper?vec3(1.,.51,.19):vec3(1.,.052,.014));
-   vec3 soft=vec3(.84,.59,.395);
-   float strip=3.15/(.65+sq(vec3(.29*along,d-3.68,z-3.12)));
-   float cabin=2.57/(.45+sq(vec3(along,d-5.56,z-2.85)));
-   float bounce=1.86/(.61+sq(vec3(.32*along,d-.51,z-2.)));
-   float occlusion=.42+.58*smoothstep(0.,.61,z);
-   float corner=1.-.41*smoothstep(.57,.91,abs(along))*smoothstep(4.29,4.91,d);
-   lit=(soft*(.235+bounce+.35*strip)+tint*(.093+strip)+vec3(.76,.72,.69)*cabin)*corner*occlusion;
-   if(I==36)lit+=vec3(.27);
-   float sheen=pow(max(0.,ray.z),5.)*.17+.06;
-   c=m.rgb*lit*k*(.71+.29*abs(n.y)+.22*max(n.z,0.));
-   if(I==5||I==6||I==7||I==8||I==26){
-    c+=tint*sheen*grainy*(.24+.64*abs(ray.z));
-    c+=soft*.13*pow(abs(sin((ray.x+.057*along)*6.)),6.);
+   float u=P.x+(upper?1.87:6.65);
+   float along=mod(u,1.86)-.93;
+   float lamp=mod(u+.735,1.86)-.93;
+   float inStall=smoothstep(4.29,4.52,d);
+   vec3 sky=vec3(.58,.78,1.),warm=vec3(1.,.51,.19),tube=vec3(1.,.967,.86);
+   float side=upper?u:9.3-u;
+   float day=3.3/(1.+sq(vec2(.72*side,d-(upper?2.16:3.37))));
+   float spot=1./(.53+sq(vec3(along,d-5.67,z-3.04)));
+   float glow=1./(.37+sq(vec3(.54*along,d-4.266,z-2.89)));
+   float island=1./(.37+sq(vec3(max(0.,abs(P.x-3.64)-1.04),d-1.97,z-2.88)));
+   float edgeLight=1./(.17+sq(vec3(lamp,d-4.14,max(0.,abs(z-1.3)-.97))));
+   float ao=(.49+.51*smoothstep(.04,.53,z))*(1.-inStall*.56*smoothstep(.61,.92,abs(along)));
+   lit=vec3(.29,.313,.324)+tube*spot*1.25;
+   if(upper){
+    lit+=warm*(glow*.96+island*.86)+vec3(.28,.31,.33);
+    lit+=tube*.94/(.36+sq(vec2(min(abs(u-.4),abs(u-6.99)),z-3.17)));
+   }else{
+    lit+=tube*(edgeLight*.36*(1.-inStall)+.73/(.31+sq(vec2(d-.49,z-2.45))));
+    lit+=warm*1.44/(.83+sq(vec3(u*.76,d-2.46,z-1.86)));
    }
-   if(I==2)c+=tint*grainy*.122*exp(-abs(d+ray.y*2.7-3.73));
-   if(I==9||I==10)c+=tint*.027*grainy;
-   haze=tint*.027*min(1.,dist*.21);
+   lit=(lit+sky*day*(1.-inStall)) * ao;
+   c=m.rgb*lit*k;
+   if(I<4)c=lit*vec3(.047,.054,.058)*(.38+.62*grainy)*(upper?1.49:.56);
+   if(accent==111){
+    vec2 g=abs(fract(p*vec2(.5,.8))-.5);
+    float seam=1.-.41*smoothstep(.493,.5,max(g.x,g.y));
+    c=lit*vec3(.166,.174,.177)*seam*(.48+.52*grainy)*(upper?1.:.089);
+   }
+   if(accent==106){
+    float pool=exp(-2.16*sq(vec2(along,d-5.73)));
+    float shadow=1.-.84*exp(-5.4*sq(vec2(along,d-6.62)));
+    shadow*=.44+.56*smoothstep(.0,.44,abs(d-4.31));
+    if(upper)shadow*=.19+.81*smoothstep(.04,.54,length(max(abs(vec2(P.x-3.64,d-1.97))-vec2(1.02,.58),vec2(0.))));
+    if(upper)shadow*=.19+.81*smoothstep(.02,.49,length(max(abs(vec2(P.x+1.19,d-1.64))-vec2(.45,1.28),vec2(0.))));
+    else shadow*=.21+.79*smoothstep(.02,.44,length(max(abs(vec2(P.x-1.56,d-1.49))-vec2(.789,1.15),vec2(0.))));
+    float wet=clamp(.7+.6*(grainy-.49),.25,1.24);
+    c=(lit*vec3(.046,.05,.052)*(upper?1.6:.93)+vec3(.182,.117,.072)*pool)*wet*shadow;
+    // Soft reflection traced to the vertical fluorescent bank.
+    if(ray.y<-.01&&d<4.2&&!upper){
+     vec3 q=P+ray*((-14.14-P.y)/ray.y);
+     float off=mod(q.x+7.385,1.86)-.93;
+     c+=tube*.139*wet*exp(-6.*abs(off)-1.85*abs(q.z-1.29));
+    }
+    c+=sky*.044*day*wet*(.21+abs(ray.x));
+   }
+   if(accent==102||accent==103||accent==105||accent==112||accent==113||accent==116||accent==117){
+    // Horizontal brushing and broad, view-dependent light streaks.
+    float brush=noise(p*vec2(4.,190.))-.5;
+    float finish=clamp(.96+.29*brush+.12*(det-.5)+.46*(f-.5),.55,1.24);
+    float shine=.14+.86*smoothstep(-.54,.18,ray.z);
+    float fres=pow(max(0.,1.-abs(dot(n,D))),3.);
+    float streak=abs(ray.x+.18*along+.07*(f-.5));
+    float lobe=.18*exp(-3.9*streak)+.114*exp(-17.*abs(streak-.68));
+    float stripe=upper?.26*glow:.66*exp(-4.48*abs(lamp+.39*ray.x))*(1.-inStall);
+    float bevel=pow(abs(dot(ray,normalize(vec3(.37,-.41,.84)))),8.);
+    vec3 shineColor=(sky*(.092+.18*day)+tube*(lobe+stripe+fres*.21+bevel*.37))*shine;
+    if(upper)shineColor+=warm*.16*(glow+island)*smoothstep(-.22,.39,ray.z);
+    c=lit*.139+shineColor*ao;
+    if(accent==113){
+     float panelShade=.73+.27*smoothstep(.03,.41,min(.93-abs(along),2.52-z));
+     c*=panelShade*(upper?.64:.42);
+    }
+    if(accent==103||accent==116){
+     float band=pow(abs(sin(ray.z*5.4+ray.x*2.7+.66)),5.);
+     c=(lit*.076+shineColor*(.41+3.32*band))*(accent==116?.68:1.32);
+    }
+    if(accent==105)c*=vec3(1.,.57,.18);
+    if(accent==112)c*=.63+.26*smoothstep(.04,.11,fract(p.x*4.8));
+    if(accent==117)c*=.09+.51*smoothstep(.24,.34,abs(fract(p.x*62.)-.5));
+    if(accent==102){
+     float occlusion=1.-.41*smoothstep(.53,.87,abs(along))*inStall;
+     if(upper&&d<2.2)occlusion*=.47+.53*smoothstep(.83,1.31,z);
+     c*=occlusion;
+    }
+    c*=finish;
+   }
+   if(accent==104)c=lit*vec3(.02,.024,.027)*grainy+vec3(.037*pow(abs(ray.z),4.));
+   if(accent==114)c=.007*lit;
+   if(accent==107)c=tube*vec3(6.,6.,6.6);
+   if(accent==108){
+    float rib=.82+.17*cos(p.x*207.)+.15*f;
+    c=sky*1.53*rib*(.47+smoothstep(.76,3.2,z)+.2*show.z);
+   }
+   if(accent==109){
+    vec2 mesh=vec2(p.x+z,p.x-z)*17.;
+    vec2 strand=abs(fract(mesh)-.5);
+    float wire=smoothstep(.359,.476,max(strand.x,strand.y));
+    float fade=smoothstep(.39,1.25,max(fwidth(mesh.x),fwidth(mesh.y)));
+    float core=exp(-4.7*abs(z-2.69));
+    c=vec3(1.,.45,.103)*(.71+core*3.93)*(.83+.33*f)*(1.-.81*mix(wire,.32,fade));
+   }
+   if(accent==110||accent==115)c=vec3(5.,3.1,1.49);
+   haze=(sky*.014+warm*.006)*min(1.,dist*.156);
   }else if(yard){
    vec3 sun=normalize(vec3(.51,-.32,1.));
    float sunlit=gardenSun(P,t);
@@ -209,7 +281,7 @@ const BerlinLight=`
   // Keep the sofa mesh's baked seams and normal map under the leather grain.
   if(I==40){
    vec3 hide=texture(leather,p*.87).rgb;
-   vec3 dye=cafe||tower?vec3(.032,.024,.036):P.x>8.?vec3(.39,.052,.043):vec3(.118,.066,.059);
+   vec3 dye=cafe||tower||wing?vec3(.032,.024,.036):P.x>8.?vec3(.39,.052,.043):vec3(.118,.066,.059);
    float crease=I==40?clamp(.24+1.62*sqrt(m.r),.28,1.3):1.;
    float sheen=pow(max(0.,dot(ray,normalize(vec3(.44,.55,.72)))),12.);
    c=lit*(dye*crease*(.16+2.35*hide.r*hide.r)+(.018+.17*sheen)*(1.-rough));

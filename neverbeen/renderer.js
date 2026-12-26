@@ -21,7 +21,7 @@ void main(){
  st=uv0;P=position/480.;N=normal/126.;int I=int(index);
  if(I>=94&&I<=97)P.xy+=vec2(.055,.027)*sin(2.4*P.z+P.x+show.x*1.22);
  // Opaque panels carry door number and travel instead of texture coordinates.
- if(I<36&&st.x>0.02){
+ if((I<36||I>=101&&I<=119)&&st.x>0.02){
   int doorId=clamp(int(round(st.x*32.))-1,0,11);
   P.x+=(st.y-.5)*3.*slide[doorId];
  }
@@ -214,9 +214,9 @@ float sq(vec2 v){return dot(v,v);}
 float sq(vec3 v){return dot(v,v);}
 void main(){
  int I=material&127;
- int accent=I>=74&&I<100?I:0;
- if(accent>0)I=5;
  if(I==100){frag=texture(marquee,st);return;}
+ int accent=I>=74&&I<120?I:0;
+ if(accent>0)I=5;
  if(I==64)discard;
  if(pass==1 && (P.z<mirrorZ+.006||P.y< -10.||(mirrorZ==0.&&P.z>7.66))) discard;
  if(I==58){

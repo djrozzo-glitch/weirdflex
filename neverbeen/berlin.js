@@ -16,6 +16,10 @@ const Berlin=(()=>{
    y:r.y-r.s*front,z:r.z,s:r.s,initial:k===0
   })
  }
+ // Local depth from the upstairs entrance. Keep the 1.5 m aisle
+ // between the wash island and the telescoping doors clear.
+ const island={x:3.64,d:1.97,w:2.08,depth:1.45}
+ const wcSofa=[-1.19,-11.64,8,0,1]
  const travel=new Float32Array(cubicles.map(c=>+c.initial))
  const closing=cubicles.map(()=>false)
  const depth=(r,y)=>r.s*(r.y-y)
@@ -47,7 +51,11 @@ const Berlin=(()=>{
    if(a>6.9)return NaN
    if(x<r.left+.32||x>r.right-.32)return NaN
    const u=(x-r.x)*r.s
-   if(a<1.17&&Math.abs(x-r.entry)>1.04)return NaN
+   if(r.index===1){
+    if(inside(x,a,island.x,island.d,island.w,island.depth)||
+       inside(x,y,wcSofa[0],wcSofa[1],1.04,2.75))return NaN
+    if(a<.58&&Math.abs(x-r.entry)>1.04||x>4.99&&a<3.96)return NaN
+   }else if((a<1.17&&x> -3.0)||(a<.58&&x<r.entry-1.04))return NaN
    if(r.index===0&&u>2.65&&a<3.09)return NaN
    if(r.index===0&&x<r.left+.91&&a>1.82&&a<3.86)return NaN
    if(a<front-.30)return r.z
@@ -74,7 +82,7 @@ const Berlin=(()=>{
   const dark=[.21,.237,.147][r.index]
   return [cutoff*Math.pow(low/cutoff,t)*(1-.56*sealed),(gain+(dark-gain)*t)*(1-.35*sealed)]
  }
- const wc={rooms,cubicles,travel,closing,nearDoor,threshold,stall,washroom}
+ const wc={island,bay,front,rooms,cubicles,travel,closing,nearDoor,threshold,stall,washroom}
 
  // Sofa 02 faces local -Y. Use the same rotations for the mesh, seats and footprint.
  const couches=[
@@ -95,7 +103,7 @@ const Berlin=(()=>{
   }
  }
  // Shared dimensions for the three new flights, their meshes and collision steps.
- const annex={
+ const annex={wc,
   cafe:[13.4,19.4,-8.78,-6.54,0,4.45,25],
   lower:[8.1,2.34,12.12,14.4,0,4,24],
   upper:[2.34,8.1,14.52,16.8,4,8,24],
@@ -266,7 +274,7 @@ const Berlin=(()=>{
   ['Upstairs','Two flights above Main Floor',-3.9,-8.98,8,.28,.08],
   ['Garten','Open-air floor through the cloakroom',17.24,-22.41,-5,Math.PI,.09],
   ...rooms.map((r,i)=>['WC · '+r.name,['Between the flights, at Klobar','At the rear of Upstairs'][i],
-   cubicles[r.first+1].x,r.y-2.03*r.s,r.z,r.s<0?0:Math.PI,-.105]),
+   r.entry-(i?.44:0),r.y-.74*r.s,r.z,i?2.33:2.52,i?-.047:-.092]),
   ['Gallery','Narrow stairs along the west wall',-8.68,-7.32,4,.72,-.31],
   ['Eisbar','Up the stairs inside Glasbar',15,-5.24,4.45,.75,-.08],
   ['Glass stairs','Behind the DJ · Main Floor to Upstairs',1.45,14.46,4,1.35,.17],
@@ -394,7 +402,7 @@ const Berlin=(()=>{
  for(const x of annex.podiums)add(x,-.86,.54,-x*.1)
  const places={
   wooden_picnic_table:[[14,-21.7,-5,1,0],[21.1,-26.07,-5,1,0]],
-  painted_wooden_bench:[[-6.34,-12.83,0,0,1],[6.12,-16.63,4,-1.05,0]],
+  painted_wooden_bench:[[-6.34,-12.83,0,0,1]],
   sofa_02:[...couches.filter(c=>!summer.concrete.includes(c)),[-.5,-33.83,4,0,1],[9.3,-24.8,4,0,-1]],
   coffee_table_round_01:[[1.29,-33.8,4,-.9,0]],
   metal_trash_can:[[-2.81,-39.44,-5,1,0]],
@@ -407,7 +415,7 @@ const Berlin=(()=>{
  for(const list of Object.values(places))for(const p of list)if(p[2]>=4){
   p[0]=5.3-p[0];p[1]=-27.2-p[1];p[2]+=4;p[3]*=-1;p[4]*=-1
  }
- places.sofa_02.push(...annex.sofas)
+ places.sofa_02.push(...annex.sofas,wcSofa)
  const props=assets=>assets.filter(a=>places[a.model]).map(a=>({...a,places:places[a.model]}))
  const lobby=(time,aspect)=>aspect<1?[-1.3,-51,-2.83,.09,-.09]:
   [-2.65+.25*Math.cos(time*.073),-57,-2.81,-.12+.008*Math.sin(time*.098),.095]
@@ -443,7 +451,8 @@ const Berlin=(()=>{
   seat('Klobar',-6.32,-12.83+s*.36,0,Math.PI/2,.53,.85)
  }
  for(const d of [-.73,0,.73])seat('Sofa',-.29,-33.83-d,4,Math.PI/2,.53,.71,d>0?.37:0)
- for(const d of [-.39,.39])seat('Upstairs',6.12+d,-16.55,4,0,.56,.64)
+ function windowSeat(d){seat('Upstairs',wcSofa[0]+.18,wcSofa[1]+d,8,Math.PI/2,.53,.88)}
+ for(const d of [-.76,.76])windowSeat(d)
  for(const [x,y] of [[14,-21.7],[21.1,-26.07]])
   for(const s of [-1,1])for(const d of [-.91,0,.91])
    seat('Picnic',x+s*.82,y+d,-5,-s*Math.PI/2,.504,-.77)
@@ -467,6 +476,7 @@ const Berlin=(()=>{
   seat('Sunroom',x,-10.75,summer.top,Math.PI,.53,.93)
   seat('Sunroom',4.83,x-17.79,summer.top,-Math.PI/2,.53,.93)
  }
+ windowSeat(0)
  function seatDistance(p,b){
   if(!b||Math.abs(p.z-b.z)>.1)return Infinity
   const d=Math.hypot(p.x-b.X,p.y-b.Y)

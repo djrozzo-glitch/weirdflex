@@ -106,6 +106,10 @@ function clubPeople(g,program,bytes){
   }else if(P.x>11.4&&P.z>4.44){
    hot=vec3(1.,.52,.23);blue=vec3(.92,.83,.76);
    light=vec3(.39,.25,.17)+hot*stage+blue*cold;
+  }else if(P.y< -10.&&P.y> -17.2&&((P.x>=-6.65&&P.x<=2.65&&P.z<3.7)||(P.z>=8.&&P.z<11.5&&P.x>=-1.87&&P.x<=5.57))){
+   hot=P.z>7.?vec3(1.,.51,.21):vec3(.92,.89,.79);
+   blue=vec3(.52,.67,.91);
+   light=vec3(.27,.29,.315)+hot*max(.04,.32+n.z*.55)+blue*max(.0,n.x*(P.z>7.?-.72:.72));
   }else if(P.z>=8.){
    hot=vec3(.86,.093,.019);blue=vec3(1.,.59,.32);
    light=vec3(.34,.074,.061)+hot*stage+blue*cold*.91;

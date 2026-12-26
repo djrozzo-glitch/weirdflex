@@ -133,7 +133,7 @@ console.log('PASS posters in front of and below the strips on all 8 columns')
 // A sit target must land on a real seat surface in the instanced or procedurally built mesh.
 const furniture=b.props(Haven).filter(p=>['painted_wooden_bench','wooden_picnic_table','sofa_02'].includes(p.model))
 const sitting=b.seats.filter(s=>['Klobar','Upstairs','Picnic','Garderobe','Main Floor','Sunroom'].includes(s.name))
-assert.equal(sitting.length,49)
+assert.equal(sitting.length,50)
 const expanded=Buffer.from(require('./annex.js')(mesh,b.annex)),cushions=[]
 for(let i=0;i<expanded.length;i+=42){
  if(expanded[i+9]!==85||Math.abs(expanded.readInt8(i+8))<124)continue
@@ -167,7 +167,7 @@ for(const seat of sitting){
  assert.ok(supported,'No seat surface at '+seat.name+' '+seat.id)
 }
 assert.equal(precast,27)
-console.log('PASS 49 seat anchors on benches, picnic tables and added sofas')
+console.log('PASS 50 seat anchors on benches, picnic tables and added sofas')
 
 for(const [i,[name,,x,y,z]] of b.stops.entries())assert.equal(b.zone(x,y,z),i,name)
 

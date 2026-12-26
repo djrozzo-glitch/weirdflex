@@ -3,7 +3,7 @@
 function extendVenue(source,layout){
  const raw=new DataView(source.buffer,source.byteOffset,source.byteLength)
  const out=new Uint8Array(source.length+2048*1024),data=new DataView(out.buffer)
- let end=0
+ let end=0,slideId=-1,slideBy=0
  const {abs,sin,cos,PI}=Math
  function quad(a,b,c,d,id){
   const u=b.map((v,i)=>v-a[i]),v=c.map((v,i)=>v-a[i])
@@ -15,6 +15,10 @@ function extendVenue(source,layout){
     data.setInt8(end+6+j,Math.round(n[j]*scale))
    }
    out[end+9]=id
+   if(slideId>=0){
+    data.setUint16(end+10,(slideId+1)*2048,true)
+    data.setUint16(end+12,Math.round((.5+slideBy/3)*65535),true)
+   }
    end+=14
   }
  }
@@ -44,8 +48,30 @@ function extendVenue(source,layout){
  ]
  const walls=new Map()
  for(const p of portals)for(const y of p.slice(2,4))walls.set(Math.round(y*480),p)
- let start=0
+ // Keep the shell, door casing, threshold and working Klobar. Replace
+ // the old tiled overlay, decals, sinks, service runs and cubicle fittings.
+ function oldFixture(i){
+  if(source[i+9]<4)return false
+  let y=raw.getInt16(i+2,true)/480
+  if(y> -10.218||y< -17.19)return false
+  const z=raw.getInt16(i+4,true)/480
+  const r=layout.wc.rooms[z>7?1:0]
+  let counter=!r.index,frame=true
+  for(let j=i;j<i+42;j+=14){
+   const x=raw.getInt16(j,true)/480,h=raw.getInt16(j+4,true)/480-r.z
+   y=raw.getInt16(j+2,true)/480
+   if(x<r.lo-.06||x>r.hi+.06||y< -17.19||y> -10.218||h<0||h>3.26)return false
+   if(x<.77||x>2.36||y< -12.64||y> -10.26||h>2.69)counter=false
+   if(Math.abs(x-r.entry)>1.09||y< -10.354||y> -10.335)frame=false
+  }
+  return !counter&&!frame
+ }
+ let start=0,removedWalls=0
  for(let i=0;i<source.length;i+=42){
+  if(oldFixture(i)){
+   out.set(source.subarray(start,i),end);end+=i-start;start=i+42
+   continue
+  }
   if(source[i+9]>1)continue
   const y=raw.getInt16(i+2,true),wall=walls.get(y)
   if(!wall||source[i+9]!==wall[9])continue
@@ -54,10 +80,10 @@ function extendVenue(source,layout){
    const x=raw.getInt16(j,true)/480,z=raw.getInt16(j+4,true)/480
    return raw.getInt16(j+2,true)===y&&(abs(x-a)<.003||abs(x-b)<.003)&&(abs(z-c)<.003||abs(z-d)<.003)
   }))continue
-  out.set(source.subarray(start,i),end);end+=i-start;start=i+42
+  out.set(source.subarray(start,i),end);end+=i-start;start=i+42;removedWalls++
  }
  out.set(source.subarray(start),end);end+=source.length-start
- if(end!==source.length-portals.length*4*42)throw Error('Venue wall layout changed')
+ if(removedWalls!==portals.length*4)throw Error('Venue wall layout changed')
  for(const [x,X,y,Y,z,Z,a,b,h,id] of portals){
   box(x,a,y,Y,z,Z,id);box(b,X,y,Y,z,Z,id);box(a,b,y,Y,h,Z,id)
   for(const t of [a,b])box(t-.045,t+.045,y-.046,Y+.046,z,h,4)
@@ -257,6 +283,8 @@ function extendVenue(source,layout){
  }
  const dress=typeof summerRooms==='function'?summerRooms:require('./summer.js')
  dress(layout.summer,{quad,box,cylinder})
+ const wash=typeof washrooms==='function'?washrooms:require('./washroom.js')
+ wash(layout.wc,{quad,box,cylinder,leaf(id,by){slideId=id;slideBy=by}})
  return out.subarray(0,end)
 }
 if(typeof module!=='undefined')module.exports=extendVenue

@@ -2,13 +2,22 @@ const assert=require('node:assert/strict')
 const B=require('./berlin.js'),Room=require('./room.js'),tracks=require('./tracks.js')
 const {rooms,cubicles,travel,stall}=B.wc
 const {readFileSync}=require('node:fs'),{gunzipSync}=require('node:zlib')
-const mesh=Buffer.from(require('./geometry.js')(gunzipSync(readFileSync(__dirname+'/berlin.bin')),14))
+// Test the final render mesh. The packed file still contains the retired cubicles.
+const shell=require('./geometry.js')(gunzipSync(readFileSync(__dirname+'/berlin.bin')),14)
+const mesh=Buffer.from(require('./annex.js')(shell,B.annex))
+const finish=rooms.map(()=>new Set())
 const gear=[new Set(),new Set()]
 const panels=cubicles.map(()=>new Set()),stairs=new Set()
 for(let i=0;i<mesh.length;i+=14){
  const x=mesh.readInt16LE(i)/480,y=mesh.readInt16LE(i+2)/480,z=mesh.readInt16LE(i+4)/480
  if(Math.abs(x-9.2)<1.64&&y<-10&&y>-17.21&&mesh.readInt8(i+8)===126)stairs.add(z)
- if(mesh[i+9]===36||!mesh.readUInt16LE(i+10))continue
+ const m=mesh[i+9]
+ if(m>=102&&m<=117){
+  const r=rooms[+(z>4)]
+  assert.ok(x>=r.lo-.001&&x<=r.hi+.001&&y< -10&&y> -17.2&&z>=r.z-.005&&z<r.z+3.4)
+  finish[r.index].add(m)
+ }
+ if(m===36||m===58||!mesh.readUInt16LE(i+10))continue
  // The first door starts at 1/32. Smaller tags belong to the two DJ booths.
  if(mesh.readUInt16LE(i+10)/65535<.02){
   const tag=mesh.readUInt16LE(i+10)/256,level=mesh.readUInt16LE(i+12)/65535
@@ -27,9 +36,12 @@ for(let i=0;i<mesh.length;i+=14){
  }
  const id=Math.round(mesh.readUInt16LE(i+10)*32/65535)-1
  const c=cubicles[id]
- assert.ok(Math.abs(c.y-y)<.20&&Math.abs(z-c.z)<2.37&&Math.abs(c.x-x)<.62)
+ assert.ok(m>=102&&m<=117,'Retired door or decal left in mesh')
+ assert.ok(Math.abs(c.y-y)<.20&&Math.abs(z-c.z)<2.48&&Math.abs(c.x-x)<.62)
  panels[id].add(Math.round((mesh.readUInt16LE(i+12)/65535-.5)*300*c.s))
 }
+for(const set of finish)for(const id of [102,103,106,107,108,113,116,117])assert.ok(set.has(id))
+assert.ok(finish[1].has(109)&&!finish[0].has(109))
 for(const booth of gear)assert.equal(booth.size,2+2*13)
 for(const p of panels)assert.deepEqual([...p].sort((a,b)=>a-b),[-118,-59])
 for(let n=1;n<=24;n++)assert.ok(stairs.has(n/6))
@@ -48,6 +60,11 @@ function route(steps){
 const main=[-4.05,-12,0],pano=[.64,-12,8]
 route([[0,-8.25,0],[-4.05,-8.25,0],main])
 route([[-3.9,-8,8],[.64,-8,8],pano])
+const {island}=B.wc
+assert.ok(Number.isNaN(B.ground(island.x,-10-island.d,8)))
+route([pano,[1.95,-12,8],[1.95,-10.85,8],[4.58,-10.85,8]])
+route([pano,[1.95,-12,8],[1.95,-13.22,8],[4.58,-13.22,8]])
+for(const {X,Y,z} of B.seats.filter(s=>s.name==='Upstairs'))route([pano,[pano[0],Y,z],[X,Y,z]])
 for(const [i,r] of rooms.entries()){
  const start=[main,pano][i]
  assert.equal(B.zone(...start),7+i)

@@ -16,6 +16,10 @@ const Berlin=(()=>{
    y:r.y-r.s*front,z:r.z,s:r.s,initial:k===0
   })
  }
+ // Local depth from the upstairs entrance. Keep the 1.5 m aisle
+ // between the wash island and the telescoping doors clear.
+ const island={x:3.64,d:1.97,w:2.08,depth:1.45}
+ const wcSofa=[-1.19,-11.64,8,0,1]
  const travel=new Float32Array(cubicles.map(c=>+c.initial))
  const closing=cubicles.map(()=>false)
  const depth=(r,y)=>r.s*(r.y-y)
@@ -47,7 +51,11 @@ const Berlin=(()=>{
    if(a>6.9)return NaN
    if(x<r.left+.32||x>r.right-.32)return NaN
    const u=(x-r.x)*r.s
-   if(a<1.17&&Math.abs(x-r.entry)>1.04)return NaN
+   if(r.index===1){
+    if(inside(x,a,island.x,island.d,island.w,island.depth)||
+       inside(x,y,wcSofa[0],wcSofa[1],1.04,2.75))return NaN
+    if(a<.58&&Math.abs(x-r.entry)>1.04||x>4.99&&a<3.96)return NaN
+   }else if((a<1.17&&x> -3.0)||(a<.58&&x<r.entry-1.04))return NaN
    if(r.index===0&&u>2.65&&a<3.09)return NaN
    if(r.index===0&&x<r.left+.91&&a>1.82&&a<3.86)return NaN
    if(a<front-.30)return r.z
@@ -74,7 +82,7 @@ const Berlin=(()=>{
   const dark=[.21,.237,.147][r.index]
   return [cutoff*Math.pow(low/cutoff,t)*(1-.56*sealed),(gain+(dark-gain)*t)*(1-.35*sealed)]
  }
- const wc={rooms,cubicles,travel,closing,nearDoor,threshold,stall,washroom}
+ const wc={island,bay,front,rooms,cubicles,travel,closing,nearDoor,threshold,stall,washroom}
 
  // Sofa 02 faces local -Y. Use the same rotations for the mesh, seats and footprint.
  const couches=[
@@ -95,7 +103,7 @@ const Berlin=(()=>{
   }
  }
  // Shared dimensions for the three new flights, their meshes and collision steps.
- const annex={
+ const annex={wc,
   cafe:[13.4,19.4,-8.78,-6.54,0,4.45,25],
   lower:[8.1,2.34,12.12,14.4,0,4,24],
   upper:[2.34,8.1,14.52,16.8,4,8,24],
@@ -266,7 +274,7 @@ const Berlin=(()=>{
   ['Upstairs','Two flights above Main Floor',-3.9,-8.98,8,.28,.08],
   ['Garten','Open-air floor through the cloakroom',17.24,-22.41,-5,Math.PI,.09],
   ...rooms.map((r,i)=>['WC · '+r.name,['Between the flights, at Klobar','At the rear of Upstairs'][i],
-   cubicles[r.first+1].x,r.y-2.03*r.s,r.z,r.s<0?0:Math.PI,-.105]),
+   r.entry-(i?.44:0),r.y-.74*r.s,r.z,i?2.33:2.52,i?-.047:-.092]),
   ['Gallery','Narrow stairs along the west wall',-8.68,-7.32,4,.72,-.31],
   ['Eisbar','Up the stairs inside Glasbar',15,-5.24,4.45,.75,-.08],
   ['Glass stairs','Behind the DJ · Main Floor to Upstairs',1.45,14.46,4,1.35,.17],
@@ -394,7 +402,7 @@ const Berlin=(()=>{
  for(const x of annex.podiums)add(x,-.86,.54,-x*.1)
  const places={
   wooden_picnic_table:[[14,-21.7,-5,1,0],[21.1,-26.07,-5,1,0]],
-  painted_wooden_bench:[[-6.34,-12.83,0,0,1],[6.12,-16.63,4,-1.05,0]],
+  painted_wooden_bench:[[-6.34,-12.83,0,0,1]],
   sofa_02:[...couches.filter(c=>!summer.concrete.includes(c)),[-.5,-33.83,4,0,1],[9.3,-24.8,4,0,-1]],
   coffee_table_round_01:[[1.29,-33.8,4,-.9,0]],
   metal_trash_can:[[-2.81,-39.44,-5,1,0]],
@@ -407,7 +415,7 @@ const Berlin=(()=>{
  for(const list of Object.values(places))for(const p of list)if(p[2]>=4){
   p[0]=5.3-p[0];p[1]=-27.2-p[1];p[2]+=4;p[3]*=-1;p[4]*=-1
  }
- places.sofa_02.push(...annex.sofas)
+ places.sofa_02.push(...annex.sofas,wcSofa)
  const props=assets=>assets.filter(a=>places[a.model]).map(a=>({...a,places:places[a.model]}))
  const lobby=(time,aspect)=>aspect<1?[-1.3,-51,-2.83,.09,-.09]:
   [-2.65+.25*Math.cos(time*.073),-57,-2.81,-.12+.008*Math.sin(time*.098),.095]
@@ -443,7 +451,8 @@ const Berlin=(()=>{
   seat('Klobar',-6.32,-12.83+s*.36,0,Math.PI/2,.53,.85)
  }
  for(const d of [-.73,0,.73])seat('Sofa',-.29,-33.83-d,4,Math.PI/2,.53,.71,d>0?.37:0)
- for(const d of [-.39,.39])seat('Upstairs',6.12+d,-16.55,4,0,.56,.64)
+ function windowSeat(d){seat('Upstairs',wcSofa[0]+.18,wcSofa[1]+d,8,Math.PI/2,.53,.88)}
+ for(const d of [-.76,.76])windowSeat(d)
  for(const [x,y] of [[14,-21.7],[21.1,-26.07]])
   for(const s of [-1,1])for(const d of [-.91,0,.91])
    seat('Picnic',x+s*.82,y+d,-5,-s*Math.PI/2,.504,-.77)
@@ -467,6 +476,7 @@ const Berlin=(()=>{
   seat('Sunroom',x,-10.75,summer.top,Math.PI,.53,.93)
   seat('Sunroom',4.83,x-17.79,summer.top,-Math.PI/2,.53,.93)
  }
+ windowSeat(0)
  function seatDistance(p,b){
   if(!b||Math.abs(p.z-b.z)>.1)return Infinity
   const d=Math.hypot(p.x-b.X,p.y-b.Y)
@@ -535,27 +545,99 @@ const BerlinLight=`
    bool upper=P.z>3.74;
    float z=upper?P.z-8.:P.z;
    float d=-10.-P.y;
-   float u=upper?P.x-1.85:P.x+2.;
-   float w=upper?3.72:4.65;
-   float along=mod(u+w,1.86)-.93;
-   vec3 tint=(upper?vec3(1.,.51,.19):vec3(1.,.052,.014));
-   vec3 soft=vec3(.84,.59,.395);
-   float strip=3.15/(.65+sq(vec3(.29*along,d-3.68,z-3.12)));
-   float cabin=2.57/(.45+sq(vec3(along,d-5.56,z-2.85)));
-   float bounce=1.86/(.61+sq(vec3(.32*along,d-.51,z-2.)));
-   float occlusion=.42+.58*smoothstep(0.,.61,z);
-   float corner=1.-.41*smoothstep(.57,.91,abs(along))*smoothstep(4.29,4.91,d);
-   lit=(soft*(.235+bounce+.35*strip)+tint*(.093+strip)+vec3(.76,.72,.69)*cabin)*corner*occlusion;
-   if(I==36)lit+=vec3(.27);
-   float sheen=pow(max(0.,ray.z),5.)*.17+.06;
-   c=m.rgb*lit*k*(.71+.29*abs(n.y)+.22*max(n.z,0.));
-   if(I==5||I==6||I==7||I==8||I==26){
-    c+=tint*sheen*grainy*(.24+.64*abs(ray.z));
-    c+=soft*.13*pow(abs(sin((ray.x+.057*along)*6.)),6.);
+   float u=P.x+(upper?1.87:6.65);
+   float along=mod(u,1.86)-.93;
+   float lamp=mod(u+.735,1.86)-.93;
+   float inStall=smoothstep(4.29,4.52,d);
+   vec3 sky=vec3(.58,.78,1.),warm=vec3(1.,.51,.19),tube=vec3(1.,.967,.86);
+   float side=upper?u:9.3-u;
+   float day=3.3/(1.+sq(vec2(.72*side,d-(upper?2.16:3.37))));
+   float spot=1./(.53+sq(vec3(along,d-5.67,z-3.04)));
+   float glow=1./(.37+sq(vec3(.54*along,d-4.266,z-2.89)));
+   float island=1./(.37+sq(vec3(max(0.,abs(P.x-3.64)-1.04),d-1.97,z-2.88)));
+   float edgeLight=1./(.17+sq(vec3(lamp,d-4.14,max(0.,abs(z-1.3)-.97))));
+   float ao=(.49+.51*smoothstep(.04,.53,z))*(1.-inStall*.56*smoothstep(.61,.92,abs(along)));
+   lit=vec3(.29,.313,.324)+tube*spot*1.25;
+   if(upper){
+    lit+=warm*(glow*.96+island*.86)+vec3(.28,.31,.33);
+    lit+=tube*.94/(.36+sq(vec2(min(abs(u-.4),abs(u-6.99)),z-3.17)));
+   }else{
+    lit+=tube*(edgeLight*.36*(1.-inStall)+.73/(.31+sq(vec2(d-.49,z-2.45))));
+    lit+=warm*1.44/(.83+sq(vec3(u*.76,d-2.46,z-1.86)));
    }
-   if(I==2)c+=tint*grainy*.122*exp(-abs(d+ray.y*2.7-3.73));
-   if(I==9||I==10)c+=tint*.027*grainy;
-   haze=tint*.027*min(1.,dist*.21);
+   lit=(lit+sky*day*(1.-inStall)) * ao;
+   c=m.rgb*lit*k;
+   if(I<4)c=lit*vec3(.047,.054,.058)*(.38+.62*grainy)*(upper?1.49:.56);
+   if(accent==111){
+    vec2 g=abs(fract(p*vec2(.5,.8))-.5);
+    float seam=1.-.41*smoothstep(.493,.5,max(g.x,g.y));
+    c=lit*vec3(.166,.174,.177)*seam*(.48+.52*grainy)*(upper?1.:.089);
+   }
+   if(accent==106){
+    float pool=exp(-2.16*sq(vec2(along,d-5.73)));
+    float shadow=1.-.84*exp(-5.4*sq(vec2(along,d-6.62)));
+    shadow*=.44+.56*smoothstep(.0,.44,abs(d-4.31));
+    if(upper)shadow*=.19+.81*smoothstep(.04,.54,length(max(abs(vec2(P.x-3.64,d-1.97))-vec2(1.02,.58),vec2(0.))));
+    if(upper)shadow*=.19+.81*smoothstep(.02,.49,length(max(abs(vec2(P.x+1.19,d-1.64))-vec2(.45,1.28),vec2(0.))));
+    else shadow*=.21+.79*smoothstep(.02,.44,length(max(abs(vec2(P.x-1.56,d-1.49))-vec2(.789,1.15),vec2(0.))));
+    float wet=clamp(.7+.6*(grainy-.49),.25,1.24);
+    c=(lit*vec3(.046,.05,.052)*(upper?1.6:.93)+vec3(.182,.117,.072)*pool)*wet*shadow;
+    // Soft reflection traced to the vertical fluorescent bank.
+    if(ray.y<-.01&&d<4.2&&!upper){
+     vec3 q=P+ray*((-14.14-P.y)/ray.y);
+     float off=mod(q.x+7.385,1.86)-.93;
+     c+=tube*.139*wet*exp(-6.*abs(off)-1.85*abs(q.z-1.29));
+    }
+    c+=sky*.044*day*wet*(.21+abs(ray.x));
+   }
+   if(accent==102||accent==103||accent==105||accent==112||accent==113||accent==116||accent==117){
+    // Horizontal brushing and broad, view-dependent light streaks.
+    float brush=noise(p*vec2(4.,190.))-.5;
+    float finish=clamp(.96+.29*brush+.12*(det-.5)+.46*(f-.5),.55,1.24);
+    float shine=.14+.86*smoothstep(-.54,.18,ray.z);
+    float fres=pow(max(0.,1.-abs(dot(n,D))),3.);
+    float streak=abs(ray.x+.18*along+.07*(f-.5));
+    float lobe=.18*exp(-3.9*streak)+.114*exp(-17.*abs(streak-.68));
+    float stripe=upper?.26*glow:.66*exp(-4.48*abs(lamp+.39*ray.x))*(1.-inStall);
+    float bevel=pow(abs(dot(ray,normalize(vec3(.37,-.41,.84)))),8.);
+    vec3 shineColor=(sky*(.092+.18*day)+tube*(lobe+stripe+fres*.21+bevel*.37))*shine;
+    if(upper)shineColor+=warm*.16*(glow+island)*smoothstep(-.22,.39,ray.z);
+    c=lit*.139+shineColor*ao;
+    if(accent==113){
+     float panelShade=.73+.27*smoothstep(.03,.41,min(.93-abs(along),2.52-z));
+     c*=panelShade*(upper?.64:.42);
+    }
+    if(accent==103||accent==116){
+     float band=pow(abs(sin(ray.z*5.4+ray.x*2.7+.66)),5.);
+     c=(lit*.076+shineColor*(.41+3.32*band))*(accent==116?.68:1.32);
+    }
+    if(accent==105)c*=vec3(1.,.57,.18);
+    if(accent==112)c*=.63+.26*smoothstep(.04,.11,fract(p.x*4.8));
+    if(accent==117)c*=.09+.51*smoothstep(.24,.34,abs(fract(p.x*62.)-.5));
+    if(accent==102){
+     float occlusion=1.-.41*smoothstep(.53,.87,abs(along))*inStall;
+     if(upper&&d<2.2)occlusion*=.47+.53*smoothstep(.83,1.31,z);
+     c*=occlusion;
+    }
+    c*=finish;
+   }
+   if(accent==104)c=lit*vec3(.02,.024,.027)*grainy+vec3(.037*pow(abs(ray.z),4.));
+   if(accent==114)c=.007*lit;
+   if(accent==107)c=tube*vec3(6.,6.,6.6);
+   if(accent==108){
+    float rib=.82+.17*cos(p.x*207.)+.15*f;
+    c=sky*1.53*rib*(.47+smoothstep(.76,3.2,z)+.2*show.z);
+   }
+   if(accent==109){
+    vec2 mesh=vec2(p.x+z,p.x-z)*17.;
+    vec2 strand=abs(fract(mesh)-.5);
+    float wire=smoothstep(.359,.476,max(strand.x,strand.y));
+    float fade=smoothstep(.39,1.25,max(fwidth(mesh.x),fwidth(mesh.y)));
+    float core=exp(-4.7*abs(z-2.69));
+    c=vec3(1.,.45,.103)*(.71+core*3.93)*(.83+.33*f)*(1.-.81*mix(wire,.32,fade));
+   }
+   if(accent==110||accent==115)c=vec3(5.,3.1,1.49);
+   haze=(sky*.014+warm*.006)*min(1.,dist*.156);
   }else if(yard){
    vec3 sun=normalize(vec3(.51,-.32,1.));
    float sunlit=gardenSun(P,t);
@@ -689,7 +771,7 @@ const BerlinLight=`
   // Keep the sofa mesh's baked seams and normal map under the leather grain.
   if(I==40){
    vec3 hide=texture(leather,p*.87).rgb;
-   vec3 dye=cafe||tower?vec3(.032,.024,.036):P.x>8.?vec3(.39,.052,.043):vec3(.118,.066,.059);
+   vec3 dye=cafe||tower||wing?vec3(.032,.024,.036):P.x>8.?vec3(.39,.052,.043):vec3(.118,.066,.059);
    float crease=I==40?clamp(.24+1.62*sqrt(m.r),.28,1.3):1.;
    float sheen=pow(max(0.,dot(ray,normalize(vec3(.44,.55,.72)))),12.);
    c=lit*(dye*crease*(.16+2.35*hide.r*hide.r)+(.018+.17*sheen)*(1.-rough));
@@ -2083,6 +2165,10 @@ function clubPeople(g,program,bytes){
   }else if(P.x>11.4&&P.z>4.44){
    hot=vec3(1.,.52,.23);blue=vec3(.92,.83,.76);
    light=vec3(.39,.25,.17)+hot*stage+blue*cold;
+  }else if(P.y< -10.&&P.y> -17.2&&((P.x>=-6.65&&P.x<=2.65&&P.z<3.7)||(P.z>=8.&&P.z<11.5&&P.x>=-1.87&&P.x<=5.57))){
+   hot=P.z>7.?vec3(1.,.51,.21):vec3(.92,.89,.79);
+   blue=vec3(.52,.67,.91);
+   light=vec3(.27,.29,.315)+hot*max(.04,.32+n.z*.55)+blue*max(.0,n.x*(P.z>7.?-.72:.72));
   }else if(P.z>=8.){
    hot=vec3(.86,.093,.019);blue=vec3(1.,.59,.32);
    light=vec3(.34,.074,.061)+hot*stage+blue*cold*.91;
@@ -4146,12 +4232,207 @@ function summerRooms(layout,{box,quad,cylinder}){
 if(typeof module!=='undefined'){module.exports=summerRooms;module.exports.gardenGear=gardenGear}
 
 ;
+// Local coordinates are x, depth in from the door, height above this floor.
+// Materials 102–117 are shaded in BerlinLight. Nothing here needs a new draw call.
+function washrooms({rooms,cubicles,bay,front,island},{quad,box,cylinder,leaf}){
+ const steel=102,chrome=103,iron=104,brass=105,rubber=106,white=107,glass=108,
+  gauze=109,bulb=110,ceiling=111,lining=112,satin=113,seal=114,gold=115,plate=116,grate=117
+ for(const r of rooms){
+  const upper=r.index===1,L=r.lo+.075,R=r.hi-.075
+  const p=(x,d,h)=>[x,r.y-d,h+r.z]
+  const B=(x,X,d,D,h,H,m)=>box(x,X,r.y-D,r.y-d,h+r.z,H+r.z,m)
+  const post=(x,d,h,H,a,m,n=10)=>cylinder(x,r.y-d,r.z+h,r.z+H,a,m,a,n)
+  // Horizontal round stock along X or depth. Close exposed ends only.
+  function pipe(axis,x,d,h,len,a,m,cap=false,n=8){
+   function vertex(i,t){
+    const phi=2*Math.PI*i/n,b=a*Math.cos(phi),c=a*Math.sin(phi)
+    return axis?p(x+b,d+t,h+c):p(x+t,d+b,h+c)
+   }
+   for(let i=0;i<n;i++){
+    const A=vertex(i,0),C=vertex(i+1,len),D=vertex(i,len),F=vertex(i+1,0)
+    quad(A,F,C,D,m)
+    if(cap){
+     const u=p(x,d,h),v=axis?p(x,d+len,h):p(x+len,d,h)
+     quad(F,A,u,u,m);quad(D,C,v,v,m)
+    }
+   }
+  }
+  function transom(x,X,d,D){
+   B(x+.011,X-.011,d,D,2.52,3.31,gauze)
+   B(x+.002,X-.002,d-.02,D+.02,3.28,3.35,iron)
+   B(x+.002,X-.002,d-.025,D+.025,2.49,2.56,chrome)
+   const count=Math.ceil((X-x)/.58)
+   for(let i=0;i<=count;i++){
+    const a=x+.018+(X-x-.036)*i/count
+    B(a-.018,a+.018,d-.013,D+.013,2.55,3.29,iron)
+   }
+  }
+  function basin(x,X,d,s,count){
+   // Folded sheet trough, sloping to a channel at its back.
+   const D=d+s*.527
+   const part=(a,b,u,v,h,H,m)=>B(a,b,Math.min(u,v),Math.max(u,v),h,H,m)
+   part(x+.004,X-.004,d,D,.656,.693,iron)
+   part(x+.005,X-.005,D-.022,D+.022,.67,.87,steel)
+   part(x-.004,X+.004,D-.028,D+.028,.852,.886,chrome)
+   for(const a of [x,X-.027])part(a,a+.027,d,D,.68,.88,chrome)
+   quad(p(x,d,.691),p(X,d,.691),p(X,D,.785),p(x,D,.785),steel)
+   part(x+.031,X-.031,d,d+.041*s,.691,.708,seal)
+   for(let i=0;i<count;i++){
+    const a=x+(X-x)*(i+.5)/count
+    pipe(1,a,Math.min(d,d+s*.08),1.135,.08,.048,chrome,true)
+    pipe(1,a,Math.min(d,d+s*.31),1.135,.31,.019,chrome)
+    post(a,d+.31*s,1.055,1.154,.021,chrome)
+    post(a,d+.31*s,1.055,1.075,.023,iron)
+    part(a+.19,a+.296,d,d+.093*s,1.07,1.29,plate)
+    part(a+.215,a+.271,d+.071*s,d+.111*s,1.024,1.075,iron)
+    part(a+.23,a+.255,d+.093*s,d+.096*s,1.12,1.23,seal)
+    post(a,d+.25*s,.318,.683,.032,chrome)
+    post(a,d+.25*s,.526,.591,.05,plate)
+    pipe(1,a,Math.min(d,d+s*.25),.336,.25,.034,chrome)
+    post(a,d,.308,.507,.035,chrome)
+   }
+   for(const a of [x+.085,X-.085]){
+    post(a,D-.062*s,.028,.68,.028,chrome)
+    post(a,D-.062*s,.002,.055,.052,iron)
+   }
+  }
+  function bowl(x){
+   // One spun steel shell, rolled lip and recessed opening.
+   const ring=(i,w,b,h)=>p(x+w*Math.cos(i*Math.PI/9),6.615+b*Math.sin(i*Math.PI/9),h)
+   const profile=[[.15,.202,0],[.155,.205,.09],[.171,.22,.21],[.226,.315,.40],
+    [.226,.315,.45],[.234,.324,.462],[.231,.32,.475],[.174,.253,.475],
+    [.166,.247,.451],[.092,.133,.326],[0,0,.323]]
+   for(let j=1;j<profile.length;j++)for(let i=0;i<18;i++){
+    const a=profile[j-1],b=profile[j]
+    quad(ring(i,...a),ring(i+1,...a),ring(i+1,...b),ring(i,...b),
+     j===10?seal:j===9?iron:j>=5?chrome:steel)
+   }
+   B(x-.164,x+.164,6.85,7.08,.04,.448,steel)
+   B(x-.18,x+.18,7.046,7.096,.955,1.165,plate)
+   pipe(1,x,7.03,1.06,.023,.058,chrome,true,16)
+   pipe(0,x-.89,5.973,.926,.135,.164,steel,true,18)
+   pipe(0,x-.763,5.973,.926,.018,.041,iron,true)
+   B(x-.829,x-.788,5.914,6.032,.644,.795,plate)
+  }
+  function cubicle(i){
+   const c=cubicles[r.first+i],a=r.lo+i*bay,x=a+bay/2,b=c.x-.59
+   B(a+.03,b+.001,front-.115,front-.052,.164,2.49,satin)
+   B(a+.055,a+.087,front-.123,front-.042,.145,2.49,chrome)
+   post(a+.126,front-.072,0,.18,.042,iron)
+   B(b-.018,b+.004,front-.129,front-.043,.161,2.49,chrome)
+   for(let j=0;j<2;j++){
+    const l=b+j*.59,d=front-.009+.057*j
+    leaf(c.id,-.59*(j+1))
+    B(l+.002,l+.585,d,d+.035,.174,2.468,satin)
+    B(l+.566,l+.589,d-.006,d+.042,.171,2.469,chrome)
+    B(l,l+.588,d-.009,d+.046,.162,.183,iron)
+    if(j){
+     const u=l+.426
+     B(u-.08,u+.08,d-.015,d+.044,.942,1.186,iron)
+     B(u-.076,u+.076,d-.025,d+.047,.946,1.182,plate)
+     pipe(1,u,d-.042,1.005,.1,.029,iron,true,12)
+     pipe(1,u,d-.046,1.005,.109,.016,brass,true)
+     pipe(1,u,d-.075,1.115,.159,.024,chrome)
+     for(const v of [d-.067,d+.077])pipe(0,u-.149,v,1.115,.167,.019,chrome,true,10)
+     for(const h of [.319,2.34])B(l+.54,l+.552,d-.008,d,h,h+.012,plate)
+    }
+   }
+   leaf(-1,0)
+   if(!upper){
+    const u=a+.195
+    post(u,4.14,.28,2.316,.041,white,12)
+    for(const h of [.27,.86,1.765,2.318]){
+     const t=h<.3||h>2?.054:.012
+     post(u,4.14,h-t,h+t,.048,iron)
+     B(u-.022,u+.022,4.17,4.24,h-.026,h+.026,chrome)
+    }
+   }else transom(a,a+bay,4.286,4.396)
+   B(a+.041,a+bay-.041,7.09,7.14,.066,upper?2.54:3.34,steel)
+   B(a+.05,a+bay-.05,7.073,7.093,.055,.093,iron)
+   bowl(x)
+   for(const d of [5.67,3.5]){
+    if(upper&&d<4)continue
+    post(x,d,3.275,3.349,.109,iron)
+    post(x,d,3.266,3.277,.069,bulb)
+   }
+   for(const d of [5.23,3.43]){
+    B(x-.108,x+.108,d-.108,d+.108,.003,.008,plate)
+    B(x-.09,x+.09,d-.09,d+.09,.008,.01,grate)
+   }
+  }
+  B(L,R,.238,7.15,-.003,.002,rubber)
+  B(L,R,.238,7.15,3.344,3.37,ceiling)
+  B(L,R,4.225,4.485,2.45,2.527,iron)
+  B(L,R,4.218,4.23,2.451,2.476,chrome)
+  for(let i=0;i<=r.n;i++){
+   const x=r.lo+i*bay+(i===0?.105:i===r.n?-.105:0)
+   B(x-.03,x+.03,4.336,7.134,.14,upper?2.55:3.338,steel)
+   B(x-.043,x+.043,4.21,4.477,0,2.52,iron)
+   B(x-.026,x+.026,4.2,4.22,.14,2.52,chrome)
+   if(upper)B(x-.028,x+.028,4.4,7.134,2.55,3.34,gauze)
+  }
+  for(let i=0;i<r.n;i++)cubicle(i)
+  // Deep industrial lights with steel glazing bars.
+  const A=upper?L+.02:R-.059,d=upper?.53:2.706,D=upper?3.856:4.113,h=upper?1.033:.42
+  B(A,A+.04,d,D,h,3.152,glass)
+  for(let i=0;i<=(upper?6:3);i++){
+   const t=d+(D-d)*i/(upper?6:3),w=i%3?.015:.038
+   B(A-.041,A+.081,t-w,t+w,h,3.186,iron)
+  }
+  for(let i=0;i<5;i++){
+   const z=h+(3.15-h)*i/4
+   B(A-.036,A+.076,d,D,z-.021,z+.021,iron)
+  }
+  B(upper?L:A-.119,upper?A+.154:R,d-.03,D+.03,h-.062,h,plate)
+  if(upper){
+   for(const a of [L,R-.049]){
+    B(a,a+.049,.24,4.212,.09,1.013,lining)
+    B(a-.009,a+.06,.24,4.212,1.011,1.04,chrome)
+   }
+   for(const [a,b] of [[L,r.entry-1.08],[r.entry+1.08,R]])B(a,b,.24,.258,.06,1.07,lining)
+   const {x,d,w}=island,u=x-w/2,v=x+w/2
+   B(u+.008,v-.008,d-.17,d+.17,.043,2.53,steel)
+   transom(u,v,d-.168,d+.168)
+   for(const a of [u-.011,v-.039])B(a,a+.05,d-.183,d+.183,0,2.53,plate)
+   for(const s of [-1,1])basin(u,v,d+.17*s,s,2)
+   // Radiator connected to ceiling risers, warm bulkhead above.
+   for(let i=0;i<19;i++)B(R-.194,R-.04,1.15+.09*i,1.196+.09*i,.175,.84,steel)
+   for(const t of [1.01,2.957])post(R-.105,t,.172,3.346,.024,chrome)
+   for(const z of [.245,.77])pipe(1,R-.105,1.01,z,1.96,.032,chrome)
+   for(const a of [R-.375,L+.31]){
+    for(const t of [.4,2.31]){
+     B(a-.057,a+.057,t,t+1.61,3.198,3.345,iron)
+     pipe(1,a,t+.055,3.173,1.5,.034,white,true)
+    }
+   }
+   for(const h of [3.18,3.24])pipe(0,L,.411,h,R-L,.023,chrome)
+   pipe(0,R-.106,2,2.04,.104,.217,brass,true,20)
+   pipe(0,R-.148,2,2.04,.051,.172,gold,true,20)
+   for(let i=-2;i<=2;i++)B(R-.166,R-.14,1.85,2.15,2.033+i*.056,2.047+i*.056,brass)
+  }else{
+   B(-2.772,.412,.255,.338,.126,2.481,steel)
+   basin(-2.756,.402,.337,1,3)
+   for(let i=0;i<3;i++){
+    const a=-2.708+i*1.044
+    B(a,a+.972,.34,.379,1.395,2.393,plate)
+    pipe(0,a,.405,2.449,.973,.024,white,true)
+   }
+   for(const x of [-5.24,-3.56,-1.69,.2,1.75]){
+    post(x,1.39,3.269,3.349,.109,iron)
+    post(x,1.39,3.261,3.275,.067,bulb)
+   }
+  }
+ }
+}
+if(typeof module!=='undefined')module.exports=washrooms
+
+;
 // Build directly in the venue's packed vertex format. All fixed details share
 // its draw call, depth buffer, occlusion and dance floor reflection.
 function extendVenue(source,layout){
  const raw=new DataView(source.buffer,source.byteOffset,source.byteLength)
  const out=new Uint8Array(source.length+2048*1024),data=new DataView(out.buffer)
- let end=0
+ let end=0,slideId=-1,slideBy=0
  const {abs,sin,cos,PI}=Math
  function quad(a,b,c,d,id){
   const u=b.map((v,i)=>v-a[i]),v=c.map((v,i)=>v-a[i])
@@ -4163,6 +4444,10 @@ function extendVenue(source,layout){
     data.setInt8(end+6+j,Math.round(n[j]*scale))
    }
    out[end+9]=id
+   if(slideId>=0){
+    data.setUint16(end+10,(slideId+1)*2048,true)
+    data.setUint16(end+12,Math.round((.5+slideBy/3)*65535),true)
+   }
    end+=14
   }
  }
@@ -4192,8 +4477,30 @@ function extendVenue(source,layout){
  ]
  const walls=new Map()
  for(const p of portals)for(const y of p.slice(2,4))walls.set(Math.round(y*480),p)
- let start=0
+ // Keep the shell, door casing, threshold and working Klobar. Replace
+ // the old tiled overlay, decals, sinks, service runs and cubicle fittings.
+ function oldFixture(i){
+  if(source[i+9]<4)return false
+  let y=raw.getInt16(i+2,true)/480
+  if(y> -10.218||y< -17.19)return false
+  const z=raw.getInt16(i+4,true)/480
+  const r=layout.wc.rooms[z>7?1:0]
+  let counter=!r.index,frame=true
+  for(let j=i;j<i+42;j+=14){
+   const x=raw.getInt16(j,true)/480,h=raw.getInt16(j+4,true)/480-r.z
+   y=raw.getInt16(j+2,true)/480
+   if(x<r.lo-.06||x>r.hi+.06||y< -17.19||y> -10.218||h<0||h>3.26)return false
+   if(x<.77||x>2.36||y< -12.64||y> -10.26||h>2.69)counter=false
+   if(Math.abs(x-r.entry)>1.09||y< -10.354||y> -10.335)frame=false
+  }
+  return !counter&&!frame
+ }
+ let start=0,removedWalls=0
  for(let i=0;i<source.length;i+=42){
+  if(oldFixture(i)){
+   out.set(source.subarray(start,i),end);end+=i-start;start=i+42
+   continue
+  }
   if(source[i+9]>1)continue
   const y=raw.getInt16(i+2,true),wall=walls.get(y)
   if(!wall||source[i+9]!==wall[9])continue
@@ -4202,10 +4509,10 @@ function extendVenue(source,layout){
    const x=raw.getInt16(j,true)/480,z=raw.getInt16(j+4,true)/480
    return raw.getInt16(j+2,true)===y&&(abs(x-a)<.003||abs(x-b)<.003)&&(abs(z-c)<.003||abs(z-d)<.003)
   }))continue
-  out.set(source.subarray(start,i),end);end+=i-start;start=i+42
+  out.set(source.subarray(start,i),end);end+=i-start;start=i+42;removedWalls++
  }
  out.set(source.subarray(start),end);end+=source.length-start
- if(end!==source.length-portals.length*4*42)throw Error('Venue wall layout changed')
+ if(removedWalls!==portals.length*4)throw Error('Venue wall layout changed')
  for(const [x,X,y,Y,z,Z,a,b,h,id] of portals){
   box(x,a,y,Y,z,Z,id);box(b,X,y,Y,z,Z,id);box(a,b,y,Y,h,Z,id)
   for(const t of [a,b])box(t-.045,t+.045,y-.046,Y+.046,z,h,4)
@@ -4405,6 +4712,8 @@ function extendVenue(source,layout){
  }
  const dress=typeof summerRooms==='function'?summerRooms:require('./summer.js')
  dress(layout.summer,{quad,box,cylinder})
+ const wash=typeof washrooms==='function'?washrooms:require('./washroom.js')
+ wash(layout.wc,{quad,box,cylinder,leaf(id,by){slideId=id;slideBy=by}})
  return out.subarray(0,end)
 }
 if(typeof module!=='undefined')module.exports=extendVenue
@@ -4433,7 +4742,7 @@ void main(){
  st=uv0;P=position/480.;N=normal/126.;int I=int(index);
  if(I>=94&&I<=97)P.xy+=vec2(.055,.027)*sin(2.4*P.z+P.x+show.x*1.22);
  // Opaque panels carry door number and travel instead of texture coordinates.
- if(I<36&&st.x>0.02){
+ if((I<36||I>=101&&I<=119)&&st.x>0.02){
   int doorId=clamp(int(round(st.x*32.))-1,0,11);
   P.x+=(st.y-.5)*3.*slide[doorId];
  }
@@ -4626,9 +4935,9 @@ float sq(vec2 v){return dot(v,v);}
 float sq(vec3 v){return dot(v,v);}
 void main(){
  int I=material&127;
- int accent=I>=74&&I<100?I:0;
- if(accent>0)I=5;
  if(I==100){frag=texture(marquee,st);return;}
+ int accent=I>=74&&I<120?I:0;
+ if(accent>0)I=5;
  if(I==64)discard;
  if(pass==1 && (P.z<mirrorZ+.006||P.y< -10.||(mirrorZ==0.&&P.z>7.66))) discard;
  if(I==58){
