@@ -1,13 +1,14 @@
 // Plan a round trip for an existing dancer. Times are seconds on the room
 // clock, so a late join needs neither a replay nor per-frame NPC packets.
 function clubOutings(venue){
- const {guests,barStaff,drinks,ground}=venue
+ const {guests,barStaff,ground}=venue
  const {PI,hypot,atan2,cos,sin}=Math
  const trips=new Map(),rests=new Map()
  const spot=(name,x,y)=>venue.seats.find(b=>b.name===name&&hypot(b.x-x,b.y-y)<.2)
  const breaks={
   2:[1,spot('Lounge',-3.77,-2.4),8],
   4:[3,spot('Klobar',-6.32,-12.47),10],
+  6:[8,spot('Eisbar',12.18,-2.6),9],
   5:[1,spot('Picnic',14.82,-20.79),11]
  }
  function rest(h,b,u,duration){
@@ -83,6 +84,11 @@ function clubOutings(venue){
  plan([-.73,.61,0],4,[[-3.13,-2,0],[-4.05,-7.2,0],[-4.05,-12.47,0],[-2,-13.45,0],[1.56,-13.31,0]],6,80,1.13)
  plan([16.51,-19.87,-5],5,[[16.35,-18.04,-5],[17.37,-17.26,-5]],1,40,1.02)
 
+ plan([4.65,-.86,.54],6,[
+  [4.65,-2.39,0],[12.32,-2.39,0],[12.32,-7.62,0],[13.39,-7.62,0],
+  [19.42,-7.62,4.45],[20.19,-7.62,4.45],[20.19,-5.23,4.45],[17.71,-4.98,4.45],[18.07,-2.25,4.45]
+ ],14,120,1.15)
+
  function sample(i,clock){
   const {steps,period,offset,server,pickup,stood}=trips.get(i)
   const cycle=Math.floor((clock+offset)/period)
@@ -93,7 +99,7 @@ function clubOutings(venue){
   const x=from[0]+(to[0]-from[0])*f,y=from[1]+(to[1]-from[1])*f
   const z=ground(x,y,from[2]+(to[2]-from[2])*f)
   const yaw=turn(prev.angle,angle,u/Math.min(.38,duration))
-  const kind=(cycle+i)%drinks.length,walk=action==='walk',order=action==='order'
+  const kind=(cycle+i)%3+(barStaff[server][0]==='Eisbar'?3:0),walk=action==='walk',order=action==='order'
   const h={x,y,z,yaw,walk,stride:(distance+dist*f)*4.2,dance:walk||order?0:1+(cycle+i)%5}
   if(order)orderAt(h,server,u)
   if(t>=pickup){
@@ -130,10 +136,10 @@ function clubOutings(venue){
  // Fill gaps between the regulars deterministically on every client.
  // Keep the rear cross-aisle and the sides of each floor clear.
  const crowd=guests.slice()
- const aisles=[...trips.values()].flatMap(t=>t.steps.filter(s=>s.action==='walk'&&s.from[2]===s.to[2]))
+ const aisles=[...trips.values()].flatMap(t=>t.steps.filter(s=>s.action==='walk'&&(s.from[2]===s.to[2]||s.from[2]===.54)))
  function onRoute(x,y,z){
   return aisles.some(({from:[a,b,h],to:[u,v]})=>{
-   if(h!==z)return false
+   if(h!==z&&!(h===.54&&z===0))return false
    const dx=u-a,dy=v-b
    const t=Math.max(0,Math.min(1,((x-a)*dx+(y-b)*dy)/(dx*dx+dy*dy||1)))
    return (x-a-t*dx)**2+(y-b-t*dy)**2<.6**2

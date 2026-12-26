@@ -20,7 +20,7 @@ assert.ok(dancers.length>40)
 for(const x of [12.99,13,13.01]){
  const visible=frustum([x,-2.62,1.61,-1.16,-.05],16/9,true)
  assert.equal(B.ground(x,-2.62),0)
- assert.ok(dancers.every(h=>visible(h)&2),'Eisbar line of sight')
+ assert.ok(dancers.every(h=>visible(h)&2),'Glasbar line of sight')
 }
 for(const [,,x,y,z] of [...B.stops,['stairs','',9.2,-17.2,4]]){
  for(const h of dancers){
@@ -30,8 +30,8 @@ for(const [,,x,y,z] of [...B.stops,['stairs','',9.2,-17.2,4]]){
    assert.ok(frustum([x,y,z+1.61,yaw,pitch],ratio,false)(h)&2)
  }
 }
-assert.equal(B.barStaff.length,6)
-assert.equal(new Set(B.barStaff.map(row=>row[0])).size,4)
+assert.equal(B.barStaff.length,7)
+assert.equal(new Set(B.barStaff.map(row=>row[0])).size,5)
 for(const [i,[bar,x,y,z,style]] of B.barStaff.entries()){
  assert.ok(!Number.isFinite(B.ground(x,y,z)),bar)
  const h={id:-300-i,x,y,z,style,staff:true,npc:true,beat:0,yaw:0}
@@ -65,7 +65,7 @@ for(const z of [0,8]){
   [{id:-i-1,x,y,z:h,homeFloor:h,yaw,style:i%6,dance:1,npc:true,beat:0}]:[])
  renderer.prepare(list,[0,-9,z+1.6,0,0],2,1,16/9,0,new Float32Array(8))
  renderer.draw(2,1280,720)
- assert.equal(tints.length,z===0?92:44)
+ assert.equal(tints.length,z===0?94:44)
  const black=tints.filter(v=>v<0).length
  assert.ok(Math.abs(black/tints.length-(z===0?.9:.7))<.06)
  console.log('Floor',z,'black outfits',black,'of',tints.length)

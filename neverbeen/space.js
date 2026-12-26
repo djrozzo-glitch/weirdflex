@@ -15,6 +15,10 @@ function speakerField(hall,x,y,z,yaw){
   nearest=Math.min(nearest,distance)
  }
  const near=1/(1+(nearest/4)**2)
+ if(hall===0&&x>11&&z>=0){
+  const door=z>.1?[13.4,-7.62]:[11.23,y>1?4.5:-2.2]
+  return {pan:.58*bearing(x,y,yaw,...door),gain:.9,send:.12}
+ }
  const outside=hall===0&&(z< -2.5||x>11||y< -10)
  return {pan:outside?.58*bearing(x,y,yaw,y< -38?0:x>11?11.5:z<0?-9.2:9.2,y< -38?-38:x>11?-30:z<0?-19:-10):pan/total*(.42+.41*near),
   gain:.86+.31*near,send:(hall?.082:.15)*(1-.68*near)}
@@ -62,6 +66,7 @@ function clubSpace(ac,bus,filter,outputs){
  const shoe=buffer(.26,t=>Math.min(1,t*280)*(.43*Math.sin(6.283*t*(125-150*t))*Math.exp(-25*t)+noise()*(.18*Math.exp(-62*t)+.023*Math.exp(-18*t))))
  const metal=buffer(.51,t=>Math.min(1,t*400)*Math.exp(-12*t)*(.32*Math.sin(1460*t)+.19*Math.sin(3523*t)+.053*Math.sin(8187*t)))
  const glass=buffer(.69,t=>Math.min(1,t*780)*Math.exp(-7*t)*(.33*Math.sin(8104*t)+.16*Math.sin(16732*t)+.1*Math.sin(27677*t)))
+ let steam
  function start(){
   if(playing)return
   playing=true
@@ -97,13 +102,17 @@ function clubSpace(ac,bus,filter,outputs){
    if(d<nearest){nearest=d;bar=[px,py]}
   }
   const desk=bearing(x,y,yaw,...bar)
-  target(voices.gain,wc?.043:outdoor?.115:.076+.156/(1+(nearest/4)**2),.32)
+  target(voices.gain,zone===11?.027:wc?.043:outdoor?.115:.076+.156/(1+(nearest/4)**2),.32)
   target(hush.frequency,wc?680:outdoor?1740:2350,.22)
   target(talk.pan,desk*.48/(1+(nearest/5)**2))
   target(air.gain,outdoor?.078:.006,.5)
   if(wc||nearest>=4.2)nextGlass=t+1
   else if(t>nextGlass){
-   play(glass,ambience,desk,.092/(1+.24*nearest),.75+Math.random()*.55)
+   if(zone===10){
+    steam??=buffer(1.7,t=>noise()*.13*Math.min(1,t*6,(1.7-t)*4)*(.78+.18*Math.sin(t*35)))
+    play(steam,ambience,bearing(x,y,yaw,19.1,-.6),.16/(1+.35*nearest))
+    play(glass,ambience,desk,.066/(1+.19*nearest),1.69)
+   }else play(glass,ambience,desk,.092/(1+.24*nearest),.75+Math.random()*.55)
    nextGlass=t+3+Math.random()*6
   }
   const travel=previous?Math.hypot(x-previous[0],y-previous[1]):0
@@ -114,7 +123,7 @@ function clubSpace(ac,bus,filter,outputs){
    steps-=.8;side*=-1
    const rate=.91+Math.random()*.16
    play(shoe,ambience,side*.14,.175,rate)
-   if(y<12&&(z> -5&&z<0||z>0&&z<8))play(metal,ambience,side*.16,.096,rate)
+   if(z> -5&&z<0||z>0&&z<8&&z!==4.45&&z!==4)play(metal,ambience,side*.16,.096,rate)
   }
  }
  function stop(){

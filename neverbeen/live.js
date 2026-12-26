@@ -226,7 +226,10 @@ function ClubLive({canvas,frame}){
  let sipUntil=0
  function barHUD(third){
   const cup=self.cup,hand=$('hand')
-  const hideOrder=self.seat!=null||!!cup||wall()<sipUntil||!Berlin.barAt(self)
+  const bar=Berlin.barAt(self)
+  const hideOrder=self.seat!=null||!!cup||wall()<sipUntil||!bar
+  const label=bar==='Eisbar'?'Order':'Order drink'
+  if(!hideOrder&&$('orderLabel').textContent!==label)$('orderLabel').textContent=label
   if($('order').hidden!==hideOrder)$('order').hidden=hideOrder
   if($('sip').hidden!==!cup)$('sip').hidden=!cup
   const hide=third||held()||(!cup&&wall()>=sipUntil)
@@ -244,19 +247,25 @@ function ClubLive({canvas,frame}){
    const at=Berlin.barAt(self)
    if(!active||!at||self.cup||held())return
    $('barTitle').textContent=at
+   menuAt(at)
    panel('barMenu')
    $('barList').firstElementChild.focus()
   }
   $('closeBar').onclick=()=>{panel();canvas.focus()}
-  for(const [kind,[name,note,color]] of Berlin.drinks.entries()){
-   const b=document.createElement('button')
-   b.style.setProperty('--drink',color)
-   b.innerHTML='<i></i><span>'+name+'<small>'+note+'</small></span><kbd>'+(kind+1)+'</kbd>'
-   b.onclick=()=>{
-    if(!active||$('barMenu').hidden||self.cup)return
-    panel();canvas.focus();pose(true);send({t:'order',kind})
+  function menuAt(at){
+   $('barList').replaceChildren()
+   for(const [kind,[name,note,color]] of Berlin.drinks.entries()){
+    if(!Berlin.serves(at,kind))continue
+    const b=document.createElement('button')
+    b.dataset.kind=kind
+    b.style.setProperty('--drink',color)
+    b.innerHTML='<i></i><span>'+name+'<small>'+note+'</small></span><kbd>'+(kind%3+1)+'</kbd>'
+    b.onclick=()=>{
+     if(!active||$('barMenu').hidden||self.cup)return
+     panel();canvas.focus();pose(true);send({t:'order',kind})
+    }
+    $('barList').append(b)
    }
-   $('barList').append(b)
   }
   $('sip').onclick=()=>{
    if(!active||held()||!self.cup||wall()<sipUntil)return
@@ -289,7 +298,7 @@ function ClubLive({canvas,frame}){
    hall=next;mixer.reset();syncDesk();peopleList();actions()
   }
   const position=Berlin.blend(self.x,self.y,self.z)
-  const crossing=position>0&&position<1
+  const crossing=position>0&&position<1&&Berlin.zone(self.x,self.y,self.z)!==11
   const index=crossing?-1:Berlin.zone(self.x,self.y,self.z)
   if(crossing)$('where').style.setProperty('--share',Math.round(position*100)+'%')
   if(index===lastZone)return
@@ -393,11 +402,13 @@ function ClubLive({canvas,frame}){
      if(p.cup){
       const {kind,left}=p.cup,[name,,color]=Berlin.drinks[kind]
       if(!old)toast(name+' · Enjoy!',1400)
-      $('sipText').textContent=name+' · Sip '+left+'/3'
+      $('sipText').textContent=name+(kind===3?' · Eat ':' · Sip ')+left+'/3'
+      $('hand').dataset.kind=kind
+      $('hand').dataset.left=left
       $('hand').style.setProperty('--drink',color)
       $('surface').style.opacity=left===3 ? .55 : 0
       $('liquid').setAttribute('y',String(36+(3-left)*43))
-     }else if(old)toast('Drink finished',1300)
+     }else if(old)toast(old.kind===3?'Gelato finished':'Drink finished',1300)
     }
     continue
    }
@@ -858,13 +869,14 @@ function ClubLive({canvas,frame}){
   const dt=Math.max(.001,Math.min(.08,(t-lastFrame)/1000))
   lastFrame=t
   const time=now(),s=time*.001,swing=Berlin.swing.motion(s)
-  let beats=null,pulse=null,panoPower=0
+  let beats=null,pulse=null,panoPower=0,glassBeat=0
   let cam,beat=(preview?(time-previewStart)*.001:s)*Tracks[0].bpm/60,power=.62,figures=[]
   if(active){
    move(dt,t);updateZone();updateDoors(dt);seatHUD(s);mixer.tick(time);sound.check()
    const rhythms=stages.map((stage,i)=>rhythm(stage.mix,time,i))
    beat=rhythms[hall].beat;power=rhythms[hall].power
    panoPower=rhythms[1]?.power??0
+   if(rhythms[0].power>.003)glassBeat=rhythms[0].beat
    beats=rhythms.map(r=>r.beat)
    {
     const q=Berlin.blend(self.x,self.y,self.z)
@@ -973,7 +985,7 @@ function ClubLive({canvas,frame}){
   else targetLight.set([.06,.15,.46,0,.76,0,0,.42])
   // Ease deck changes, including cue jumps and stops.
   for(let i=0;i<8;i++)lighting[i]+=(targetLight[i]-lighting[i])*(1-Math.exp(-dt*(i===4||i===5?4:14)))
-  frame(cam,figures,s,pulse??(power*Math.pow(.5+.5*cos(beat*2*PI),4)),consoleData,shutters,lighting,beats?.[1]??0,panoPower,swing)
+  frame(cam,figures,s,pulse??(power*Math.pow(.5+.5*cos(beat*2*PI),4)),consoleData,shutters,lighting,beats?.[1]??0,panoPower,swing,glassBeat)
  }
  requestAnimationFrame(scene)
 }

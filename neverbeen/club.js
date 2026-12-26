@@ -94,6 +94,47 @@ const Berlin=(()=>{
    return {x:length*s,z:length*(1-c),s,c}
   }
  }
+ // Shared dimensions for the three new flights, their meshes and collision steps.
+ const annex={
+  cafe:[13.4,19.4,-8.78,-6.54,0,4.45,25],
+  lower:[8.1,2.34,12.12,14.4,0,4,24],
+  upper:[2.34,8.1,14.52,16.8,4,8,24],
+  sofas:[[12,-2.6,4.45,0,1],[-.55,14.46,4,0,1]],
+  podiums:[-4.65,4.65],sculpture:[-5.4,-25]
+ }
+ function flight(x,[a,b,,,z,Z,count]){
+  const i=Math.max(0,Math.min(count,Math.ceil((x-a)/(b-a)*count)))
+  return z+(Z-z)*(i/count)
+ }
+ function cafeFloor(x,y){
+  if(x<11.68||x>20.96||y< -8.47||y>.66)return NaN
+  if(y< -6.13){
+   if(y> -6.9){
+    if(x<=13.14)return 0
+    return x>=19.68?4.45:NaN
+   }
+   return flight(x,annex.cafe)
+  }
+  if(Math.hypot(x-14.55,y+2)<.7||inside(x,y,19.95,-2.25,2.65,4.25)||inside(x,y,12,-2.6,1.04,2.75))return NaN
+  return 4.45
+ }
+ function towerFloor(x,y,z){
+  if(y>16.5||x>10.77||x< -.86)return NaN
+  // The upper return corridor crosses *over* the foot of the first flight.
+  if(y<14.76&&z>7.74){
+   if(y<10.55)return x>=5.16&&x<=6.38?8:NaN
+   if(x<5.16||y>11.8&&x<8.38)return NaN
+   return 8
+  }
+  if(y<12.5)return x>=8.4&&x<=10.32?0:NaN
+  if(x<2.34){
+   if(inside(x,y,-.55,14.46,1.04,2.75))return NaN
+   return 4
+  }
+  if(y<=14.16)return flight(x,annex.lower)
+  if(y>=14.76)return flight(x,annex.upper)
+  return NaN
+ }
  function ground(x,y,level=0,open=travel){
   if(level>8.25)level=0
   const u=Math.abs(x)
@@ -113,8 +154,14 @@ const Berlin=(()=>{
      if(Math.hypot(x-a,y-b)<1.76)return NaN
     return -5
    }
+   if(inside(x,y,...annex.sculpture,2.4,2.4))return NaN
    if(x< -11||y> -19.4&&Math.abs(x+9.2)>1.24||x>.6&&x<10.7&&y> -22.81)return NaN
    return -5
+  }
+  if(x>11.1&&level>=0&&(y< -6.13||level>4.24))return cafeFloor(x,y)
+  if((level>7.74&&y>9.6)||(level<.23&&y>11.05)||y>11.56){
+   const h=towerFloor(x,y,level)
+   return Math.abs(h-level)<.23?h:NaN
   }
   const wet=wcFloor(x,y,level,open)
   if(wet!==undefined)return wet
@@ -163,6 +210,10 @@ const Berlin=(()=>{
   for(const a of [-6.87,-3.6,1.6,6])if(inside(u,y,7.12,a,.86,.94))return NaN
   if(inside(u,y,5.42,-4.14,2.59,2.04)||inside(u,y,4.05,8.91,2.42,1.37)||
      inside(x,y,0,9.21,4.61,1.15))return NaN
+  for(const a of annex.podiums){
+   const edge=Math.min(.96-Math.abs(x-a),.74-Math.abs(y+.86))
+   if(edge>=0)return edge>=.38?.54:edge>=.19?.36:.18
+  }
   if(u<=6)return y>=8.1?.68:0
   if(u>6.98&&u<7.38&&y>=8.6)return NaN
   if(u>=7.17||y<8.71)return 0
@@ -187,15 +238,19 @@ const Berlin=(()=>{
   ['Garderobe','Coat check and garden access',0,-34,-5,0,.05],
   ['Steel stairs','From the foyer to the main floor',-9.2,-22,-5,0,.32],
   ['Main Floor','Main dance floor',0,-6,0,0,.19],
-  ['Eisbar','Right of the dance floor',12.23,-4.74,0,.16,.03],
+  ['Glasbar','Right of the dance floor',12.23,-4.74,0,.16,.03],
   ['Upstairs','Two flights above Main Floor',-3.9,-8.98,8,.28,.08],
   ['Garten','Through the side door by the cloakroom',17.1,-30,-5,0,.12],
   ...rooms.map((r,i)=>['WC · '+r.name,['Between the flights, at Klobar','At the rear of Upstairs'][i],
    cubicles[r.first+1].x,r.y-2.03*r.s,r.z,r.s<0?0:Math.PI,-.105]),
-  ['Gallery','Narrow stairs along the west wall',-8.68,-7.32,4,.72,-.31]
+  ['Gallery','Narrow stairs along the west wall',-8.68,-7.32,4,.72,-.31],
+  ['Eisbar','Up the stairs inside Glasbar',15,-5.24,4.45,.75,-.08],
+  ['Glass stairs','Behind the DJ · Main Floor to Upstairs',1.45,14.46,4,1.35,.17]
  ]
  function zone(x,y,z){
   if(z<0)return y< -38?0:x>11.5?6:Math.abs(x+9.2)<1.3&&y>=-23?2:1
+  if(x>11&&(z>0||y< -6.54))return 10
+  if(y>=12||z>7.74&&y>=10)return 11
   const room=washroom(x,y,z)
   if(room)return 7+room.index
   if(y>=-9.6&&(z===4||x< -9.13&&z>0))return 9
@@ -209,6 +264,8 @@ const Berlin=(()=>{
  }
  function wall(a,b){
   if(Math.abs(a.z-b.z)>2.35)return true
+  const za=zone(a.x,a.y,a.z),zb=zone(b.x,b.y,b.z)
+  if(za!==zb&&(za>=10||zb>=10))return true
   if((a.y< -38)!==(b.y< -38)&&Math.abs(a.x+(b.x-a.x)*(-38-a.y)/(b.y-a.y))>1.56)return true
   if(a.z<0&&b.z<0&&(a.x>11.5)!==(b.x>11.5)){
    return Math.abs(a.y+(b.y-a.y)*(11.5-a.x)/(b.x-a.x)+30)>1.8
@@ -226,6 +283,7 @@ const Berlin=(()=>{
   return false
  }
  function blend(x,y,z){
+  if(y>=12){const f=Math.max(0,Math.min(1,z/8));return f*f*(3-2*f)}
   if(z>=8&&y>=-10||z===8&&washroom(x,y,z))return 1
   if(z<=0||y>=-10)return 0
   // The landing holds an even mix. Use horizontal progress between risers.
@@ -242,11 +300,14 @@ const Berlin=(()=>{
    if(x>11.5)return [730,.18]
    return [14500*Math.pow(.045,-z/5),.57+.064*z]
   }
+  const area=zone(x,y,z)
+  if(area===10)return [1150,.21]
+  if(area===11)return [740,.16]
   if(x>11.2)return [4600,.39]
   const q=blend(x,y,z),far=Math.min(1,Math.hypot(x,9-y)/22)
   return [(18600-10200*far)*(1-q)+14700*q,(.69-.21*far)*(1-q)+.57*q]
  }
- const barStaff=[["Eisbar",14.82,-2.14,0,3],["Eisbar",14.82,3.38,0,0],["Upstairs",5.64,-1.2,8,5],["Upstairs",5.64,2.7,8,2],["Klobar",1.56,-11.33,0,4],["Garten",17.5,-15.91,-5,3]]
+ const barStaff=[["Glasbar",14.82,-2.14,0,3],["Glasbar",14.82,3.38,0,0],["Upstairs",5.64,-1.2,8,5],["Upstairs",5.64,2.7,8,2],["Klobar",1.56,-11.33,0,4],["Garten",17.5,-15.91,-5,3],["Eisbar",20.32,-2.25,4.45,5]]
  const guests=[]
  const add=(x,y,z,yaw,still=false)=>{
   if(ground(x,y,z)===z)guests.push([x,y,z,yaw,still])
@@ -298,6 +359,7 @@ const Berlin=(()=>{
  }
  stroll(-8.8,-25,-8.8,-8,1.19,3.7,5,null,true)
  stroll(-3,-29,14.1,-29,1.13,5,3.8)
+ for(const x of annex.podiums)add(x,-.86,.54,-x*.1)
  const places={
   wooden_picnic_table:[[14,-21.7,-5,1,0],[21.1,-26.07,-5,1,0]],
   painted_wooden_bench:[[-6.34,-12.83,0,0,1],[6.12,-16.63,4,-1.05,0]],
@@ -313,17 +375,24 @@ const Berlin=(()=>{
  for(const list of Object.values(places))for(const p of list)if(p[2]>=4){
   p[0]=5.3-p[0];p[1]=-27.2-p[1];p[2]+=4;p[3]*=-1;p[4]*=-1
  }
+ places.sofa_02.push(...annex.sofas)
  const props=assets=>assets.filter(a=>places[a.model]).map(a=>({...a,places:places[a.model]}))
  const lobby=(time,aspect)=>aspect<1?[-1.3,-51,-2.83,.09,-.09]:
   [-2.65+.25*Math.cos(time*.073),-57,-2.81,-.12+.008*Math.sin(time*.098),.095]
  const drinks=[
   ['Water','Sparkling mineral water','#55cfff'],
   ['Mate','Cold yerba mate','#f18543'],
-  ['Pils','Pale lager','#ffcc44']
+  ['Pils','Pale lager','#ffcc44'],
+  ['Gelato','Strawberry & vanilla','#ff9e9a'],
+  ['Espresso','Double shot','#a85a30'],
+  ['Mango','Mango smoothie','#ffb320']
  ]
+ function serves(at,kind){
+  return !!at&&Number.isInteger(kind)&&!!drinks[kind]&&(at==='Eisbar')===(kind>=3)
+ }
  function barAt({x,y,z}){
   for(const [name,bx,by,bz] of barStaff){
-   if(Math.abs(z-bz)>.1)continue
+   if(Math.abs(z-bz)>.1||name==='Eisbar'&&Math.abs(by-y)>2.17)continue
    const end=name==='Klobar'||name==='Garten'
    const depth=end?by-y:bx-x,along=Math.abs(end?bx-x:by-y)
    if(depth>.8&&depth<3.31&&along<=(end?1.5:2.86))return name
@@ -333,7 +402,7 @@ const Berlin=(()=>{
  // Each seat has a cushion centre, facing, and a clear point for standing up.
  const seats=[]
  function seat(name,x,y,z,yaw,height,reach,dy=0){
-  if(z===4){x=5.3-x;y=-27.2-y;z=8;yaw+=Math.PI;dy=-dy}
+  if(z===4&&name!=='Glass stairs'){x=5.3-x;y=-27.2-y;z=8;yaw+=Math.PI;dy=-dy}
   const X=x+Math.sin(yaw)*reach,Y=y+Math.cos(yaw)*reach+dy
   if(ground(X,Y,z)===z)seats.push({id:seats.length,name,x,y,z,yaw,height,X,Y})
  }
@@ -356,13 +425,15 @@ const Berlin=(()=>{
   seat(z<0?'Garderobe':'Main Floor',x+d*u+.18*v,y+d*v-.18*u,z,Math.atan2(v,-u),.53,.85)
  for(const d of [-.76,0,.76])
   seat('Swing',swing.x-.18,swing.y+d,0,-Math.PI/2,.53+swing.lift,1.1)
+ for(const [x,y,z] of annex.sofas)for(const d of [-.76,0,.76])
+  seat(z===4?'Glass stairs':'Eisbar',x+.18,y+d,z,Math.PI/2,.53,.88)
  function seatDistance(p,b){
   if(!b||Math.abs(p.z-b.z)>.1)return Infinity
   const d=Math.hypot(p.x-b.X,p.y-b.Y)
   return d<1.04&&Math.hypot(p.x-b.x,p.y-b.y)<1.72&&walkable(p.x,p.y,b.X,b.Y,b.z)?d:Infinity
  }
- Object.assign(ground,{deckHall,seats,seatDistance,spawn,wall,hallAt,wc,barAt,drinks})
- return {deckHall,seats,swing,seatDistance,door,wc,blend,hallAt,spawn,ground,walk,walkable,zone,stops,wall,acoustics,barAt,drinks,barStaff,guests,walkers,walkGuest,props,lobby}
+ Object.assign(ground,{deckHall,seats,seatDistance,spawn,wall,hallAt,wc,barAt,serves,drinks})
+ return {annex,serves,deckHall,seats,swing,seatDistance,door,wc,blend,hallAt,spawn,ground,walk,walkable,zone,stops,wall,acoustics,barAt,drinks,barStaff,guests,walkers,walkGuest,props,lobby}
 })()
 if(typeof module!=='undefined')module.exports=Berlin
 
@@ -389,7 +460,27 @@ const BerlinLight=`
   float grainy=clamp(1.+(f-.5)*2.1+.36*(det-.5),.23,1.8);
   if(I==34||I==35||I==33)k=grainy;
   bool wing=P.y< -9.85&&P.y>=-17.2&&((P.z>=-.05&&P.z<3.75&&P.x> -6.75&&P.x<2.74)||(P.z>7.7&&abs(P.x-1.85)<3.8));
-  if(wing){
+  bool cafe=P.x>11.4&&P.y>=-9.&&P.y<=1.2&&(P.z>4.44||P.y< -6.55);
+  bool tower=P.y>12.15||(P.y>10.23&&P.z>7.72);
+  if(cafe){
+   vec3 cream=vec3(1.,.59,.31);
+   vec3 lamp=vec3(min(abs(P.x-13.25),abs(P.x-17.92)),mod(P.y+5.32,2.)-1.,P.z-6.73);
+   float pool=1./(.47+sq(lamp));
+   float caseLight=2.1/(.4+sq((P-vec3(18.86,-3.42,5.86))*vec3(1.,.54,1.)));
+   lit=vec3(.34,.26,.24)+cream*(2.5*pool+.9/(.8+sq(P.xz-vec2(20.8,6.1))))+vec3(.9,.76,.58)*caseLight;
+   if(P.y>.35)lit+=vec3(1.,.092,.033)*1.8/(.43+sq(P.xz-vec2(16.,6.25)));
+   if(P.y< -6.5)lit=vec3(.25,.2,.17)+cream*2.7/(.95+sq(vec2(P.y+8.66,P.z-1.6-.742*max(0.,P.x-13.4))));
+   c=m.rgb*lit*k*(.79+.21*abs(n.y));
+   if(I==39||I==6)c+=cream*.36*pow(max(0.,ray.z),8.);
+   haze=cream*.017*min(1.,dist*.13);
+  }else if(tower){
+   float sky=1./(.64+.17*sq(vec2(P.y-16.5,0.)));
+   lit=vec3(.18,.19,.28)+moon*(.31+1.6*sky)+vec3(1.,.42,.19)*2.1/(1.+sq(P.yz-vec2(16.6,5.46)));
+   lit+=vec3(.05,.87,.82)*1.4/(.7+sq(P.xz-vec2(9.3,1.7)));
+   c=m.rgb*k*lit;
+   if(I==5||I==6)c+=vec3(.09,.18,.24)*pow(max(0.,ray.y),3.);
+   haze=moon*.019*min(1.,dist*.08);
+  }else if(wing){
    bool upper=P.z>3.74;
    float z=upper?P.z-8.:P.z;
    float d=-10.-P.y;
@@ -511,6 +602,8 @@ const BerlinLight=`
    lit+=wash.rgb*dance*(.58+max(n.z,0.)*.83+pool*5.);
    lit+=vec3(.04,1.,.43)*6./(.83+sq(P-vec3(9.2,-10.,2.7)));
    lit+=moon*2./(1.+sq((P-vec3(-9.2,-10.,2.8))*vec3(.2,1.,1.)));
+   float backlight=.52+.48*cos(.38*P.x-.19635*mainBeat);
+   lit+=mix(ice,fire,backlight)*glassCue.y*2.75/(.91+sq(P.yz-vec2(-9.68,5.6)));
    lit*=.57+.43*max(n.z,abs(n.y));
    c=m.rgb*k*lit;
    if(I==4||I==5||I==6||I==10)c+=vec3(.13,.16,.22)*.68*pow(max(0.,ray.z),8.)+fire*.041*stage*max(0.,ray.y);
@@ -538,7 +631,7 @@ const BerlinLight=`
   // Keep the sofa mesh's baked seams and normal map under the leather grain.
   if(I==40){
    vec3 hide=texture(leather,p*.87).rgb;
-   vec3 dye=P.x>8.?vec3(.39,.052,.043):vec3(.118,.066,.059);
+   vec3 dye=cafe||tower?vec3(.032,.024,.036):P.x>8.?vec3(.39,.052,.043):vec3(.118,.066,.059);
    float crease=I==40?clamp(.24+1.62*sqrt(m.r),.28,1.3):1.;
    float sheen=pow(max(0.,dot(ray,normalize(vec3(.44,.55,.72)))),12.);
    c=lit*(dye*crease*(.16+2.35*hide.r*hide.r)+(.018+.17*sheen)*(1.-rough));
@@ -551,10 +644,33 @@ const BerlinLight=`
   if(I==29)c=vec3(4.5,5.,6.);
   if(I==30)c=vec3(.044,.52,3.35);
   if(I==60||I==63)c+=vec3(2.,.42,.09)*bulbPower;
+  if(accent==84)c=vec3(4.,.12,.25);
+  if(accent==74)c=city(E,D,t)*(.72+.38*f)+.018*lit;
+  if(accent==75)c=leaded(P,f);
+  if(accent==76){
+   float gleam=pow(abs(dot(ray,normalize(vec3(.3,-.6,.79)))),10.);
+   c=vec3(.014,.011,.016)*lit+vec3(.52,.28,.14)*gleam+moon*.29*pow(max(0.,1.+dot(n,D)),3.);
+  }
+  if(accent==77){
+   vec2 tile=p*3.2;
+   vec2 edge=abs(fract(tile)-.5);
+   float joint=smoothstep(.463,.5,max(edge.x,edge.y));
+   float glint=.5+.5*cos(9.*ray.x+6.*ray.y+3.*ray.z+.53*hash(floor(tile)));
+   c=lit*vec3(.65,.69,.74)*(.095+.16*glint+.06*det+.06*hash(floor(tile)))*(1.-.81*joint);
+  }
+  if(accent>=78&&accent<=83){
+   vec3 flavor=accent==78?vec3(.9,.19,.23):accent==79?vec3(.53,.73,.212):
+    accent==80?vec3(.92,.64,.34):accent==81?vec3(.27,.071,.036):accent==82?vec3(1.,.37,.014):vec3(.64,.095,.34);
+   c=flavor*(.39+.32*f+.13*det+.59*max(0.,dot(n,normalize(vec3(-.2,.65,.9)))));
+  }
   if(pass==1&&mirrorZ==0.&&E.y<12.25)c+=fogLight(E,D,dist)*.55;
   if(pass==2){
    c=smoke(c,E,P,t,show.z);
    c+=haze;
+   if(P.y< -6.&&P.z>2.&&P.z<7.6&&abs(P.x)<9.&&E.y> -8.){
+    float washThrough=glassCue.y*exp(-.51*sq(P.yz-vec2(-9.8,5.46)))*min(1.,dist*.085);
+    c+=washThrough*mix(ice,fire,.5+.5*cos(.38*P.x-.19635*mainBeat))*.13;
+   }
    if(E.y< -39.){
     for(int i=0;i<2;i++){
      vec3 to=vec3(i==0?-3.64:3.64,-42.,-.47)-E;
@@ -1024,7 +1140,7 @@ const ClubRoom=(()=>{
    if(p.seat!=null&&['move','dance','booth','order','slide'].includes(m.t))return
    if(ground.barAt&&(m.t==='order'||m.t==='sip')){
     if(m.t==='order'){
-     if(!Number.isInteger(m.kind)||!ground.drinks[m.kind]||p.cup||!ground.barAt(p)){
+     if(p.cup||!ground.serves(ground.barAt(p),m.kind)){
       link.send({t:'blocked',message:'Order at the counter with an empty hand.'});return
      }
      p.cup={kind:m.kind,left:3}
@@ -1333,6 +1449,10 @@ function speakerField(hall,x,y,z,yaw){
   nearest=Math.min(nearest,distance)
  }
  const near=1/(1+(nearest/4)**2)
+ if(hall===0&&x>11&&z>=0){
+  const door=z>.1?[13.4,-7.62]:[11.23,y>1?4.5:-2.2]
+  return {pan:.58*bearing(x,y,yaw,...door),gain:.9,send:.12}
+ }
  const outside=hall===0&&(z< -2.5||x>11||y< -10)
  return {pan:outside?.58*bearing(x,y,yaw,y< -38?0:x>11?11.5:z<0?-9.2:9.2,y< -38?-38:x>11?-30:z<0?-19:-10):pan/total*(.42+.41*near),
   gain:.86+.31*near,send:(hall?.082:.15)*(1-.68*near)}
@@ -1380,6 +1500,7 @@ function clubSpace(ac,bus,filter,outputs){
  const shoe=buffer(.26,t=>Math.min(1,t*280)*(.43*Math.sin(6.283*t*(125-150*t))*Math.exp(-25*t)+noise()*(.18*Math.exp(-62*t)+.023*Math.exp(-18*t))))
  const metal=buffer(.51,t=>Math.min(1,t*400)*Math.exp(-12*t)*(.32*Math.sin(1460*t)+.19*Math.sin(3523*t)+.053*Math.sin(8187*t)))
  const glass=buffer(.69,t=>Math.min(1,t*780)*Math.exp(-7*t)*(.33*Math.sin(8104*t)+.16*Math.sin(16732*t)+.1*Math.sin(27677*t)))
+ let steam
  function start(){
   if(playing)return
   playing=true
@@ -1415,13 +1536,17 @@ function clubSpace(ac,bus,filter,outputs){
    if(d<nearest){nearest=d;bar=[px,py]}
   }
   const desk=bearing(x,y,yaw,...bar)
-  target(voices.gain,wc?.043:outdoor?.115:.076+.156/(1+(nearest/4)**2),.32)
+  target(voices.gain,zone===11?.027:wc?.043:outdoor?.115:.076+.156/(1+(nearest/4)**2),.32)
   target(hush.frequency,wc?680:outdoor?1740:2350,.22)
   target(talk.pan,desk*.48/(1+(nearest/5)**2))
   target(air.gain,outdoor?.078:.006,.5)
   if(wc||nearest>=4.2)nextGlass=t+1
   else if(t>nextGlass){
-   play(glass,ambience,desk,.092/(1+.24*nearest),.75+Math.random()*.55)
+   if(zone===10){
+    steam??=buffer(1.7,t=>noise()*.13*Math.min(1,t*6,(1.7-t)*4)*(.78+.18*Math.sin(t*35)))
+    play(steam,ambience,bearing(x,y,yaw,19.1,-.6),.16/(1+.35*nearest))
+    play(glass,ambience,desk,.066/(1+.19*nearest),1.69)
+   }else play(glass,ambience,desk,.092/(1+.24*nearest),.75+Math.random()*.55)
    nextGlass=t+3+Math.random()*6
   }
   const travel=previous?Math.hypot(x-previous[0],y-previous[1]):0
@@ -1432,7 +1557,7 @@ function clubSpace(ac,bus,filter,outputs){
    steps-=.8;side*=-1
    const rate=.91+Math.random()*.16
    play(shoe,ambience,side*.14,.175,rate)
-   if(y<12&&(z> -5&&z<0||z>0&&z<8))play(metal,ambience,side*.16,.096,rate)
+   if(z> -5&&z<0||z>0&&z<8&&z!==4.45&&z!==4)play(metal,ambience,side*.16,.096,rate)
   }
  }
  function stop(){
@@ -1814,6 +1939,12 @@ function clubPeople(g,program,bytes){
   }else if(P.z<-.31){
    hot=vec3(1.,.22,.072);blue=vec3(.39,.29,.26);
    light=vec3(.28,.11,.08)+hot*max(.06,n.z+.21)+blue*cold;
+  }else if(P.y>12.){
+   hot=vec3(.11,.52,.67);blue=vec3(.59,.7,1.);
+   light=vec3(.25,.25,.3)+hot*stage+blue*cold;
+  }else if(P.x>11.4&&P.z>4.44){
+   hot=vec3(1.,.52,.23);blue=vec3(.92,.83,.76);
+   light=vec3(.39,.25,.17)+hot*stage+blue*cold;
   }else if(P.z>=8.){
    hot=vec3(.86,.093,.019);blue=vec3(1.,.59,.32);
    light=vec3(.34,.074,.061)+hot*stage+blue*cold*.91;
@@ -1974,7 +2105,7 @@ function clubPeople(g,program,bytes){
   seen.clear()
   for(const h of list){
    // The solid slab separates both dance floors, including reflected views.
-   if(berlin&&y> -10&&h.y> -10&&((z>=8&&h.z<5)||(z<7.6&&h.z>=8)))continue
+   if(berlin&&y<10&&h.y<10&&y> -10&&h.y> -10&&((z>=8&&h.z<5)||(z<7.6&&h.z>=8)))continue
    seen.add(h.id)
    const dx=h.x-x,dy=h.y-y,d=hypot(dx,dy)
    const passes=inView(h)
@@ -2280,13 +2411,14 @@ function clubMixer(audio,send){
 // Plan a round trip for an existing dancer. Times are seconds on the room
 // clock, so a late join needs neither a replay nor per-frame NPC packets.
 function clubOutings(venue){
- const {guests,barStaff,drinks,ground}=venue
+ const {guests,barStaff,ground}=venue
  const {PI,hypot,atan2,cos,sin}=Math
  const trips=new Map(),rests=new Map()
  const spot=(name,x,y)=>venue.seats.find(b=>b.name===name&&hypot(b.x-x,b.y-y)<.2)
  const breaks={
   2:[1,spot('Lounge',-3.77,-2.4),8],
   4:[3,spot('Klobar',-6.32,-12.47),10],
+  6:[8,spot('Eisbar',12.18,-2.6),9],
   5:[1,spot('Picnic',14.82,-20.79),11]
  }
  function rest(h,b,u,duration){
@@ -2362,6 +2494,11 @@ function clubOutings(venue){
  plan([-.73,.61,0],4,[[-3.13,-2,0],[-4.05,-7.2,0],[-4.05,-12.47,0],[-2,-13.45,0],[1.56,-13.31,0]],6,80,1.13)
  plan([16.51,-19.87,-5],5,[[16.35,-18.04,-5],[17.37,-17.26,-5]],1,40,1.02)
 
+ plan([4.65,-.86,.54],6,[
+  [4.65,-2.39,0],[12.32,-2.39,0],[12.32,-7.62,0],[13.39,-7.62,0],
+  [19.42,-7.62,4.45],[20.19,-7.62,4.45],[20.19,-5.23,4.45],[17.71,-4.98,4.45],[18.07,-2.25,4.45]
+ ],14,120,1.15)
+
  function sample(i,clock){
   const {steps,period,offset,server,pickup,stood}=trips.get(i)
   const cycle=Math.floor((clock+offset)/period)
@@ -2372,7 +2509,7 @@ function clubOutings(venue){
   const x=from[0]+(to[0]-from[0])*f,y=from[1]+(to[1]-from[1])*f
   const z=ground(x,y,from[2]+(to[2]-from[2])*f)
   const yaw=turn(prev.angle,angle,u/Math.min(.38,duration))
-  const kind=(cycle+i)%drinks.length,walk=action==='walk',order=action==='order'
+  const kind=(cycle+i)%3+(barStaff[server][0]==='Eisbar'?3:0),walk=action==='walk',order=action==='order'
   const h={x,y,z,yaw,walk,stride:(distance+dist*f)*4.2,dance:walk||order?0:1+(cycle+i)%5}
   if(order)orderAt(h,server,u)
   if(t>=pickup){
@@ -2409,10 +2546,10 @@ function clubOutings(venue){
  // Fill gaps between the regulars deterministically on every client.
  // Keep the rear cross-aisle and the sides of each floor clear.
  const crowd=guests.slice()
- const aisles=[...trips.values()].flatMap(t=>t.steps.filter(s=>s.action==='walk'&&s.from[2]===s.to[2]))
+ const aisles=[...trips.values()].flatMap(t=>t.steps.filter(s=>s.action==='walk'&&(s.from[2]===s.to[2]||s.from[2]===.54)))
  function onRoute(x,y,z){
   return aisles.some(({from:[a,b,h],to:[u,v]})=>{
-   if(h!==z)return false
+   if(h!==z&&!(h===.54&&z===0))return false
    const dx=u-a,dy=v-b
    const t=Math.max(0,Math.min(1,((x-a)*dx+(y-b)*dy)/(dx*dx+dy*dy||1)))
    return (x-a-t*dx)**2+(y-b-t*dy)**2<.6**2
@@ -2726,7 +2863,10 @@ function ClubLive({canvas,frame}){
  let sipUntil=0
  function barHUD(third){
   const cup=self.cup,hand=$('hand')
-  const hideOrder=self.seat!=null||!!cup||wall()<sipUntil||!Berlin.barAt(self)
+  const bar=Berlin.barAt(self)
+  const hideOrder=self.seat!=null||!!cup||wall()<sipUntil||!bar
+  const label=bar==='Eisbar'?'Order':'Order drink'
+  if(!hideOrder&&$('orderLabel').textContent!==label)$('orderLabel').textContent=label
   if($('order').hidden!==hideOrder)$('order').hidden=hideOrder
   if($('sip').hidden!==!cup)$('sip').hidden=!cup
   const hide=third||held()||(!cup&&wall()>=sipUntil)
@@ -2744,19 +2884,25 @@ function ClubLive({canvas,frame}){
    const at=Berlin.barAt(self)
    if(!active||!at||self.cup||held())return
    $('barTitle').textContent=at
+   menuAt(at)
    panel('barMenu')
    $('barList').firstElementChild.focus()
   }
   $('closeBar').onclick=()=>{panel();canvas.focus()}
-  for(const [kind,[name,note,color]] of Berlin.drinks.entries()){
-   const b=document.createElement('button')
-   b.style.setProperty('--drink',color)
-   b.innerHTML='<i></i><span>'+name+'<small>'+note+'</small></span><kbd>'+(kind+1)+'</kbd>'
-   b.onclick=()=>{
-    if(!active||$('barMenu').hidden||self.cup)return
-    panel();canvas.focus();pose(true);send({t:'order',kind})
+  function menuAt(at){
+   $('barList').replaceChildren()
+   for(const [kind,[name,note,color]] of Berlin.drinks.entries()){
+    if(!Berlin.serves(at,kind))continue
+    const b=document.createElement('button')
+    b.dataset.kind=kind
+    b.style.setProperty('--drink',color)
+    b.innerHTML='<i></i><span>'+name+'<small>'+note+'</small></span><kbd>'+(kind%3+1)+'</kbd>'
+    b.onclick=()=>{
+     if(!active||$('barMenu').hidden||self.cup)return
+     panel();canvas.focus();pose(true);send({t:'order',kind})
+    }
+    $('barList').append(b)
    }
-   $('barList').append(b)
   }
   $('sip').onclick=()=>{
    if(!active||held()||!self.cup||wall()<sipUntil)return
@@ -2789,7 +2935,7 @@ function ClubLive({canvas,frame}){
    hall=next;mixer.reset();syncDesk();peopleList();actions()
   }
   const position=Berlin.blend(self.x,self.y,self.z)
-  const crossing=position>0&&position<1
+  const crossing=position>0&&position<1&&Berlin.zone(self.x,self.y,self.z)!==11
   const index=crossing?-1:Berlin.zone(self.x,self.y,self.z)
   if(crossing)$('where').style.setProperty('--share',Math.round(position*100)+'%')
   if(index===lastZone)return
@@ -2893,11 +3039,13 @@ function ClubLive({canvas,frame}){
      if(p.cup){
       const {kind,left}=p.cup,[name,,color]=Berlin.drinks[kind]
       if(!old)toast(name+' · Enjoy!',1400)
-      $('sipText').textContent=name+' · Sip '+left+'/3'
+      $('sipText').textContent=name+(kind===3?' · Eat ':' · Sip ')+left+'/3'
+      $('hand').dataset.kind=kind
+      $('hand').dataset.left=left
       $('hand').style.setProperty('--drink',color)
       $('surface').style.opacity=left===3 ? .55 : 0
       $('liquid').setAttribute('y',String(36+(3-left)*43))
-     }else if(old)toast('Drink finished',1300)
+     }else if(old)toast(old.kind===3?'Gelato finished':'Drink finished',1300)
     }
     continue
    }
@@ -3358,13 +3506,14 @@ function ClubLive({canvas,frame}){
   const dt=Math.max(.001,Math.min(.08,(t-lastFrame)/1000))
   lastFrame=t
   const time=now(),s=time*.001,swing=Berlin.swing.motion(s)
-  let beats=null,pulse=null,panoPower=0
+  let beats=null,pulse=null,panoPower=0,glassBeat=0
   let cam,beat=(preview?(time-previewStart)*.001:s)*Tracks[0].bpm/60,power=.62,figures=[]
   if(active){
    move(dt,t);updateZone();updateDoors(dt);seatHUD(s);mixer.tick(time);sound.check()
    const rhythms=stages.map((stage,i)=>rhythm(stage.mix,time,i))
    beat=rhythms[hall].beat;power=rhythms[hall].power
    panoPower=rhythms[1]?.power??0
+   if(rhythms[0].power>.003)glassBeat=rhythms[0].beat
    beats=rhythms.map(r=>r.beat)
    {
     const q=Berlin.blend(self.x,self.y,self.z)
@@ -3473,7 +3622,7 @@ function ClubLive({canvas,frame}){
   else targetLight.set([.06,.15,.46,0,.76,0,0,.42])
   // Ease deck changes, including cue jumps and stops.
   for(let i=0;i<8;i++)lighting[i]+=(targetLight[i]-lighting[i])*(1-Math.exp(-dt*(i===4||i===5?4:14)))
-  frame(cam,figures,s,pulse??(power*Math.pow(.5+.5*cos(beat*2*PI),4)),consoleData,shutters,lighting,beats?.[1]??0,panoPower,swing)
+  frame(cam,figures,s,pulse??(power*Math.pow(.5+.5*cos(beat*2*PI),4)),consoleData,shutters,lighting,beats?.[1]??0,panoPower,swing,glassBeat)
  }
  requestAnimationFrame(scene)
 }
@@ -3592,6 +3741,267 @@ function buildSwing(props,sofa,swing){
 if(typeof module!=='undefined')module.exports=buildSwing
 
 ;
+// Build directly in the venue's packed vertex format. All fixed details share
+// its draw call, depth buffer, occlusion and dance floor reflection.
+function extendVenue(source,layout){
+ const raw=new DataView(source.buffer,source.byteOffset,source.byteLength)
+ const out=new Uint8Array(source.length+1024*1024),data=new DataView(out.buffer)
+ let end=0
+ const {abs,sin,cos,PI}=Math
+ function quad(a,b,c,d,id){
+  const u=b.map((v,i)=>v-a[i]),v=c.map((v,i)=>v-a[i])
+  const n=u.map((_,i)=>u[(i+1)%3]*v[(i+2)%3]-v[(i+1)%3]*u[(i+2)%3])
+  const scale=126/Math.hypot(...n)
+  for(const p of [a,b,c,a,c,d]){
+   for(let j=0;j<3;j++){
+    data.setInt16(end+2*j,Math.round(p[j]*480),true)
+    data.setInt8(end+6+j,Math.round(n[j]*scale))
+   }
+   out[end+9]=id
+   end+=14
+  }
+ }
+ function box(x,X,y,Y,z,Z,id){
+  const a=[x,y,z],b=[X,y,z],c=[X,Y,z],d=[x,Y,z]
+  const e=[x,y,Z],f=[X,y,Z],g=[X,Y,Z],h=[x,Y,Z]
+  quad(d,c,b,a,id);quad(e,f,g,h,id)
+  quad(a,b,f,e,id);quad(c,d,h,g,id)
+  quad(b,c,g,f,id);quad(d,a,e,h,id)
+ }
+ function cylinder(x,y,z,Z,r,id,R=r,count=12){
+  const p=(a,h,r)=>[x+r*cos(a),y+r*sin(a),h]
+  for(let i=0;i<count;i++){
+   const a=2*PI*i/count,b=2*PI*(i+1)/count
+   quad(p(a,z,r),p(b,z,r),p(b,Z,R),p(a,Z,R),id)
+   quad(p(a,Z,R),p(b,Z,R),[x,y,Z],[x,y,Z],id)
+   quad(p(b,z,r),p(a,z,r),[x,y,z],[x,y,z],id)
+  }
+ }
+ // Replace just the front and back faces of three solid walls in the
+ // exported shell. Leave all adjacent slabs, outer edges and props intact.
+ const portals=[
+  [11.1,16.02,-6.65,-6.43,0,4.2,11.56,13.43,3.04,1],
+  [-11.5,11.5,11.975,12.265,0,7.6,8.12,10.6,3.16,0],
+  [-5.88,7.28,10,10.24,8,13.36,4.88,6.7,11.04,1]
+ ]
+ const walls=new Map()
+ for(const p of portals)for(const y of p.slice(2,4))walls.set(Math.round(y*480),p)
+ let start=0
+ for(let i=0;i<source.length;i+=42){
+  if(source[i+9]>1)continue
+  const y=raw.getInt16(i+2,true),wall=walls.get(y)
+  if(!wall||source[i+9]!==wall[9])continue
+  const [a,b,,,c,d]=wall
+  if(![i,i+14,i+28].every(j=>{
+   const x=raw.getInt16(j,true)/480,z=raw.getInt16(j+4,true)/480
+   return raw.getInt16(j+2,true)===y&&(abs(x-a)<.003||abs(x-b)<.003)&&(abs(z-c)<.003||abs(z-d)<.003)
+  }))continue
+  out.set(source.subarray(start,i),end);end+=i-start;start=i+42
+ }
+ out.set(source.subarray(start),end);end+=source.length-start
+ if(end!==source.length-12*42)throw Error('Venue wall layout changed')
+ for(const [x,X,y,Y,z,Z,a,b,h,id] of portals){
+  box(x,a,y,Y,z,Z,id);box(b,X,y,Y,z,Z,id);box(a,b,y,Y,h,Z,id)
+  for(const t of [a,b])box(t-.045,t+.045,y-.046,Y+.046,z,h,4)
+  box(a-.09,b+.09,y-.05,Y+.05,h,h+.14,4)
+  box(a+.2,b-.2,y-.057,Y+.057,h+.031,h+.063,z===8?18:17)
+ }
+ function rail(x,X,y,z,Z,id){
+  for(const h of [.46,.91,.96]){
+   const w=h===.96?.017:.033
+   const pt=(a,b,c)=>[a,b,c+h]
+   for(const s of [-1,1])quad(pt(x,y+w*s,z),pt(X,y+w*s,Z),pt(X,y+w*s,Z+.05),pt(x,y+w*s,z+.05),h===.96?id:4)
+   quad(pt(x,y-w,z+.05),pt(X,y-w,Z+.05),pt(X,y+w,Z+.05),pt(x,y+w,z+.05),h===.96?id:6)
+  }
+  for(let i=0;i<=6;i++){
+   const a=x+(X-x)*i/6,b=z+(Z-z)*i/6
+   box(a-.027,a+.027,y-.025,y+.025,b-.15,b+1,4)
+  }
+ }
+ function stairs([x,X,y,Y,z,Z,n],accent){
+  const dx=(X-x)/n,dz=(Z-z)/n
+  for(let i=0;i<n;i++){
+   const a=x+i*dx,b=a+dx,h=z+(i+1)*dz
+   box(Math.min(a,b),Math.max(a,b),y,Y,h-dz-.01,h,5)
+   box(a-.014,a+.014,y+.05,Y-.05,h-.035,h+.003,i%4===0?accent:6)
+  }
+  for(const side of [y+.065,Y-.065])rail(x,X,side,z,Z,accent)
+ }
+ stairs(layout.lower,18);stairs(layout.upper,18);stairs(layout.cafe,17)
+ // Double-height switchback behind the booth. The return is a bridge
+ // over the approach, with an open middle landing against the windows.
+ box(8.1,11.12,11.97,14.46,-.24,0,2)
+ box(-1.22,2.34,12.12,16.92,3.74,4,2)
+ box(8.1,11.12,12.12,16.92,7.74,8,2)
+ box(4.88,11.12,10,12.12,7.74,8,2)
+ box(-1.22,11.12,12.12,16.92,11.44,11.7,4)
+ box(4.88,11.12,10.24,12.12,11.44,11.7,4)
+ box(4.72,4.88,10.24,12.12,8,11.44,1)
+ box(4.88,8.1,12,12.19,7.6,11.44,1)
+ box(8.1,11.12,12,12.19,7.6,7.74,1)
+ box(-1.23,4.88,12,12.19,7.6,11.44,0)
+ box(-1.23,8.1,12,12.19,-.28,0,0)
+ box(10.98,11.19,10.24,16.96,-.24,11.46,0)
+ box(-1.38,-1.18,12,16.96,-.24,11.46,1)
+ box(-1.2,11.13,12.1,16.92,-.38,-.24,4)
+ box(8.1,8.2,12.12,14.57,8,9.04,4)
+ box(8.1,8.2,12.12,14.57,9.04,9.08,18)
+ box(8.09,11.12,14.39,14.55,-.24,1,1)
+ box(8.09,11.12,14.39,14.55,1,1.05,6)
+ box(-1.2,11.07,16.82,16.92,-.24,11.44,74)
+ for(let i=0;i<=12;i++){
+  const x=-1.14+i*1.006
+  box(x-.036,x+.036,16.69,16.84,-.24,11.45,4)
+  if(i%3===0)box(x-.022,x+.022,16.675,16.693,4.22,6.42,17)
+ }
+ for(const z of [.1,2.45,4.8,7.15,9.5,11.25])box(-1.2,11.08,16.71,16.84,z,z+.065,4)
+ for(const x of [1,4.85,8.7]){
+  box(x-.12,x+.12,12.2,16.8,11.15,11.45,5)
+  box(x-.03,x+.03,12.54,16.38,11.13,11.16,17)
+ }
+ // Narrow passage from the blue bar. A warm line turns the corner at the landing.
+ box(11.38,13.4,-8.84,-6.43,-.2,0,2)
+ box(11.19,11.43,-8.96,-6.53,0,7.63,1)
+ box(11.38,21.4,-8.96,-8.78,0,7.63,0)
+ box(13.4,19.4,-6.73,-6.54,0,4.46,1)
+ box(11.38,19.4,-6.7,-6.52,4.2,7.63,1)
+ box(19.4,21.38,-8.78,-6.52,4.21,4.45,2)
+ box(11.38,21.4,-8.96,1.14,7.63,7.83,1)
+ box(11.38,21.4,-6.52,1.13,4.44,4.45,2)
+ box(16,21.4,-6.52,1.13,4.21,4.44,0)
+ box(11.22,11.45,-6.52,1.09,4.45,7.63,1)
+ box(21.28,21.47,-8.96,1.19,4.2,7.66,77)
+ box(11.38,21.28,1,1.19,4.45,7.63,77)
+ box(11.48,13.3,-8.78,-8.74,2.26,2.32,17)
+ for(const x of [14.2,16.6,19.1])box(x-.033,x+.033,-8.78,-8.73,1.54+(x-13.4)*.74,2.36+(x-13.4)*.74,17)
+ // Enamel, stainless front, fluted kick, six pans and a rolled rail.
+ box(18.9,19.73,-4.36,-.14,4.45,5.48,4)
+ box(18.81,18.915,-4.33,-.17,4.6,5.39,77)
+ box(18.76,19.78,-4.41,-.09,5.41,5.5,39)
+ box(18.74,18.8,-4.36,-.14,5.37,5.41,17)
+ box(18.88,18.92,-4.33,-.17,4.55,4.575,28)
+ box(18.83,19.68,-4.33,-2.61,5.5,5.57,6)
+ for(let i=0;i<6;i++){
+  const x=19.05+.388*(i%2),y=-4.026+.548*Math.floor(i/2)
+  box(x-.18,x+.18,y-.25,y+.25,5.55,5.6,4)
+  // Shape the ridges left by a spatula in each pan.
+  const cream=(a,b)=>{
+   const u=a/4-1,v=b/9-1
+   const rise=abs(u)===1||abs(v)===1?0:Math.pow((1-u*u)*(1-v*v),.34)
+   return [x+.158*u,y+.232*v,5.599+rise*(.058+.021*cos(v*17+2.3*u+i)+.009*sin(7*u+i))]
+  }
+  for(let a=0;a<8;a++)for(let b=0;b<18;b++)
+   quad(cream(a,b),cream(a+1,b),cream(a+1,b+1),cream(a,b+1),78+i)
+ }
+ for(const y of [-4.33,-2.61])for(const x of [18.84,19.62])box(x-.016,x+.016,y-.016,y+.016,5.53,6.01,6)
+ box(18.8,19.69,-4.36,-2.58,6,6.055,39)
+ box(18.805,18.835,-4.31,-2.63,5.977,6.006,17)
+ for(let j=0;j<6;j++){
+  const y=-1.89+.152*j
+  cylinder(19.26,y,5.5,5.605,.04,7,.056,10)
+  cylinder(19.26,y,5.605,5.61,.046,3,.046,10)
+ }
+ // Espresso machine, steam wand, cup rails and stoneware.
+ box(18.92,19.62,-.99,-.22,5.5,5.58,6)
+ box(19.34,19.62,-.99,-.22,5.56,6.01,4)
+ box(18.93,19.65,-1.02,-.19,5.82,6.04,39)
+ box(18.93,19.65,-1.02,-.19,6.04,6.07,6)
+ for(let i=0;i<2;i++){
+  const y=-.81+i*.38
+  cylinder(19.12,y,5.75,5.84,.077,6)
+  box(18.87,19.13,y-.027,y+.027,5.75,5.8,9)
+  cylinder(19.11,y,5.58,5.67,.045,7,.065)
+  for(let j=0;j<3;j++)box(18.916,18.94,y-.082+.066*j,y-.046+.066*j,5.93,5.97,j?7:28)
+ }
+ cylinder(19.06,-.27,5.61,5.82,.012,6)
+ for(const z of [5.26,6.27,6.93]){
+  box(20.96,21.28,-4.64,.18,z,z+.056,4)
+  box(20.94,20.98,-4.63,.18,z-.015,z+.015,17)
+  for(let i=0;i<16;i++){
+   const y=-4.44+i*.284
+   cylinder(21.11,y,z+.055,z+.26+(i%3)*.06,.082,i%4===1?8:5,.082,8)
+   cylinder(21.11,y,z+.26+(i%3)*.06,z+.29+(i%3)*.06,.084,6,.084,8)
+  }
+ }
+ for(const x of [13.25,17.92])for(const y of [-4.32,-2.32,-.32]){
+  cylinder(x,y,6.99,7.64,.012,4)
+  cylinder(x,y,6.96,7.06,.105,8)
+  cylinder(x,y,6.77,6.99,.285,5,.1,18)
+  cylinder(x,y,6.73,6.78,.26,17,.278,18)
+ }
+ // A continuous neon cone over the tiles, no directional signage.
+ function neon(x,z,X,Z,id){
+  const k=.017/Math.hypot(X-x,Z-z),dx=(Z-z)*k,dz=(x-X)*k
+  quad([x-dx,.967,z-dz],[X-dx,.967,Z-dz],[X+dx,.967,Z+dz],[x+dx,.967,z+dz],id)
+ }
+ for(let i=0;i<32;i++){
+  const a=i*PI/32,b=(i+1)*PI/32
+  neon(16+.41*cos(a),6.32+.41*sin(a),16+.41*cos(b),6.32+.41*sin(b),84)
+ }
+ neon(15.56,6.27,16.44,6.27,17)
+ for(const s of [-1,1])neon(16+.35*s,6.2,16,5.41,17)
+ neon(15.75,5.99,16.22,5.86,17)
+ neon(15.87,5.72,16.31,6.09,17)
+ // Low table by the black vinyl sofa.
+ cylinder(14.55,-2,4.45,4.52,.3,4)
+ cylinder(14.55,-2,4.5,4.94,.053,6)
+ cylinder(14.55,-2,4.91,4.98,.49,39,.49,24)
+ cylinder(14.55,-2,4.98,5.08,.054,7,.071)
+ // A reflected strip leads around the return corridor.
+ box(5.18,10.95,11.95,11.995,8.48,8.53,18)
+ box(10.91,10.98,10.52,16.65,8.48,8.53,18)
+ box(7.28,11.06,10,10.24,8,11.45,0)
+ // A triptych rhythm of leaded panes, also visible above the bottle racks.
+ for(let i=0;i<9;i++){
+  const x=1.94*(i-4)
+  box(x-.94,x+.94,-9.88,-9.79,4.27,7.23,4)
+  box(x-.88,x+.88,-9.79,-9.77,4.34,7.16,75)
+  box(x-.94,x+.94,-9.8,-9.69,4.24,4.3,6)
+ }
+ for(let i=0;i<6;i++){
+  const y=.54+1.6*(i-2.5)
+  box(15.51,15.57,y-.76,y+.76,2.77,3.98,75)
+ }
+ for(const x of layout.podiums)for(let i=0;i<3;i++){
+  const w=.96-i*.19,d=.74-i*.19,z=.18*i
+  box(x-w,x+w,-.86-d,-.86+d,z,z+.146,4)
+  box(x-w,x+w,-.86-d,-.86+d,z+.146,z+.18,39)
+  for(const s of [-1,1]){
+   const y=-.86+s*d
+   box(x-w+.06,x+w-.06,y-.009,y+.009,z+.106,z+.124,17)
+   box(x+w*s-.009,x+w*s+.009,-.86-d+.06,-.86+d-.06,z+.106,z+.124,17)
+  }
+ }
+ // Two folded, counter-twisted blades on a concrete plinth. Each successive
+ // section rotates its broad face, leaving a narrow exposed bronze edge.
+ const [sx,sy]=layout.sculpture
+ box(sx-1.11,sx+1.11,sy-1.11,sy+1.11,-5,-4.88,4)
+ box(sx-1.2,sx+1.2,sy-1.2,sy+1.2,-4.88,-4.38,1)
+ box(sx-.8,sx+.8,sy-.8,sy+.8,-4.38,-4.32,4)
+ for(const s of [-1,1]){
+  const sections=[[.18,0,.43,0],[.57,.82,.39,.7],[.78,1.51,.59,1.28],[.48,2.08,.44,2.38],[.65,2.71,.47,3.01],[1,3.36,.135,3.69]]
+  let last
+  for(const [r,h,w,a] of sections){
+   const b=a*.92-.87,x=sx+s*r*cos(b),y=sy+s*r*sin(b)
+   const edge=(u,v)=>[x+u*cos(a)-v*sin(a),y+u*sin(a)+v*cos(a),-4.33+h*(s===1?1:.89)]
+   const pts=[edge(w,.061),edge(-w,.061),edge(-w,-.061),edge(w,-.061)]
+   if(last)for(let i=0;i<4;i++){
+    const j=(i+1)%4
+    quad(last[i],last[j],pts[j],pts[i],i%2?8:76)
+   }
+   last=pts
+  }
+  quad(...last,8)
+  for(const v of [-1,1]){
+   cylinder(sx+.94*s,sy+.94*v,-4.38,-4.34,.102,5)
+   cylinder(sx+.94*s,sy+.94*v,-4.34,-4.33,.069,17)
+  }
+ }
+ return out.subarray(0,end)
+}
+if(typeof module!=='undefined')module.exports=extendVenue
+
+;
 
 const $=i=>document.getElementById(i), c=$('view'),g=c.getContext('webgl2',{alpha:false,antialias:false});
 async function boot(){
@@ -3645,7 +4055,7 @@ void main(){
  }else if(I>=128){
    P.x+=swingMotion.x;
    if(I!=128+58)P.z+=swingMotion.y; // Keep the shadow on the floor.
- }else if(I>=40 && I!=58 && I!=100){
+ }else if(I>=40 && I<74 && I!=58){
    mat2 rotation=mat2(turn.x,turn.y,-turn.y,turn.x);
    float scale=length(turn);
    vec3 local=position/4096.;
@@ -3730,10 +4140,60 @@ vec3 fogLight(vec3 E,vec3 D,float len){
  }
  return wash.rgb*(shafts*(1.12+.6*wash.a)+.014*min(len,12.));
 }
+uniform vec2 glassCue; // Main beat within the phrase, smoothed intensity.
+#define mainBeat glassCue.x
+// Fixed lead tracery. The backlight travels behind the glass over 32 beats.
+vec3 leaded(vec3 p,float grain){
+ bool bar=p.x>12.;
+ float a=bar?p.y-.54:p.x;
+ float spacing=bar?1.6:1.94;
+ vec2 q=vec2(a/spacing,(p.z-(bar?3.375:5.75))/(bar?1.21:2.82));
+ float panel=floor(q.x+(bar?0.:.5));
+ q.x=fract(q.x+(bar?0.:.5))-.5;
+ q.y*=bar?.86:1.54;
+ q.x+=.12*sin(2.4*panel);
+ float r=length(q),angle=atan(q.y,q.x);
+ vec2 grid=vec2(r*5.25,angle*1.90986+.38*floor(r*5.25));
+ vec2 edge=abs(fract(grid)-.5);
+ float lead=1.-smoothstep(.428,.495,max(edge.x,edge.y));
+ float hue=hash(floor(grid)+panel*47.);
+ vec3 color=hue<.32?vec3(.023,.16,1.3):hue<.53?vec3(.8,.014,.134):
+            hue<.82?vec3(1.,.049,.009):vec3(1.,.48,.064);
+ float wave=.5+.5*cos(panel*.74-mainBeat*.19635);
+ float kick=pow(max(0.,cos(6.283185*mainBeat)),6.);
+ float bloom=smoothstep(.15,.97,wave);
+ color=mix(color,vec3(1.,.012,.012),(.38+.45*kick)*bloom*glassCue.y);
+ return color*lead*(.51+grain)*(.042+glassCue.y*(.24+bloom*(1.33+.67*kick)))+.007;
+}
+// Evening silhouettes in two planes, with individual lit windows and parallax.
+vec3 city(vec3 E,vec3 D,float t){
+ vec2 slope=D.xz/max(D.y,.075);
+ float horizon=exp(-abs(slope.y-.045)*4.6);
+ float clouds=noise(slope*vec2(4.,17.)+t*.009);
+ vec3 c=mix(vec3(.028,.069,.18),vec3(.87,.41,.26),horizon*.7);
+ c+=vec3(.11,.18,.27)*clouds;
+ for(int i=0;i<2;i++){
+  vec2 q=E.xz+slope*((i==0?106.:45.)+16.8-E.y);
+  float block=i==0?15.:12.;
+  float id=floor(q.x/block);
+  float h=(i==0?8.:2.)+hash(vec2(id,float(i)))*(i==0?13.:6.);
+  float u=fract(q.x/block);
+  float roof=h+step(.63,u)*step(u,.81)*1.6+step(.16,u)*step(u,.18)*4.;
+  vec2 win=q/vec2(1.9,2.4);
+  vec2 pane=fract(win);
+  vec3 wall=i==0?vec3(.105,.102,.164):vec3(.026,.039,.079);
+  float light=step(.73,hash(floor(win)))*step(.62,pane.x)*step(.49,pane.y)*step(q.y,h-1.);
+  wall+=light*vec3(.84,.44,.17);
+  c=mix(c,wall,1.-smoothstep(roof-.13,roof+.13,q.y));
+ }
+ return c;
+}
 float sq(vec2 v){return dot(v,v);}
 float sq(vec3 v){return dot(v,v);}
 void main(){
  int I=material&127;
+ int accent=I>=74&&I<100?I:0;
+ if(accent>0)I=5;
  if(I==100){frag=texture(marquee,st);return;}
  if(I==64)discard;
  if(pass==1 && (P.z<mirrorZ+.006||P.y< -10.||(mirrorZ==0.&&P.z>7.66))) discard;
@@ -3877,8 +4337,9 @@ async function unpack(name,unit=42,stride=0){
  if(!bytes.length||bytes.length%unit)throw Error('Damaged model '+name)
  return bytes
 }
-const [venue,props,cast,atlas,surface,detail,leather,furniture,finishMap]=await assets
+const [shell,props,cast,atlas,surface,detail,leather,furniture,finishMap]=await assets
 // Enamel sign on the front lip of the canopy. Use the existing static draw call.
+const venue=extendVenue(shell,Berlin.annex)
 const swingMesh=buildSwing(props,Haven.find(p=>p.model==='sofa_02'),Berlin.swing)
 const bytes=new Uint8Array(venue.length+swingMesh.length+6*14)
 bytes.set(venue)
@@ -4015,11 +4476,16 @@ function render(){
 }
 
 const actors=clubPeople(g,program,cast)
- function frame(cam,figures,t,beat,consoles,lift=0,lighting,panoBeat=0,panoPower=0,swing){
+ function frame(cam,figures,t,beat,consoles,lift=0,lighting,panoBeat=0,panoPower=0,swing,mainBeat=0){
   ;[x,y,z,yaw,pitch]=cam
   actors.prepare(figures,cam,t,beat,c.width/c.height,lift,lighting)
   g.useProgram(main);g.uniform3f(U('show'),t,beat,lift)
   g.uniform4f(U('swingMotion'),swing.x,swing.z,swing.s,swing.c)
+  const phase=mainBeat%64
+  // Leave the panes dark between phrases. Ramp up for the sweep and
+  // let the reflected colour decay over the last four beats.
+  const gate=Math.max(0,Math.min(1,phase/3,(32-phase)/4))
+  g.uniform2f(U('glassCue'),phase,gate*gate*(3-2*gate))
   g.uniform2f(U('panoRhythm'),panoBeat,panoPower)
   g.uniform4fv(U('wash'),lighting,0,4)
   g.uniform4fv(U('rig'),lighting,4,4)

@@ -93,6 +93,12 @@ function clubPeople(g,program,bytes){
   }else if(P.z<-.31){
    hot=vec3(1.,.22,.072);blue=vec3(.39,.29,.26);
    light=vec3(.28,.11,.08)+hot*max(.06,n.z+.21)+blue*cold;
+  }else if(P.y>12.){
+   hot=vec3(.11,.52,.67);blue=vec3(.59,.7,1.);
+   light=vec3(.25,.25,.3)+hot*stage+blue*cold;
+  }else if(P.x>11.4&&P.z>4.44){
+   hot=vec3(1.,.52,.23);blue=vec3(.92,.83,.76);
+   light=vec3(.39,.25,.17)+hot*stage+blue*cold;
   }else if(P.z>=8.){
    hot=vec3(.86,.093,.019);blue=vec3(1.,.59,.32);
    light=vec3(.34,.074,.061)+hot*stage+blue*cold*.91;
@@ -253,7 +259,7 @@ function clubPeople(g,program,bytes){
   seen.clear()
   for(const h of list){
    // The solid slab separates both dance floors, including reflected views.
-   if(berlin&&y> -10&&h.y> -10&&((z>=8&&h.z<5)||(z<7.6&&h.z>=8)))continue
+   if(berlin&&y<10&&h.y<10&&y> -10&&h.y> -10&&((z>=8&&h.z<5)||(z<7.6&&h.z>=8)))continue
    seen.add(h.id)
    const dx=h.x-x,dy=h.y-y,d=hypot(dx,dy)
    const passes=inView(h)

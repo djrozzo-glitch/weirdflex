@@ -7,7 +7,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2313101c'/%3E%3Cpath d='M4 23 10 9M12 23 18 9M20 23 26 9' stroke='%23d4ff39' stroke-width='5'/%3E%3C/svg%3E">
 <title>NEVER BEEN · An imaginary Berlin nightclub</title>
 <link rel="canonical" href="https://weirdflex.online/neverbeen/">
-<link rel="preload" as="script" href="club.js?v=d8d978eebdc5" fetchpriority="high">
+<link rel="preload" as="script" href="club.js?v=a97fa6095f47" fetchpriority="high">
 <link rel="preload" as="fetch" crossorigin href="berlin.bin?v=a464e5e1a373">
 <link rel="preload" as="fetch" crossorigin href="cast.bin?v=b503f225bde5">
 <link rel="preload" as="fetch" crossorigin href="berlin-props.bin?v=7040ccd45eb5">
@@ -588,6 +588,11 @@ input[type=range]::-moz-range-thumb{background:var(--color,#fff);border:none;bor
 #barMenu p{font-size:23px;font-weight:700;letter-spacing:-.04em;margin:12px 0 18px}
 #barList button{width:100%;height:64px;justify-content:flex-start;padding:0 12px;text-align:left;background:#ffffff06;margin-top:5px;border:1px solid var(--line)}
 #barList button:is(:hover,:focus-visible){border-color:var(--drink);background:#ffffff12}
+#scoops,#hand[data-kind="3"] #beaker,#hand[data-left="2"] #berry,#hand[data-left="1"] :is(#berry,#vanilla){display:none}
+#hand[data-kind="3"] #scoops{display:inline}
+#hand[data-kind="4"] #beaker{transform:translate(24px,60px) scale(.8,.64)}
+#barList [data-kind="3"] i{clip-path:polygon(5% 40%,14% 40%,15% 23%,30% 10%,50% 5%,72% 10%,86% 22%,88% 40%,96% 40%,75% 100%,25% 100%);background:linear-gradient(var(--drink) 40%,#fff 40% 50%,var(--drink) 50%)}
+#barList [data-kind="4"] i{height:16px}
 #barList span{flex:1}
 #barList small{display:block;color:#b8bbb5;margin-top:3px;font:12px var(--type)}
 #barList i{height:25px;width:19px;background:linear-gradient(#fff 10%,transparent 10% 22%,var(--drink) 22%);clip-path:polygon(0 0,100% 0,85% 100%,15% 100%)}
@@ -718,6 +723,7 @@ input[type=range]::-moz-range-thumb{background:var(--color,#fff);border:none;bor
    <clipPath id="inside"><path d="M37 24H174L158 190Q104 210 54 190Z"/></clipPath>
   </defs>
   <path fill="url(#leather)" d="M310 237L214 126Q209 80 165 61L103 197L194 290H310Z"/>
+  <g id="beaker">
   <g clip-path="url(#inside)">
    <rect id="liquid" x="30" y="36" width="150" height="180" fill="var(--drink)"/>
    <path fill="url(#glass)" d="M28 20H188V200H28Z"/>
@@ -728,13 +734,30 @@ input[type=range]::-moz-range-thumb{background:var(--color,#fff);border:none;bor
   </g>
   <ellipse cx="105" cy="24" rx="69" ry="17" fill="#271c32" stroke="#e0dfef" stroke-width="2"/>
   <ellipse id="surface" cx="105" cy="27" rx="62" ry="12" fill="var(--drink)" opacity=".55"/>
+  </g>
+  <g id="scoops">
+   <path d="M29 79L48 184Q104 208 164 184L183 79" fill="#efe6d5"/>
+   <path d="M31 87L46 172Q105 194 166 172L181 87" fill="#241926"/>
+   <ellipse cx="106" cy="80" rx="77" ry="18" fill="#472d30" stroke="#fff1d9" stroke-width="5"/>
+   <path d="M134 74L183 10Q197 -2 205 12L152 80" fill="#d5dddf"/>
+   <g id="vanilla">
+    <circle cx="82" cy="67" r="36" fill="#f3c395"/><path d="M49 66Q84 39 111 51Q77 12 49 66" fill="#fff1cf"/>
+   </g>
+   <g id="berry">
+    <circle cx="124" cy="47" r="41" fill="#e77180"/><path d="M87 36Q130 8 159 38Q132 -16 87 36" fill="#ffb5af"/>
+    <path d="M93 50L113 38M107 53L121 46M134 60L157 43" stroke="#c34e67" stroke-width="4"/>
+   </g>
+   <path d="M30 79Q98 111 182 79L172 120Q105 145 38 120Z" fill="#241926"/>
+   <path d="M31 79Q101 110 181 79" stroke="#fff1df" stroke-width="6"/>
+   <text x="66" y="126" fill="#ffa4a6" font-size="18" font-weight="900">EISBAR</text>
+  </g>
   <path d="M38 104Q65 105 73 125L67 138L50 138Q78 141 75 158L65 166Q83 169 78 187L55 194L28 176L18 128Z" fill="url(#leather)"/>
   <path d="M235 174L198 126L141 106Q119 97 113 113Q104 136 153 149L167 176L151 198L207 249Z" fill="url(#leather)" stroke="#785677"/>
   <path d="M186 242L239 179L316 219V294H208Z" fill="#100f1b"/>
   <path d="M197 250L250 185" stroke="var(--drink)" stroke-width="5"/>
  </svg>
  <div id="barControls">
-  <button id="order" hidden>Order drink <kbd>B</kbd></button>
+  <button id="order" hidden><span id="orderLabel">Order drink</span> <kbd>B</kbd></button>
   <button id="sip" hidden><span id="sipText"></span><kbd>R</kbd></button>
  </div>
  <div id="labels"></div>
@@ -840,7 +863,7 @@ input[type=range]::-moz-range-thumb{background:var(--color,#fff);border:none;bor
    if(!optional.has(path))optional.set(path,load(path).catch(error=>{optional.delete(path);throw error}))
    return optional.get(path)
   }))
-  await load('club.js?v=d8d978eebdc5')
+  await load('club.js?v=a97fa6095f47')
  })().catch(error=>{
   const status=document.getElementById('load')
   status.textContent='Could not load '+error.message

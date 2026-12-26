@@ -20,7 +20,27 @@ const BerlinLight=`
   float grainy=clamp(1.+(f-.5)*2.1+.36*(det-.5),.23,1.8);
   if(I==34||I==35||I==33)k=grainy;
   bool wing=P.y< -9.85&&P.y>=-17.2&&((P.z>=-.05&&P.z<3.75&&P.x> -6.75&&P.x<2.74)||(P.z>7.7&&abs(P.x-1.85)<3.8));
-  if(wing){
+  bool cafe=P.x>11.4&&P.y>=-9.&&P.y<=1.2&&(P.z>4.44||P.y< -6.55);
+  bool tower=P.y>12.15||(P.y>10.23&&P.z>7.72);
+  if(cafe){
+   vec3 cream=vec3(1.,.59,.31);
+   vec3 lamp=vec3(min(abs(P.x-13.25),abs(P.x-17.92)),mod(P.y+5.32,2.)-1.,P.z-6.73);
+   float pool=1./(.47+sq(lamp));
+   float caseLight=2.1/(.4+sq((P-vec3(18.86,-3.42,5.86))*vec3(1.,.54,1.)));
+   lit=vec3(.34,.26,.24)+cream*(2.5*pool+.9/(.8+sq(P.xz-vec2(20.8,6.1))))+vec3(.9,.76,.58)*caseLight;
+   if(P.y>.35)lit+=vec3(1.,.092,.033)*1.8/(.43+sq(P.xz-vec2(16.,6.25)));
+   if(P.y< -6.5)lit=vec3(.25,.2,.17)+cream*2.7/(.95+sq(vec2(P.y+8.66,P.z-1.6-.742*max(0.,P.x-13.4))));
+   c=m.rgb*lit*k*(.79+.21*abs(n.y));
+   if(I==39||I==6)c+=cream*.36*pow(max(0.,ray.z),8.);
+   haze=cream*.017*min(1.,dist*.13);
+  }else if(tower){
+   float sky=1./(.64+.17*sq(vec2(P.y-16.5,0.)));
+   lit=vec3(.18,.19,.28)+moon*(.31+1.6*sky)+vec3(1.,.42,.19)*2.1/(1.+sq(P.yz-vec2(16.6,5.46)));
+   lit+=vec3(.05,.87,.82)*1.4/(.7+sq(P.xz-vec2(9.3,1.7)));
+   c=m.rgb*k*lit;
+   if(I==5||I==6)c+=vec3(.09,.18,.24)*pow(max(0.,ray.y),3.);
+   haze=moon*.019*min(1.,dist*.08);
+  }else if(wing){
    bool upper=P.z>3.74;
    float z=upper?P.z-8.:P.z;
    float d=-10.-P.y;
@@ -142,6 +162,8 @@ const BerlinLight=`
    lit+=wash.rgb*dance*(.58+max(n.z,0.)*.83+pool*5.);
    lit+=vec3(.04,1.,.43)*6./(.83+sq(P-vec3(9.2,-10.,2.7)));
    lit+=moon*2./(1.+sq((P-vec3(-9.2,-10.,2.8))*vec3(.2,1.,1.)));
+   float backlight=.52+.48*cos(.38*P.x-.19635*mainBeat);
+   lit+=mix(ice,fire,backlight)*glassCue.y*2.75/(.91+sq(P.yz-vec2(-9.68,5.6)));
    lit*=.57+.43*max(n.z,abs(n.y));
    c=m.rgb*k*lit;
    if(I==4||I==5||I==6||I==10)c+=vec3(.13,.16,.22)*.68*pow(max(0.,ray.z),8.)+fire*.041*stage*max(0.,ray.y);
@@ -169,7 +191,7 @@ const BerlinLight=`
   // Keep the sofa mesh's baked seams and normal map under the leather grain.
   if(I==40){
    vec3 hide=texture(leather,p*.87).rgb;
-   vec3 dye=P.x>8.?vec3(.39,.052,.043):vec3(.118,.066,.059);
+   vec3 dye=cafe||tower?vec3(.032,.024,.036):P.x>8.?vec3(.39,.052,.043):vec3(.118,.066,.059);
    float crease=I==40?clamp(.24+1.62*sqrt(m.r),.28,1.3):1.;
    float sheen=pow(max(0.,dot(ray,normalize(vec3(.44,.55,.72)))),12.);
    c=lit*(dye*crease*(.16+2.35*hide.r*hide.r)+(.018+.17*sheen)*(1.-rough));
@@ -182,10 +204,33 @@ const BerlinLight=`
   if(I==29)c=vec3(4.5,5.,6.);
   if(I==30)c=vec3(.044,.52,3.35);
   if(I==60||I==63)c+=vec3(2.,.42,.09)*bulbPower;
+  if(accent==84)c=vec3(4.,.12,.25);
+  if(accent==74)c=city(E,D,t)*(.72+.38*f)+.018*lit;
+  if(accent==75)c=leaded(P,f);
+  if(accent==76){
+   float gleam=pow(abs(dot(ray,normalize(vec3(.3,-.6,.79)))),10.);
+   c=vec3(.014,.011,.016)*lit+vec3(.52,.28,.14)*gleam+moon*.29*pow(max(0.,1.+dot(n,D)),3.);
+  }
+  if(accent==77){
+   vec2 tile=p*3.2;
+   vec2 edge=abs(fract(tile)-.5);
+   float joint=smoothstep(.463,.5,max(edge.x,edge.y));
+   float glint=.5+.5*cos(9.*ray.x+6.*ray.y+3.*ray.z+.53*hash(floor(tile)));
+   c=lit*vec3(.65,.69,.74)*(.095+.16*glint+.06*det+.06*hash(floor(tile)))*(1.-.81*joint);
+  }
+  if(accent>=78&&accent<=83){
+   vec3 flavor=accent==78?vec3(.9,.19,.23):accent==79?vec3(.53,.73,.212):
+    accent==80?vec3(.92,.64,.34):accent==81?vec3(.27,.071,.036):accent==82?vec3(1.,.37,.014):vec3(.64,.095,.34);
+   c=flavor*(.39+.32*f+.13*det+.59*max(0.,dot(n,normalize(vec3(-.2,.65,.9)))));
+  }
   if(pass==1&&mirrorZ==0.&&E.y<12.25)c+=fogLight(E,D,dist)*.55;
   if(pass==2){
    c=smoke(c,E,P,t,show.z);
    c+=haze;
+   if(P.y< -6.&&P.z>2.&&P.z<7.6&&abs(P.x)<9.&&E.y> -8.){
+    float washThrough=glassCue.y*exp(-.51*sq(P.yz-vec2(-9.8,5.46)))*min(1.,dist*.085);
+    c+=washThrough*mix(ice,fire,.5+.5*cos(.38*P.x-.19635*mainBeat))*.13;
+   }
    if(E.y< -39.){
     for(int i=0;i<2;i++){
      vec3 to=vec3(i==0?-3.64:3.64,-42.,-.47)-E;

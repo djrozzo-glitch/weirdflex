@@ -51,7 +51,7 @@ void main(){
  }else if(I>=128){
    P.x+=swingMotion.x;
    if(I!=128+58)P.z+=swingMotion.y; // Keep the shadow on the floor.
- }else if(I>=40 && I!=58 && I!=100){
+ }else if(I>=40 && I<74 && I!=58){
    mat2 rotation=mat2(turn.x,turn.y,-turn.y,turn.x);
    float scale=length(turn);
    vec3 local=position/4096.;
@@ -136,10 +136,60 @@ vec3 fogLight(vec3 E,vec3 D,float len){
  }
  return wash.rgb*(shafts*(1.12+.6*wash.a)+.014*min(len,12.));
 }
+uniform vec2 glassCue; // Main beat within the phrase, smoothed intensity.
+#define mainBeat glassCue.x
+// Fixed lead tracery. The backlight travels behind the glass over 32 beats.
+vec3 leaded(vec3 p,float grain){
+ bool bar=p.x>12.;
+ float a=bar?p.y-.54:p.x;
+ float spacing=bar?1.6:1.94;
+ vec2 q=vec2(a/spacing,(p.z-(bar?3.375:5.75))/(bar?1.21:2.82));
+ float panel=floor(q.x+(bar?0.:.5));
+ q.x=fract(q.x+(bar?0.:.5))-.5;
+ q.y*=bar?.86:1.54;
+ q.x+=.12*sin(2.4*panel);
+ float r=length(q),angle=atan(q.y,q.x);
+ vec2 grid=vec2(r*5.25,angle*1.90986+.38*floor(r*5.25));
+ vec2 edge=abs(fract(grid)-.5);
+ float lead=1.-smoothstep(.428,.495,max(edge.x,edge.y));
+ float hue=hash(floor(grid)+panel*47.);
+ vec3 color=hue<.32?vec3(.023,.16,1.3):hue<.53?vec3(.8,.014,.134):
+            hue<.82?vec3(1.,.049,.009):vec3(1.,.48,.064);
+ float wave=.5+.5*cos(panel*.74-mainBeat*.19635);
+ float kick=pow(max(0.,cos(6.283185*mainBeat)),6.);
+ float bloom=smoothstep(.15,.97,wave);
+ color=mix(color,vec3(1.,.012,.012),(.38+.45*kick)*bloom*glassCue.y);
+ return color*lead*(.51+grain)*(.042+glassCue.y*(.24+bloom*(1.33+.67*kick)))+.007;
+}
+// Evening silhouettes in two planes, with individual lit windows and parallax.
+vec3 city(vec3 E,vec3 D,float t){
+ vec2 slope=D.xz/max(D.y,.075);
+ float horizon=exp(-abs(slope.y-.045)*4.6);
+ float clouds=noise(slope*vec2(4.,17.)+t*.009);
+ vec3 c=mix(vec3(.028,.069,.18),vec3(.87,.41,.26),horizon*.7);
+ c+=vec3(.11,.18,.27)*clouds;
+ for(int i=0;i<2;i++){
+  vec2 q=E.xz+slope*((i==0?106.:45.)+16.8-E.y);
+  float block=i==0?15.:12.;
+  float id=floor(q.x/block);
+  float h=(i==0?8.:2.)+hash(vec2(id,float(i)))*(i==0?13.:6.);
+  float u=fract(q.x/block);
+  float roof=h+step(.63,u)*step(u,.81)*1.6+step(.16,u)*step(u,.18)*4.;
+  vec2 win=q/vec2(1.9,2.4);
+  vec2 pane=fract(win);
+  vec3 wall=i==0?vec3(.105,.102,.164):vec3(.026,.039,.079);
+  float light=step(.73,hash(floor(win)))*step(.62,pane.x)*step(.49,pane.y)*step(q.y,h-1.);
+  wall+=light*vec3(.84,.44,.17);
+  c=mix(c,wall,1.-smoothstep(roof-.13,roof+.13,q.y));
+ }
+ return c;
+}
 float sq(vec2 v){return dot(v,v);}
 float sq(vec3 v){return dot(v,v);}
 void main(){
  int I=material&127;
+ int accent=I>=74&&I<100?I:0;
+ if(accent>0)I=5;
  if(I==100){frag=texture(marquee,st);return;}
  if(I==64)discard;
  if(pass==1 && (P.z<mirrorZ+.006||P.y< -10.||(mirrorZ==0.&&P.z>7.66))) discard;
@@ -283,8 +333,9 @@ async function unpack(name,unit=42,stride=0){
  if(!bytes.length||bytes.length%unit)throw Error('Damaged model '+name)
  return bytes
 }
-const [venue,props,cast,atlas,surface,detail,leather,furniture,finishMap]=await assets
+const [shell,props,cast,atlas,surface,detail,leather,furniture,finishMap]=await assets
 // Enamel sign on the front lip of the canopy. Use the existing static draw call.
+const venue=extendVenue(shell,Berlin.annex)
 const swingMesh=buildSwing(props,Haven.find(p=>p.model==='sofa_02'),Berlin.swing)
 const bytes=new Uint8Array(venue.length+swingMesh.length+6*14)
 bytes.set(venue)
@@ -421,11 +472,16 @@ function render(){
 }
 
 const actors=clubPeople(g,program,cast)
- function frame(cam,figures,t,beat,consoles,lift=0,lighting,panoBeat=0,panoPower=0,swing){
+ function frame(cam,figures,t,beat,consoles,lift=0,lighting,panoBeat=0,panoPower=0,swing,mainBeat=0){
   ;[x,y,z,yaw,pitch]=cam
   actors.prepare(figures,cam,t,beat,c.width/c.height,lift,lighting)
   g.useProgram(main);g.uniform3f(U('show'),t,beat,lift)
   g.uniform4f(U('swingMotion'),swing.x,swing.z,swing.s,swing.c)
+  const phase=mainBeat%64
+  // Leave the panes dark between phrases. Ramp up for the sweep and
+  // let the reflected colour decay over the last four beats.
+  const gate=Math.max(0,Math.min(1,phase/3,(32-phase)/4))
+  g.uniform2f(U('glassCue'),phase,gate*gate*(3-2*gate))
   g.uniform2f(U('panoRhythm'),panoBeat,panoPower)
   g.uniform4fv(U('wash'),lighting,0,4)
   g.uniform4fv(U('rig'),lighting,4,4)

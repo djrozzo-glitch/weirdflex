@@ -71,6 +71,7 @@
    <clipPath id="inside"><path d="M37 24H174L158 190Q104 210 54 190Z"/></clipPath>
   </defs>
   <path fill="url(#leather)" d="M310 237L214 126Q209 80 165 61L103 197L194 290H310Z"/>
+  <g id="beaker">
   <g clip-path="url(#inside)">
    <rect id="liquid" x="30" y="36" width="150" height="180" fill="var(--drink)"/>
    <path fill="url(#glass)" d="M28 20H188V200H28Z"/>
@@ -81,13 +82,30 @@
   </g>
   <ellipse cx="105" cy="24" rx="69" ry="17" fill="#271c32" stroke="#e0dfef" stroke-width="2"/>
   <ellipse id="surface" cx="105" cy="27" rx="62" ry="12" fill="var(--drink)" opacity=".55"/>
+  </g>
+  <g id="scoops">
+   <path d="M29 79L48 184Q104 208 164 184L183 79" fill="#efe6d5"/>
+   <path d="M31 87L46 172Q105 194 166 172L181 87" fill="#241926"/>
+   <ellipse cx="106" cy="80" rx="77" ry="18" fill="#472d30" stroke="#fff1d9" stroke-width="5"/>
+   <path d="M134 74L183 10Q197 -2 205 12L152 80" fill="#d5dddf"/>
+   <g id="vanilla">
+    <circle cx="82" cy="67" r="36" fill="#f3c395"/><path d="M49 66Q84 39 111 51Q77 12 49 66" fill="#fff1cf"/>
+   </g>
+   <g id="berry">
+    <circle cx="124" cy="47" r="41" fill="#e77180"/><path d="M87 36Q130 8 159 38Q132 -16 87 36" fill="#ffb5af"/>
+    <path d="M93 50L113 38M107 53L121 46M134 60L157 43" stroke="#c34e67" stroke-width="4"/>
+   </g>
+   <path d="M30 79Q98 111 182 79L172 120Q105 145 38 120Z" fill="#241926"/>
+   <path d="M31 79Q101 110 181 79" stroke="#fff1df" stroke-width="6"/>
+   <text x="66" y="126" fill="#ffa4a6" font-size="18" font-weight="900">EISBAR</text>
+  </g>
   <path d="M38 104Q65 105 73 125L67 138L50 138Q78 141 75 158L65 166Q83 169 78 187L55 194L28 176L18 128Z" fill="url(#leather)"/>
   <path d="M235 174L198 126L141 106Q119 97 113 113Q104 136 153 149L167 176L151 198L207 249Z" fill="url(#leather)" stroke="#785677"/>
   <path d="M186 242L239 179L316 219V294H208Z" fill="#100f1b"/>
   <path d="M197 250L250 185" stroke="var(--drink)" stroke-width="5"/>
  </svg>
  <div id="barControls">
-  <button id="order" hidden>Order drink <kbd>B</kbd></button>
+  <button id="order" hidden><span id="orderLabel">Order drink</span> <kbd>B</kbd></button>
   <button id="sip" hidden><span id="sipText"></span><kbd>R</kbd></button>
  </div>
  <div id="labels"></div>

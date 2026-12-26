@@ -17,8 +17,8 @@ for(const [i,[name,x,y,z]] of B.barStaff.entries()){
  const spot=[x-(end?0:2.2),y-(end?2.2:0),z]
  assert.equal(B.ground(...spot),z,name)
  move(...spot)
- for(const bad of [-1,3,'1',.5,null]){order(bad);assert.ok(!cup())}
- const kind=i%3
+ for(const bad of [-1,6,name==='Eisbar'?0:3,'1',.5,null]){order(bad);assert.ok(!cup())}
+ const kind=i%3+(name==='Eisbar'?3:0)
  order(kind)
  assert.deepEqual(cup(),{kind,left:3},name)
  if(!i)venue.join({name:'Late guest'},m=>guest.push(structuredClone(m)))

@@ -11,7 +11,7 @@ const move=(id,x,y,z)=>venue.recv(id,{t:'move',x,y,z,yaw:0})
 sit(a,0);assert.equal(person(a).seat,undefined)
 move(a,12.6,-2.14,0);venue.recv(a,{t:'order',kind:1})
 assert.equal(person(a).cup.left,3)
-assert.equal(B.seats.length,73)
+assert.equal(B.seats.length,79)
 for(const [name,count] of [['Main Floor',15],['Garderobe',9],['Swing',3]]){
  const added=B.seats.filter(s=>s.name===name)
  assert.equal(added.length,count)
@@ -93,5 +93,5 @@ for(let n=0;n<1200;n++){
   seen.add(s.id)
  }
 }
-assert.equal(seen.size,3)
-console.log('PASS 73 seats, shared swing, bar access, sitting with drinks and three NPC breaks')
+assert.equal(seen.size,4)
+console.log('PASS 79 seats, shared swing, bar access, sitting with drinks and four NPC breaks')

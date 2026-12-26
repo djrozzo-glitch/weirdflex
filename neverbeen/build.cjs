@@ -3,7 +3,7 @@ require('./pack.cjs')
 const read=file=>fs.readFileSync(__dirname+'/'+file,'utf8')
 const write=(file,data)=>fs.writeFileSync(__dirname+'/'+file,data)
 const url=file=>file+'?v='+crypto.createHash('sha256').update(fs.readFileSync(__dirname+'/'+file)).digest('hex').slice(0,12)
-const scripts=['berlin','berlin-light','score','main-light','haven','tracks','library','room','space','sound','rig','people','mixer','outings','look','live','geometry','swing','renderer']
+const scripts=['berlin','berlin-light','score','main-light','haven','tracks','library','room','space','sound','rig','people','mixer','outings','look','live','geometry','swing','annex','renderer']
 const styles=['live','mixer','berlin','techno'].map(s=>read(s+'.css')).join('\n')
 const assets=['berlin.bin','cast.bin','berlin-props.bin','ink.webp','surface.jpg','detail.jpg','leather.jpg','furniture.jpg','finish.jpg','murmur.mp3']
 let code=scripts.map(s=>read(s+'.js')).join('\n;\n')

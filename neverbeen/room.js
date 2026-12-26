@@ -188,7 +188,7 @@ const ClubRoom=(()=>{
    if(p.seat!=null&&['move','dance','booth','order','slide'].includes(m.t))return
    if(ground.barAt&&(m.t==='order'||m.t==='sip')){
     if(m.t==='order'){
-     if(!Number.isInteger(m.kind)||!ground.drinks[m.kind]||p.cup||!ground.barAt(p)){
+     if(p.cup||!ground.serves(ground.barAt(p),m.kind)){
       link.send({t:'blocked',message:'Order at the counter with an empty hand.'});return
      }
      p.cup={kind:m.kind,left:3}

@@ -1,6 +1,9 @@
 const assert=require('node:assert/strict'),B=require('./berlin.js')
 for(const x of [-9.5,0,9.5]){
- for(const y of [14,20,28])for(const z of [0,-5])assert.ok(Number.isNaN(B.ground(x,y,z)))
+ for(const y of [14,18,20,28])for(const z of [0,-5]){
+  if(x===9.5&&y===14&&z===0)assert.equal(B.ground(x,y,z),0) // Glass stairs, lower landing
+  else assert.ok(Number.isNaN(B.ground(x,y,z)))
+ }
 }
 assert.ok(!B.stops.some(([name])=>/Halle|Säule|Kantine/.test(name)))
 assert.ok(Number.isNaN(B.ground(0,-6,-5))||B.ground(0,-6,-5)!==-5)

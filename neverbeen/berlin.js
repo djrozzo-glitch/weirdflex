@@ -94,6 +94,47 @@ const Berlin=(()=>{
    return {x:length*s,z:length*(1-c),s,c}
   }
  }
+ // Shared dimensions for the three new flights, their meshes and collision steps.
+ const annex={
+  cafe:[13.4,19.4,-8.78,-6.54,0,4.45,25],
+  lower:[8.1,2.34,12.12,14.4,0,4,24],
+  upper:[2.34,8.1,14.52,16.8,4,8,24],
+  sofas:[[12,-2.6,4.45,0,1],[-.55,14.46,4,0,1]],
+  podiums:[-4.65,4.65],sculpture:[-5.4,-25]
+ }
+ function flight(x,[a,b,,,z,Z,count]){
+  const i=Math.max(0,Math.min(count,Math.ceil((x-a)/(b-a)*count)))
+  return z+(Z-z)*(i/count)
+ }
+ function cafeFloor(x,y){
+  if(x<11.68||x>20.96||y< -8.47||y>.66)return NaN
+  if(y< -6.13){
+   if(y> -6.9){
+    if(x<=13.14)return 0
+    return x>=19.68?4.45:NaN
+   }
+   return flight(x,annex.cafe)
+  }
+  if(Math.hypot(x-14.55,y+2)<.7||inside(x,y,19.95,-2.25,2.65,4.25)||inside(x,y,12,-2.6,1.04,2.75))return NaN
+  return 4.45
+ }
+ function towerFloor(x,y,z){
+  if(y>16.5||x>10.77||x< -.86)return NaN
+  // The upper return corridor crosses *over* the foot of the first flight.
+  if(y<14.76&&z>7.74){
+   if(y<10.55)return x>=5.16&&x<=6.38?8:NaN
+   if(x<5.16||y>11.8&&x<8.38)return NaN
+   return 8
+  }
+  if(y<12.5)return x>=8.4&&x<=10.32?0:NaN
+  if(x<2.34){
+   if(inside(x,y,-.55,14.46,1.04,2.75))return NaN
+   return 4
+  }
+  if(y<=14.16)return flight(x,annex.lower)
+  if(y>=14.76)return flight(x,annex.upper)
+  return NaN
+ }
  function ground(x,y,level=0,open=travel){
   if(level>8.25)level=0
   const u=Math.abs(x)
@@ -113,8 +154,14 @@ const Berlin=(()=>{
      if(Math.hypot(x-a,y-b)<1.76)return NaN
     return -5
    }
+   if(inside(x,y,...annex.sculpture,2.4,2.4))return NaN
    if(x< -11||y> -19.4&&Math.abs(x+9.2)>1.24||x>.6&&x<10.7&&y> -22.81)return NaN
    return -5
+  }
+  if(x>11.1&&level>=0&&(y< -6.13||level>4.24))return cafeFloor(x,y)
+  if((level>7.74&&y>9.6)||(level<.23&&y>11.05)||y>11.56){
+   const h=towerFloor(x,y,level)
+   return Math.abs(h-level)<.23?h:NaN
   }
   const wet=wcFloor(x,y,level,open)
   if(wet!==undefined)return wet
@@ -163,6 +210,10 @@ const Berlin=(()=>{
   for(const a of [-6.87,-3.6,1.6,6])if(inside(u,y,7.12,a,.86,.94))return NaN
   if(inside(u,y,5.42,-4.14,2.59,2.04)||inside(u,y,4.05,8.91,2.42,1.37)||
      inside(x,y,0,9.21,4.61,1.15))return NaN
+  for(const a of annex.podiums){
+   const edge=Math.min(.96-Math.abs(x-a),.74-Math.abs(y+.86))
+   if(edge>=0)return edge>=.38?.54:edge>=.19?.36:.18
+  }
   if(u<=6)return y>=8.1?.68:0
   if(u>6.98&&u<7.38&&y>=8.6)return NaN
   if(u>=7.17||y<8.71)return 0
@@ -187,15 +238,19 @@ const Berlin=(()=>{
   ['Garderobe','Coat check and garden access',0,-34,-5,0,.05],
   ['Steel stairs','From the foyer to the main floor',-9.2,-22,-5,0,.32],
   ['Main Floor','Main dance floor',0,-6,0,0,.19],
-  ['Eisbar','Right of the dance floor',12.23,-4.74,0,.16,.03],
+  ['Glasbar','Right of the dance floor',12.23,-4.74,0,.16,.03],
   ['Upstairs','Two flights above Main Floor',-3.9,-8.98,8,.28,.08],
   ['Garten','Through the side door by the cloakroom',17.1,-30,-5,0,.12],
   ...rooms.map((r,i)=>['WC · '+r.name,['Between the flights, at Klobar','At the rear of Upstairs'][i],
    cubicles[r.first+1].x,r.y-2.03*r.s,r.z,r.s<0?0:Math.PI,-.105]),
-  ['Gallery','Narrow stairs along the west wall',-8.68,-7.32,4,.72,-.31]
+  ['Gallery','Narrow stairs along the west wall',-8.68,-7.32,4,.72,-.31],
+  ['Eisbar','Up the stairs inside Glasbar',15,-5.24,4.45,.75,-.08],
+  ['Glass stairs','Behind the DJ · Main Floor to Upstairs',1.45,14.46,4,1.35,.17]
  ]
  function zone(x,y,z){
   if(z<0)return y< -38?0:x>11.5?6:Math.abs(x+9.2)<1.3&&y>=-23?2:1
+  if(x>11&&(z>0||y< -6.54))return 10
+  if(y>=12||z>7.74&&y>=10)return 11
   const room=washroom(x,y,z)
   if(room)return 7+room.index
   if(y>=-9.6&&(z===4||x< -9.13&&z>0))return 9
@@ -209,6 +264,8 @@ const Berlin=(()=>{
  }
  function wall(a,b){
   if(Math.abs(a.z-b.z)>2.35)return true
+  const za=zone(a.x,a.y,a.z),zb=zone(b.x,b.y,b.z)
+  if(za!==zb&&(za>=10||zb>=10))return true
   if((a.y< -38)!==(b.y< -38)&&Math.abs(a.x+(b.x-a.x)*(-38-a.y)/(b.y-a.y))>1.56)return true
   if(a.z<0&&b.z<0&&(a.x>11.5)!==(b.x>11.5)){
    return Math.abs(a.y+(b.y-a.y)*(11.5-a.x)/(b.x-a.x)+30)>1.8
@@ -226,6 +283,7 @@ const Berlin=(()=>{
   return false
  }
  function blend(x,y,z){
+  if(y>=12){const f=Math.max(0,Math.min(1,z/8));return f*f*(3-2*f)}
   if(z>=8&&y>=-10||z===8&&washroom(x,y,z))return 1
   if(z<=0||y>=-10)return 0
   // The landing holds an even mix. Use horizontal progress between risers.
@@ -242,11 +300,14 @@ const Berlin=(()=>{
    if(x>11.5)return [730,.18]
    return [14500*Math.pow(.045,-z/5),.57+.064*z]
   }
+  const area=zone(x,y,z)
+  if(area===10)return [1150,.21]
+  if(area===11)return [740,.16]
   if(x>11.2)return [4600,.39]
   const q=blend(x,y,z),far=Math.min(1,Math.hypot(x,9-y)/22)
   return [(18600-10200*far)*(1-q)+14700*q,(.69-.21*far)*(1-q)+.57*q]
  }
- const barStaff=[["Eisbar",14.82,-2.14,0,3],["Eisbar",14.82,3.38,0,0],["Upstairs",5.64,-1.2,8,5],["Upstairs",5.64,2.7,8,2],["Klobar",1.56,-11.33,0,4],["Garten",17.5,-15.91,-5,3]]
+ const barStaff=[["Glasbar",14.82,-2.14,0,3],["Glasbar",14.82,3.38,0,0],["Upstairs",5.64,-1.2,8,5],["Upstairs",5.64,2.7,8,2],["Klobar",1.56,-11.33,0,4],["Garten",17.5,-15.91,-5,3],["Eisbar",20.32,-2.25,4.45,5]]
  const guests=[]
  const add=(x,y,z,yaw,still=false)=>{
   if(ground(x,y,z)===z)guests.push([x,y,z,yaw,still])
@@ -298,6 +359,7 @@ const Berlin=(()=>{
  }
  stroll(-8.8,-25,-8.8,-8,1.19,3.7,5,null,true)
  stroll(-3,-29,14.1,-29,1.13,5,3.8)
+ for(const x of annex.podiums)add(x,-.86,.54,-x*.1)
  const places={
   wooden_picnic_table:[[14,-21.7,-5,1,0],[21.1,-26.07,-5,1,0]],
   painted_wooden_bench:[[-6.34,-12.83,0,0,1],[6.12,-16.63,4,-1.05,0]],
@@ -313,17 +375,24 @@ const Berlin=(()=>{
  for(const list of Object.values(places))for(const p of list)if(p[2]>=4){
   p[0]=5.3-p[0];p[1]=-27.2-p[1];p[2]+=4;p[3]*=-1;p[4]*=-1
  }
+ places.sofa_02.push(...annex.sofas)
  const props=assets=>assets.filter(a=>places[a.model]).map(a=>({...a,places:places[a.model]}))
  const lobby=(time,aspect)=>aspect<1?[-1.3,-51,-2.83,.09,-.09]:
   [-2.65+.25*Math.cos(time*.073),-57,-2.81,-.12+.008*Math.sin(time*.098),.095]
  const drinks=[
   ['Water','Sparkling mineral water','#55cfff'],
   ['Mate','Cold yerba mate','#f18543'],
-  ['Pils','Pale lager','#ffcc44']
+  ['Pils','Pale lager','#ffcc44'],
+  ['Gelato','Strawberry & vanilla','#ff9e9a'],
+  ['Espresso','Double shot','#a85a30'],
+  ['Mango','Mango smoothie','#ffb320']
  ]
+ function serves(at,kind){
+  return !!at&&Number.isInteger(kind)&&!!drinks[kind]&&(at==='Eisbar')===(kind>=3)
+ }
  function barAt({x,y,z}){
   for(const [name,bx,by,bz] of barStaff){
-   if(Math.abs(z-bz)>.1)continue
+   if(Math.abs(z-bz)>.1||name==='Eisbar'&&Math.abs(by-y)>2.17)continue
    const end=name==='Klobar'||name==='Garten'
    const depth=end?by-y:bx-x,along=Math.abs(end?bx-x:by-y)
    if(depth>.8&&depth<3.31&&along<=(end?1.5:2.86))return name
@@ -333,7 +402,7 @@ const Berlin=(()=>{
  // Each seat has a cushion centre, facing, and a clear point for standing up.
  const seats=[]
  function seat(name,x,y,z,yaw,height,reach,dy=0){
-  if(z===4){x=5.3-x;y=-27.2-y;z=8;yaw+=Math.PI;dy=-dy}
+  if(z===4&&name!=='Glass stairs'){x=5.3-x;y=-27.2-y;z=8;yaw+=Math.PI;dy=-dy}
   const X=x+Math.sin(yaw)*reach,Y=y+Math.cos(yaw)*reach+dy
   if(ground(X,Y,z)===z)seats.push({id:seats.length,name,x,y,z,yaw,height,X,Y})
  }
@@ -356,12 +425,14 @@ const Berlin=(()=>{
   seat(z<0?'Garderobe':'Main Floor',x+d*u+.18*v,y+d*v-.18*u,z,Math.atan2(v,-u),.53,.85)
  for(const d of [-.76,0,.76])
   seat('Swing',swing.x-.18,swing.y+d,0,-Math.PI/2,.53+swing.lift,1.1)
+ for(const [x,y,z] of annex.sofas)for(const d of [-.76,0,.76])
+  seat(z===4?'Glass stairs':'Eisbar',x+.18,y+d,z,Math.PI/2,.53,.88)
  function seatDistance(p,b){
   if(!b||Math.abs(p.z-b.z)>.1)return Infinity
   const d=Math.hypot(p.x-b.X,p.y-b.Y)
   return d<1.04&&Math.hypot(p.x-b.x,p.y-b.y)<1.72&&walkable(p.x,p.y,b.X,b.Y,b.z)?d:Infinity
  }
- Object.assign(ground,{deckHall,seats,seatDistance,spawn,wall,hallAt,wc,barAt,drinks})
- return {deckHall,seats,swing,seatDistance,door,wc,blend,hallAt,spawn,ground,walk,walkable,zone,stops,wall,acoustics,barAt,drinks,barStaff,guests,walkers,walkGuest,props,lobby}
+ Object.assign(ground,{deckHall,seats,seatDistance,spawn,wall,hallAt,wc,barAt,serves,drinks})
+ return {annex,serves,deckHall,seats,swing,seatDistance,door,wc,blend,hallAt,spawn,ground,walk,walkable,zone,stops,wall,acoustics,barAt,drinks,barStaff,guests,walkers,walkGuest,props,lobby}
 })()
 if(typeof module!=='undefined')module.exports=Berlin
