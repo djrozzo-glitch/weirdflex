@@ -125,6 +125,13 @@
       if (mode === 'guest') window.wfTrack('berghain_room_joined', {mode})
       resume()
     }
+    window.wfClubHost = () => {
+      if (!allowed || mode !== 'solo') return
+      flush('invite')
+      mode = 'host'
+      window.wfTrack('berghain_room_created', {mode})
+      resume()
+    }
     window.wfClubEnd = () => {
       if (!mode) return
       flush('leave')

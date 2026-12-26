@@ -17,7 +17,7 @@
 #lobby .choices button,#hero .together button,#enter{font-size:13px;border-radius:0}
 #lobby .hot,#session button.hot{background:var(--signal);color:#090b06;border-color:transparent;text-shadow:none}
 #lobby .hot:hover,#session button.hot:hover{background:#f6ffcc;color:black}
-#lobby #roam{clip-path:polygon(0 0,100% 0,100% calc(100% - 11px),calc(100% - 11px) 100%,0 100%);font-size:15px}
+#lobby #start{clip-path:polygon(0 0,100% 0,100% calc(100% - 11px),calc(100% - 11px) 100%,0 100%);font-size:15px}
 #hero .together button{background:#090a09bf;border:1px solid #ffffff50}
 #hero .together button:hover{background:#242822;border-color:var(--signal)}
 #floorline{position:relative;color:#e3e5e0;border-color:#ffffff60}
@@ -78,12 +78,12 @@
 #hudtop #booth:not(:disabled) svg{color:var(--signal)}
 #hudtop #booth:disabled{opacity:.42;cursor:default;background:#070906db;border-color:#dfe6d349}
 @media(max-width:1300px){
- #session:not(.solo) #where{top:calc(max(env(safe-area-inset-top),var(--pad)) + 53px);left:var(--pad);transform:none}
+ #session #where{top:calc(max(env(safe-area-inset-top),var(--pad)) + 53px);left:var(--pad);transform:none}
 }
 @media(max-width:820px){
  #hudtop #booth{position:absolute;top:51px;right:0;height:34px;font-size:11px}
  #hudtop #booth svg{display:none}
- #session:not(.solo) #where{max-width:calc(100% - 155px)}
+ #session #where{max-width:calc(100% - 155px)}
  #session.mixing #hudtop #booth{display:none}
 }
 
@@ -96,3 +96,27 @@
  #lobby{overflow-y:auto}
 }
 @media(max-width:650px){#lobby:not(.setup){background:linear-gradient(0deg,#060705f5,#060705b8 45%,transparent 73%)}}
+
+/* One entrance. The invite and the guest form share the same profile controls. */
+#profile{margin:0;padding:0;min-width:0;border:0}
+#hudtop #share{gap:6px;color:var(--signal);border-color:#d3ff3970}
+#share[aria-expanded=true]{background:#252c17}
+#inviteBox{max-height:calc(100dvh - max(var(--pad),env(safe-area-inset-top)) - 76px);overscroll-behavior:contain}
+#inviteBox h3{margin:0;color:var(--signal)}
+#inviteBox label{display:flex;justify-content:space-between;margin:16px 0 7px}
+#inviteBox small{font-size:13px;color:#d9dad3}
+#inviteBox #looks{justify-content:space-between;gap:6px}
+#inviteBox #looks button{flex-shrink:1;aspect-ratio:1;height:auto}
+#uploadNotice{margin-top:16px}
+#inviteBox #getLink,#copyCode{width:100%;margin-top:14px}
+#copyCode{justify-content:space-between;padding:0 12px;color:var(--signal);font:700 12px var(--type);text-transform:uppercase}
+#roomID{font-size:18px;color:var(--paper);letter-spacing:.08em;user-select:text}
+#inviteBox #roomLink{height:40px;font-size:14px}
+#inviteBox #network:not(:empty){margin-top:12px;color:var(--signal)}
+@media(max-width:820px){
+ #hudtop #share span{display:none}
+ #hudtop #share{margin-right:auto}
+ #hudtop #who{margin-right:0}
+ #hudtop #share svg{display:block}
+}
+@media(max-width:380px){#hudtop #share svg{display:none}}

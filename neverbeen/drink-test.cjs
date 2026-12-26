@@ -39,7 +39,7 @@ assert.equal(B.barAt({x:8,y:-8,z:0}),null)
 assert.equal(B.barAt({x:30,y:1,z:-5}),null)
 global.Berlin=B;global.Tracks=tracks
 const solo=[]
-const game=Room.solo({profile:{name:'Solo'},event:m=>solo.push(structuredClone(m))})
+const game=Room.connect({profile:{name:'Solo'},event:m=>solo.push(structuredClone(m))})
 queueMicrotask(()=>{
  game.send({t:'move',x:12.23,y:-4.74,z:0,yaw:0})
  game.send({t:'order',kind:1})

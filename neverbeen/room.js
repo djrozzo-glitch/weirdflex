@@ -309,48 +309,40 @@ const ClubRoom=(()=>{
    for(const [id,l] of links)if(id!==1&&clock()-l.seen>45000){leave(id);l.close()}
    if(changed){all({t:'poses',people:roster()});changed=false}
   }
-  return {join,recv,leave,tick,size:()=>people.size}
- }
- // One local visitor. Reuse the venue rules and deck clock without a room ID,
- // signaling, audio calls, heartbeat or any network transport.
- function solo({profile,event}){
-  const venue=authority(Tracks,Berlin.ground)
-  let id,done=false
-  queueMicrotask(()=>{
-   if(done)return
-   venue.join(profile,m=>{
-    if(done)return
-    if(m.t==='welcome'){
-     id=m.id
-     event({t:'joined',id,solo:true})
-    }else event(m)
-   })
-  })
-  return {
-   time:now,
-   send(m){if(!done&&id)venue.recv(id,m)},
-   add(name,bpm,bytes){
-    if(done||!id)return
-    ClubLibrary.add(name,bpm,bytes)
-    const song=Tracks.at(-1)
-    song.artist='My track'
-    event({t:'library',song})
-   },
-   stop(){done=true}
+  // Only the local session may attach the host's address and update their profile.
+  function publishHost(address,profile){
+   const host=people.get(1)
+   host.name=clean(profile.name,18)||'Host'
+   if(Number.isInteger(profile.style))host.style=clamp(profile.style,0,5)
+   links.get(1).address=address
+   snapshot()
   }
+  return {join,recv,leave,tick,publishHost,size:()=>people.size}
  }
- function connect({room,create,profile,event}){
-  let peer,conn,hub,id,delta=0,best=Infinity,done=false,ready=false,interval,deadline,retry,last=now()
+ // Enter immediately with a local authority. An invitation adds transport to
+ // that same authority so the clock, decks, seats and local player never reset.
+ function connect({room,profile,event}){
+  const hub=room===undefined?authority(Tracks,Berlin.ground):null
+  let peer,conn,id,delta=0,best=Infinity,done=false,ready=false,interval,deadline,retry,last=now()
+  let publishing=false
   const transfers=new Set()
-  const download=ClubLibrary.receiver(send,song=>tell('library',{song}))
-  const key='berlin-gallery-v3-'+room
+  const download=!hub&&ClubLibrary.receiver(send,song=>tell('library',{song}))
   const tell=(type,data={})=>{if(!done)event({t:type,...data})}
   function stop(){
    if(done)return
    done=true;clearTimeout(deadline);clearTimeout(retry);clearInterval(interval)
    try{conn?.close();peer?.destroy()}catch{}
   }
-  function fail(message){if(!done){stop();event({t:'error',message})}}
+  function fail(message){
+   if(done)return
+   if(hub){
+    if(!publishing)return
+    publishing=false;clearTimeout(deadline);deadline=null
+    const old=peer;peer=null
+    try{old?.destroy()}catch{}
+    tell('inviteError',{message})
+   }else{stop();event({t:'error',message})}
+  }
   function send(m){if(done)return
    if(hub)hub.recv(id,m)
    else if(conn?.open)conn.send(m)
@@ -368,7 +360,7 @@ const ClubRoom=(()=>{
     if(rtt<best+5){best=Math.min(best,rtt);delta=m.now-(last+m.sent)*.5}
     return
    }
-   if(m.t==='welcome'){id=m.id;delta=create?0:m.now-last}
+   if(m.t==='welcome'){id=m.id;delta=m.now-last}
    if(m.t==='state'&&id&&!ready){
     ready=true;clearTimeout(deadline)
     tell('joined',{id,room})
@@ -376,6 +368,7 @@ const ClubRoom=(()=>{
    if(ready)event(m)
   }
   function host(c){
+   if(done||!ready){c.close();return}
    if(hub.size()>=limit){c.on('open',()=>c.send({t:'error',message:'Room full. Limit 15 people'}));return}
    let guest=null
    const write=packet=>{if(c.open)c.send(packet)}
@@ -383,6 +376,7 @@ const ClubRoom=(()=>{
    const timer=setTimeout(()=>{if(!guest)c.close()},10000)
    function drop(){clearTimeout(timer);transfers.delete(transfer);if(guest){hub.leave(guest);guest=null}}
    c.on('data',m=>{
+    if(done)return
     if(!guest&&m?.t==='hello'){
      guest=hub.join(m.profile,msg=>{
       write(msg)
@@ -393,25 +387,37 @@ const ClubRoom=(()=>{
    })
    c.on('close',drop);c.on('error',drop)
   }
-  async function dial(){
+  async function dial(hostProfile){
+   const key='berlin-gallery-v3-'+room
    if(done)return
    if(globalThis.loadClubNetwork){
+    // A slow script load must not lock the invite button or restart a timed-out attempt.
+    const timer=deadline=setTimeout(()=>fail('Loading multiplayer timed out. Please try again.'),20000)
     try{await globalThis.loadClubNetwork()}
-    catch{fail('Could not load multiplayer. Try again or choose Free roam.');return}
-    if(done)return
+    catch{
+     if(timer===deadline)fail('Could not load multiplayer. Check your connection and try again.')
+     return
+    }
+    if(done||timer!==deadline)return
+    clearTimeout(timer)
    }
    try{
     if(!globalThis.Peer||!globalThis.RTCPeerConnection){fail('This browser does not support WebRTC. Try Chrome or Safari.');return}
-    peer=new Peer(create?key:undefined,{debug:0,secure:true})
+    const current=peer=new Peer(hub?key:undefined,{debug:0,secure:true})
     deadline=setTimeout(()=>fail('Connection failed. Check your code and network or try another browser.'),20500)
-    if(create)peer.on('connection',host)
+    if(hub)peer.on('connection',c=>current===peer?host(c):c.close())
     peer.on('open',()=>{
+     if(done||current!==peer)return
      clearTimeout(retry)
-     if(done||ready)return
-     if(create){
-      hub=authority(Tracks,Berlin.ground)
-      id=hub.join(profile,receive,undefined,peer.id);interval=setInterval(hub.tick,80)
+     if(ready){tell('signal',{online:true});return}
+     if(conn)return
+     if(hub){
+      ready=true;publishing=false;clearTimeout(deadline)
+      interval=setInterval(hub.tick,80)
+      tell('hosting',{room})
+      hub.publishHost(peer.id,hostProfile)
      }else{
+      last=now()
       conn=peer.connect(key,{serialization:'json',reliable:true})
       conn.on('open',()=>{
        conn.send({t:'hello',profile})
@@ -428,7 +434,7 @@ const ClubRoom=(()=>{
     })
     peer.on('disconnected',()=>{
      if(done)return
-     if(create&&ready){
+     if(hub&&ready&&current===peer){
       tell('signal',{online:false})
       const reconnect=()=>{if(done||!peer.disconnected)return
        try{peer.reconnect()}catch{}
@@ -436,23 +442,39 @@ const ClubRoom=(()=>{
       retry=setTimeout(reconnect,2000)
      }
     })
-    peer.on('open',()=>tell('signal',{online:true}))
     peer.on('error',e=>{
-     if(done||ready)return
+     if(done||ready||current!==peer)return
      fail(e.type==='peer-unavailable'?'Room not found. Check the code and ask the host to keep the tab open.':
-      e.type==='unavailable-id'?'Code already in use. Create a new room.':'Cannot reach PeerJS. Try again or switch networks.')
+      e.type==='unavailable-id'?'Code already in use. Try inviting again.':'Cannot reach PeerJS. Try again or switch networks.')
     })
    }catch{fail('Connection failed. Refresh the page.')}
   }
-  queueMicrotask(dial)
+  queueMicrotask(()=>{
+   if(done)return
+   if(!hub){dial();return}
+   hub.join(profile,m=>{
+    if(done)return
+    if(m.t==='welcome'){
+     id=m.id
+     tell('joined',{id,solo:true})
+    }else event(m)
+   })
+  })
+  function invite(hostProfile){
+   if(!hub||!id||done||ready||publishing)return
+   publishing=true
+   room=code()
+   dial(hostProfile)
+  }
   function add(name,bpm,bytes){
-   if(!hub||done||!ready)return
+   if(!hub||done||!id)return
    ClubLibrary.add(name,bpm,bytes)
+   if(!ready)Tracks.at(-1).artist='My track'
    for(const transfer of transfers)transfer.more()
    tell('library',{song:Tracks.at(-1)})
   }
-  return {send,stop,add,peer:()=>peer,time:()=>now()+delta}
+  return {send,stop,invite,add,peer:()=>peer,time:()=>now()+delta}
  }
- return {code,valid,limit,booth,near,consoles,position,advance,authority,solo,connect}
+ return {code,valid,limit,booth,near,consoles,position,advance,authority,connect}
 })()
 if(typeof module!=='undefined')module.exports=ClubRoom

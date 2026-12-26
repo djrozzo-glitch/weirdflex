@@ -92,23 +92,22 @@ function ClubLive({canvas,frame}){
   $('listen').querySelector('span').textContent=preview?'Stop preview':'Preview set'
  }
  $('listen').onclick=togglePreview
- function menu(create,code=''){
-  isHost=create;mode='setup'
-  $('setup').hidden=false;$('lobby').classList.add('setup');$('codeBox').hidden=create
-  $('door').textContent=create?'New room':'Join room'
-  $('enter').disabled=false;$('enter').textContent=create?'Open room':'Enter club'
-  $('policy').textContent=create?'Share the invite link with friends. Keep this tab open to host the party.':'Connect directly to the host via WebRTC. Only accept invites from people you know.'
+ function menu(code=''){
+  isHost=false;mode='setup'
+  $('setup').hidden=false;$('lobby').classList.add('setup')
+  $('enter').before($('profile'))
+  $('profile').disabled=false
+  $('enter').disabled=false;$('enter').textContent='Join friends'
   $('error').textContent='';$('code').value=code
  }
- $('roam').onclick=()=>{
+ $('start').onclick=()=>{
   if(session||mode!=='home')return
   if(preview)togglePreview()
   sound.open();sound.mute(muted)
   isHost=false
-  session=ClubRoom.solo({profile:{name:$('nick').value.trim()||'Guest',style},event:receive})
+  session=ClubRoom.connect({profile:{name:$('nick').value.trim()||'Guest',style},event:receive})
  }
- $('create').onclick=()=>menu(true)
- $('join').onclick=()=>menu(false)
+ $('join').onclick=()=>menu()
  function resetLink(){history.replaceState(null,'',location.pathname+location.search)}
  function cancel(){
   session?.stop();session=null;ClubLibrary.clear();mode='home';resetLink()
@@ -117,19 +116,24 @@ function ClubLive({canvas,frame}){
  $('cancel').onclick=cancel
  function parseCode(s){return s.trim().split('#room=').pop().toUpperCase().replace(/[\s-]/g,'')}
  function invited(){
-  if(location.hash.startsWith('#room=')&&!active){session?.stop();session=null;menu(false,parseCode(location.hash))}
+  if(location.hash.startsWith('#room=')&&!active){session?.stop();session=null;menu(parseCode(location.hash))}
  }
  invited();window.addEventListener('hashchange',invited)
+ function profile(fallback){
+  const name=$('nick').value.trim()
+  try{localStorage.setItem('phase-nick',name);localStorage.setItem('phase-fit',style)}catch{}
+  return {name:name||fallback,style}
+ }
  $('setup').onsubmit=e=>{
   e.preventDefault()
-  const room=isHost?ClubRoom.code():parseCode($('code').value)
+  if(session)return
+  const room=parseCode($('code').value)
   if(!ClubRoom.valid(room)){$('error').textContent='Enter the 10-character code or paste a link.';return}
-  const name=$('nick').value.trim()||'Guest '+room.slice(-3)
-  try{localStorage.setItem('phase-nick',name);localStorage.setItem('phase-fit',style)}catch{}
   if(preview)togglePreview()
   sound.open();sound.mute(muted)
   $('error').textContent='';$('enter').disabled=true;$('enter').textContent='Connecting…'
-  session=ClubRoom.connect({room,create:isHost,profile:{name,style},event:receive})
+  $('profile').disabled=true
+  session=ClubRoom.connect({room,profile:profile('Guest '+room.slice(-3)),event:receive})
  }
  let voice,lastNearby=''
  function voices({mic,pending,problem,near,talkers,connected}){
@@ -304,46 +308,54 @@ function ClubLive({canvas,frame}){
   if(opening&&id==='chatPanel'){
    $('showChat').classList.remove('unread');$('say').focus();$('messages').scrollTop=$('messages').scrollHeight
   }else $('say').blur()
-  if(opening&&id==='inviteBox')$('roomLink').select()
+  $('share').setAttribute('aria-expanded',String(!$('inviteBox').hidden))
  }
  function consoleOpen(on){
   if(on){panel();resetInput()}
   $('mixer').hidden=!on;$('session').classList.toggle('mixing',on)
  }
- function enter({room='',id,solo:local=false}){
-  solo=local
-  {
-   $('session').classList.toggle('solo',solo)
-   for(const name of ['share','who','voiceBtn','showChat'])$(name).hidden=solo
-   const title=solo?'My tracks':'Room tracks'
-   $('library').title=title;$('library').setAttribute('aria-label',title)
-   $('songs').querySelector('b').textContent=title
-   $('soloHelp').hidden=!solo;$('sharedHelp').hidden=solo
-   $('addSong').textContent=solo?'Add track':'Add to room'
-   $('instructions').firstElementChild.textContent=solo?'WASD · Move   G · Map':'WASD · Move   V · Voice'
+ function inviting(busy,message=''){
+  $('getLink').disabled=$('profile').disabled=busy
+  $('getLink').textContent=busy?'Connecting…':'Get invite link'
+  $('network').textContent=message
+ }
+ function social(room){
+  solo=!room
+  $('publish').hidden=!solo;$('inviteReady').hidden=solo
+  $('roomID').textContent=room
+  $('roomLink').value=solo?'':location.origin+location.pathname+'#room='+room
+  $('invitePrivacy').textContent=isHost?'Anyone with the link can join. Keep this tab open to host.':'Anyone with the link can join. Share it only with people you know.'
+  inviting(false)
+  for(const name of ['who','voiceBtn','showChat'])$(name).hidden=solo
+  const title=solo?'My tracks':'Room tracks'
+  $('library').title=title;$('library').setAttribute('aria-label',title)
+  $('songs').querySelector('b').textContent=title
+  $('soloHelp').hidden=!solo;$('sharedHelp').hidden=solo
+  $('addSong').textContent=solo?'Add track':'Add to room'
+  $('instructions').firstElementChild.textContent=solo?'WASD · Move   G · Map':'WASD · Move   V · Voice'
+  if(solo){
+   $('uploadNotice').before($('profile'))
+  }else{
+   lastNearby=''
+   voice=ClubVoice.create({session,id:myID,ac:sound.context(),ground:Berlin.ground,position:()=>self.dance?{...self,yaw:self.yaw+orbit}:self,update:voices,duck:sound.speech})
+   voiceVolume()
   }
+  library()
+ }
+ function enter({room='',id,solo:local=false}){
   autoTimer=setInterval(updateAuto,50)
-  window.wfClubStart?.(local ? 'solo' : isHost ? 'host' : 'guest')
+  window.wfClubStart?.(local ? 'solo' : 'guest')
   active=true;mode='play';myID=id;self=guest();self.style=style;cameraFloor=0
   hall=0;stages=[];lastZone=-2;sipUntil=0
   seatView=null;lowering=0;sitPending=false;lastPose='';nextSend=0;people=[];mix=null;dj=null;queue=[];returnSpot=null;boothRequestedUntil=0
   $('lobby').hidden=true;$('session').hidden=false
-  $('roomID').textContent=room
-  if(!solo)history.replaceState(null,'','#room='+room)
-  $('roomLink').value=solo?'':location.href
+  if(room)history.replaceState(null,'','#room='+room)
   $('messages').replaceChildren();$('showChat').classList.remove('unread')
-  $('say').value='';$('network').textContent='Anyone with this link can join. Share it only with people you know.'
+  $('say').value=''
   sound.start(now,true);sound.distance(self.x,self.y,self.z);resetInput()
-  lastNearby=''
-  voice=solo?null:ClubVoice.create({session,id,ac:sound.context(),ground:Berlin.ground,position:()=>self.dance?{...self,yaw:self.yaw+orbit}:self,update:voices,duck:sound.speech})
-  voiceVolume()
+  social(room)
   canvas.focus()
-  library()
-  if(solo){
-   toast(innerWidth<=720?'Walk straight in or tap the map to pick a floor.':'Walk straight to the entrance. G — map, E — decks.',4900)
-   return
-  }
-  toast(isHost?'Room open. Tap the code above to invite friends.':'You’re in. Press E to play a set.',4700)
+  toast(local?'Walk straight in. Invite friends anytime from the top left.':'You’re in. Use chat or enable your mic to talk nearby.',4700)
  }
  function leave(message){
   window.wfClubEnd?.()
@@ -354,12 +366,16 @@ function ClubLive({canvas,frame}){
   mixer.reset();sound.stop();sound.clear();ClubLibrary.clear();mixer.refresh();$('import').reset();$('fileStatus').textContent='';$('addSong').disabled=false;resetInput();panel();consoleOpen(false)
   remotes.clear();$('labels').replaceChildren();$('session').hidden=true;$('lobby').hidden=false
   $('msg').hidden=true
-  if(message){menu(isHost,isHost?'':room);$('error').textContent=message}
+  $('roomLink').value='';$('roomID').textContent=''
+  $('messages').replaceChildren();$('say').value=''
+  if(message){menu(room);$('error').textContent=message}
   else cancel()
  }
  function peers(players){
   for(const p of players){
    if(p.id===myID){
+    self.name=p.name;self.style=p.style
+    if(dj===myID)$('djName').textContent='DJ '+p.name
     if(p.seat!==self.seat){
      self.seat=p.seat;sitPending=false
      if(p.seat!=null){
@@ -441,13 +457,26 @@ function ClubLive({canvas,frame}){
  function receive(m){
   if(m.t==='error'){
    if(active)leave(m.message)
-   else{ClubLibrary.clear();session=null;menu(isHost,$('code').value);$('error').textContent=m.message}
+   else{ClubLibrary.clear();session=null;menu($('code').value);$('error').textContent=m.message}
   }
   if(m.t==='joined'){enter(m);return}
   if(!active)return
+  if(m.t==='inviteError'&&solo){
+   inviting(false,m.message)
+   if($('inviteBox').hidden)toast('Invite failed. Open Invite to try again.')
+   return
+  }
+  if(m.t==='hosting'&&solo){
+   isHost=true
+   social(m.room)
+   window.wfClubHost?.()
+   if($('inviteBox').hidden)toast('Your invite is ready. Tap Invite to share it.')
+   return
+  }
   if(m.t==='library'){library();if(m.song)toast((solo?'Added · ':'Added to room · ')+m.song.name);return}
   if(m.t==='signal'){
-   if(!m.online)toast('Connection to PeerJS lost. Waiting to reconnect.')
+   $('network').textContent=m.online?'':'Reconnecting. New friends may need to wait.'
+   if(!m.online)toast('Waiting to reconnect.')
    return
   }
   if(m.t==='doors')receiveDoors(m.doors)
@@ -530,11 +559,33 @@ function ClubLive({canvas,frame}){
   finally{if(session===origin)$('addSong').disabled=false}
  }
  $('share').onclick=()=>panel('inviteBox')
- $('who').onclick=()=>panel('roster')
- $('copy').onclick=async()=>{
-  try{await navigator.clipboard.writeText($('roomLink').value);panel();toast('Link copied')}
-  catch{$('roomLink').select();$('network').textContent='Copy the selected link manually.'}
+ $('closeInvite').onclick=()=>panel()
+ $('publish').onsubmit=e=>{
+  e.preventDefault()
+  if(!active||!solo||$('getLink').disabled)return
+  inviting(true)
+  session.invite(profile('Host'))
  }
+ $('who').onclick=()=>panel('roster')
+ async function copyInvite(code){
+  const link=$('roomLink'),origin=session
+  if(!link.value)return
+  try{
+   await navigator.clipboard.writeText(code?$('roomID').textContent:link.value)
+   if(session===origin)$('network').textContent=code?'Code copied':'Link copied'
+  }catch{
+   if(session!==origin)return
+   if(code){
+    const range=document.createRange()
+    range.selectNodeContents($('roomID'))
+    const selection=window.getSelection()
+    selection.removeAllRanges();selection.addRange(range)
+   }else link.select()
+   $('network').textContent='Copy the selected '+(code?'code':'link')+' manually.'
+  }
+ }
+ $('copy').onclick=()=>copyInvite(false)
+ $('copyCode').onclick=()=>copyInvite(true)
  $('showChat').onclick=()=>panel('chatPanel')
  $('closeChat').onclick=()=>panel()
  $('post').onsubmit=e=>{
@@ -543,7 +594,7 @@ function ClubLive({canvas,frame}){
   if(text){send({t:'say',text});$('say').value='';$('say').focus()}
  }
  $('quit').onclick=()=>{
-  $('exitHead').textContent=solo?'End free roam?':isHost?'End the party?':'Leave the club?'
+  $('exitHead').textContent=isHost?'End the party?':'Leave the club?'
   $('exitInfo').textContent=solo?'Your deck settings and imported tracks will be cleared.':isHost?'This will close the room for everyone.':'You can rejoin with the link while the room is open.'
   panel('confirm')
  }
@@ -647,7 +698,7 @@ function ClubLive({canvas,frame}){
    return
   }
   if(e.target.matches('input,select,textarea'))return
-  if(e.code==='Enter'&&e.target.closest('#mixer button'))return
+  if((e.code==='Enter'||e.code==='Space')&&e.target.closest('button'))return
   if(!$('barMenu').hidden&&/^Digit[1-3]$/.test(e.code)){
    if(!e.repeat)$('barList').children[Number(e.code.slice(-1))-1].click()
    return

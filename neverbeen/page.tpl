@@ -34,8 +34,8 @@
   <p>An imaginary Berlin nightclub inspired by stories from Berghain visitors and architectural research.</p>
   <p class="independent">Independent art project. No affiliation with or endorsement by Berghain OstGut GmbH.</p>
   <div class="choices">
-   <button class="hot" id="roam">Free roam<svg viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></button>
-   <div class="together"><button id="create"><svg><use href="#plus"/></svg>Create room</button>
+   <button class="hot" id="start">Enter the club<svg viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></button>
+   <div class="together">
    <button id="join"><svg><use href="#invite"/></svg>Join with code</button></div>
   </div>
  </main>
@@ -43,12 +43,14 @@
  <button id="listen"><svg><use href="#sound"/></svg><span>Preview set</span><i class="bars"></i></button></div>
  <form hidden id="setup">
   <button type="button" class="plain" id="cancel">Back</button>
-  <h2 id="door">New room</h2>
-  <label for="nick">Your name</label><input id="nick" placeholder="e.g. Rozzo" autocomplete="nickname" maxlength="18">
-  <div id="codeBox" hidden><label for="code">Code or link</label><input id="code" placeholder="Room code" autocapitalize="characters" autocomplete="off" spellcheck="false"></div>
-  <label>Look <span id="styleName"></span></label><div id="looks" role="group" aria-label="Choose your look"></div>
-  <button id="enter" class="hot" type="submit">Open room</button>
-  <small id="policy"></small><div id="error" role="alert"></div>
+  <h2>Join friends</h2>
+  <label for="code">Code or link</label><input id="code" placeholder="Room code" required autocapitalize="characters" autocomplete="off" spellcheck="false">
+  <fieldset id="profile">
+   <label for="nick">Your name</label><input id="nick" placeholder="Nickname (optional)" autocomplete="nickname" maxlength="18">
+   <label>Look <span id="styleName"></span></label><div id="looks" role="group" aria-label="Choose your look"></div>
+  </fieldset>
+  <button id="enter" class="hot" type="submit">Join friends</button>
+  <small>Connect directly to the host via WebRTC. Only accept invites from people you know.</small><div id="error" role="alert"></div>
  </form>
 </section>
 <section hidden id="session">
@@ -90,7 +92,7 @@
  </div>
  <div id="labels"></div>
  <div id="hudtop">
-  <button id="share" title="Invite friends"><svg><use href="#invite"/></svg><span id="roomID"></span></button>
+  <button id="share" aria-controls="inviteBox" aria-expanded="false" aria-label="Invite friends" title="Invite friends"><svg><use href="#invite"/></svg>Invite<span>friends</span></button>
   <button id="who" aria-label="Guest list"><svg><use href="#group"/></svg><span id="count"></span></button>
   <div class="break"></div>
    <button id="booth" disabled><svg><use href="#disc"/></svg><span>DJ booth</span><kbd>E</kbd></button>
@@ -100,7 +102,22 @@
   <button id="showChat" aria-label="Chat"><svg><use href="#chat"/></svg></button>
   <button id="quit" aria-label="Leave club"><svg><use href="#exit"/></svg></button>
  </div>
- <div id="inviteBox" class="pane" hidden><b>Invite friends</b><input readonly aria-label="Room link" id="roomLink"><button class="hot" id="copy">Copy link</button><small id="network"></small></div>
+ <section id="inviteBox" class="pane" hidden aria-labelledby="inviteTitle">
+  <div class="bar"><h3 id="inviteTitle">Invite friends</h3><button class="plain" id="closeInvite" aria-label="Close invite"><svg><use href="#x"/></svg></button></div>
+  <form id="publish">
+   <small>Friends can join you here, chat and take turns on the decks. Keep this tab open to host.</small>
+   <small id="uploadNotice">Guests receive a copy of any MP3s you add, including tracks already in this session.</small>
+   <button class="hot" id="getLink">Get invite link</button>
+  </form>
+  <div id="inviteReady" hidden>
+   <small>Share this link or give friends the code to enter under “Join with code”.</small>
+   <button id="copyCode" title="Copy code"><span id="roomID"></span> Copy code</button>
+   <input readonly aria-label="Room link" id="roomLink">
+   <button class="hot" id="copy">Copy link</button>
+   <small id="invitePrivacy"></small>
+  </div>
+  <small id="network" role="status"></small>
+ </section>
  <div id="roster" class="pane" hidden></div>
  <section id="voicePanel" class="pane" hidden aria-label="Proximity chat">
   <div class="bar"><b>Proximity chat</b><button class="plain" id="closeVoice" aria-label="Close voice chat"><svg><use href="#x"/></svg></button></div>
@@ -116,7 +133,7 @@
    <div id="catalog"></div>
    <form id="import">
     <small id="sharedHelp">Guests receive a copy of the MP3 over a direct connection. Only share music you have permission to share. Up to 3 files of 12 MB each, up to 6 minutes.</small>
-    <small hidden id="soloHelp">Tracks stay in this tab until you leave. Up to 3 MP3s of 12 MB each, up to 6 minutes.</small>
+    <small hidden id="soloHelp">Tracks stay private until you invite friends. Up to 3 MP3s of 12 MB each, up to 6 minutes.</small>
     <input id="mp3" aria-label="MP3 file" required type="file" accept=".mp3,audio/mpeg">
     <div class="bar"><label for="tempo">BPM</label><input id="tempo" type="number" step=".1" value="124" required min="50" max="240"><button class="hot" id="addSong">Add to room</button></div>
     <small id="fileStatus" role="status"></small>
@@ -156,7 +173,7 @@
  <div id="confirm" class="pane" hidden><h3 id="exitHead"></h3><p id="exitInfo"></p><div class="choices"><button id="stay">Stay</button><button id="leave" class="hot">Leave</button></div></div>
 </section>
 <div id="load" role="status"><b>NEVER BEEN</b> Opening the club…</div>
-<script src="/assets/wf-analytics.js?v=1" defer></script>
+<script src="/assets/wf-analytics.js?v=2" defer></script>
 <script>
  ;(async()=>{
   const load=(path,retry=false)=>new Promise((resolve,reject)=>{
