@@ -224,11 +224,13 @@ function ClubLive({canvas,frame}){
  }
 
  let sipUntil=0
+ const streams=new Float32Array(Berlin.wc.taps.length)
  function barHUD(third){
   const cup=self.cup,hand=$('hand')
   const bar=Berlin.barAt(self)
-  const hideOrder=self.seat!=null||!!cup||wall()<sipUntil||!bar
-  const label=bar==='Eisbar'?'Order':'Order drink'
+  const refill=Berlin.wc.tapAt(self)
+  const hideOrder=self.seat!=null||wall()<sipUntil||(!refill&&(!!cup||!bar))
+  const label=refill?'Refill water':bar==='Eisbar'?'Order':'Order drink'
   if(!hideOrder&&$('orderLabel').textContent!==label)$('orderLabel').textContent=label
   if($('order').hidden!==hideOrder)$('order').hidden=hideOrder
   if($('sip').hidden!==!cup)$('sip').hidden=!cup
@@ -245,7 +247,11 @@ function ClubLive({canvas,frame}){
   panels.push('floors','barMenu')
   $('order').onclick=()=>{
    const at=Berlin.barAt(self)
-   if(!active||!at||self.cup||held())return
+   if(!active||held()||wall()<sipUntil)return
+   if(Berlin.wc.tapAt(self)){
+    pose(true);send({t:'refill'});canvas.focus();return
+   }
+   if(!at||self.cup)return
    $('barTitle').textContent=at
    menuAt(at)
    panel('barMenu')
@@ -404,7 +410,7 @@ function ClubLive({canvas,frame}){
  function peers(players){
   for(const p of players){
    if(p.id===myID){
-    self.name=p.name;self.style=p.style
+    self.name=p.name;self.style=p.style;self.waterCup=p.waterCup
     if(self.ticket!==p.ticket){
      self.ticket=p.ticket
      $('stub').hidden=!p.ticket
@@ -429,14 +435,21 @@ function ClubLive({canvas,frame}){
      self.cup=p.cup
      if(p.cup){
       const {kind,left}=p.cup,[name,,color]=Berlin.drinks[kind]
-      if(!old)toast(name+' · Enjoy!',1400)
+      if(kind===0&&left===3&&p.refill&&now()-p.refill.at<1400){
+       toast('Water refilled',1400)
+       const rise=43*(3-(old?.left||0))
+       $('liquid').animate([{transform:'translateY('+rise+'px)'},{transform:'translateY(0)'}],850)
+       $('surface').animate([{opacity:0},{opacity:0,offset:.87},{opacity:.55}],850)
+      }
+      else if(!old)toast(name+' · Enjoy!',1400)
       $('sipText').textContent=name+(kind===3?' · Eat ':' · Sip ')+left+'/3'
       $('hand').dataset.kind=kind
       $('hand').dataset.left=left
       $('hand').style.setProperty('--drink',color)
       $('surface').style.opacity=left===3 ? .55 : 0
       $('liquid').setAttribute('y',String(36+(3-left)*43))
-     }else if(old)toast(old.kind===3?'Gelato finished':'Drink finished',1300)
+     }else if(old?.kind===0)toast('Empty cup · Refill at a WC sink',3000)
+     else if(old)toast(old.kind===3?'Gelato finished':'Drink finished',1300)
     }
     continue
    }
@@ -1024,7 +1037,12 @@ function ClubLive({canvas,frame}){
   else targetLight.set([.06,.15,.46,0,.76,0,0,.42])
   // Ease deck changes, including cue jumps and stops.
   for(let i=0;i<8;i++)lighting[i]+=(targetLight[i]-lighting[i])*(1-Math.exp(-dt*(i===4||i===5?4:14)))
-  frame(cam,figures,s,pulse??(power*Math.pow(.5+.5*cos(beat*2*PI),4)),consoleData,shutters,lighting,beats?.[1]??0,panoPower,swing,glassBeat)
+  streams.fill(0)
+  for(const {refill} of people)if(refill){
+   const age=time-refill.at
+   if(age>=0&&age<1300)streams[refill.tap]=Math.max(streams[refill.tap],1-age/1300)
+  }
+  frame(cam,figures,s,pulse??(power*Math.pow(.5+.5*cos(beat*2*PI),4)),consoleData,shutters,lighting,beats?.[1]??0,panoPower,swing,glassBeat,streams)
  }
  requestAnimationFrame(scene)
 }

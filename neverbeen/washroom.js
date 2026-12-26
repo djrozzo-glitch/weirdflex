@@ -33,7 +33,7 @@ function washrooms({rooms,cubicles,bay,front,island},{quad,box,cylinder,leaf}){
     B(a-.018,a+.018,d-.013,D+.013,2.55,3.29,iron)
    }
   }
-  function basin(x,X,d,s,count){
+  function basin({x,X,d,s,outlets}){
    // Folded sheet trough, sloping to a channel at its back.
    const D=d+s*.527
    const part=(a,b,u,v,h,H,m)=>B(a,b,Math.min(u,v),Math.max(u,v),h,H,m)
@@ -43,12 +43,13 @@ function washrooms({rooms,cubicles,bay,front,island},{quad,box,cylinder,leaf}){
    for(const a of [x,X-.027])part(a,a+.027,d,D,.68,.88,chrome)
    quad(p(x,d,.691),p(X,d,.691),p(X,D,.785),p(x,D,.785),steel)
    part(x+.031,X-.031,d,d+.041*s,.691,.708,seal)
-   for(let i=0;i<count;i++){
-    const a=x+(X-x)*(i+.5)/count
+   for(const {x:a,d:spout,id} of outlets){
+    // Materials 118–124 identify individual streams. Hidden until a refill.
+    post(a,spout,.735,1.056,.014,118+id)
     pipe(1,a,Math.min(d,d+s*.08),1.135,.08,.048,chrome,true)
     pipe(1,a,Math.min(d,d+s*.31),1.135,.31,.019,chrome)
-    post(a,d+.31*s,1.055,1.154,.021,chrome)
-    post(a,d+.31*s,1.055,1.075,.023,iron)
+    post(a,spout,1.055,1.154,.021,chrome)
+    post(a,spout,1.055,1.075,.023,iron)
     part(a+.19,a+.296,d,d+.093*s,1.07,1.29,plate)
     part(a+.215,a+.271,d+.071*s,d+.111*s,1.024,1.075,iron)
     part(a+.23,a+.255,d+.093*s,d+.096*s,1.12,1.23,seal)
@@ -150,6 +151,7 @@ function washrooms({rooms,cubicles,bay,front,island},{quad,box,cylinder,leaf}){
    B(A-.036,A+.076,d,D,z-.021,z+.021,iron)
   }
   B(upper?L:A-.119,upper?A+.154:R,d-.03,D+.03,h-.062,h,plate)
+  for(const b of r.basins)basin(b)
   if(upper){
    for(const a of [L,R-.049]){
     B(a,a+.049,.24,4.212,.09,1.013,lining)
@@ -160,7 +162,7 @@ function washrooms({rooms,cubicles,bay,front,island},{quad,box,cylinder,leaf}){
    B(u+.008,v-.008,d-.17,d+.17,.043,2.53,steel)
    transom(u,v,d-.168,d+.168)
    for(const a of [u-.011,v-.039])B(a,a+.05,d-.183,d+.183,0,2.53,plate)
-   for(const s of [-1,1])basin(u,v,d+.17*s,s,2)
+
    // Radiator connected to ceiling risers, warm bulkhead above.
    for(let i=0;i<19;i++)B(R-.194,R-.04,1.15+.09*i,1.196+.09*i,.175,.84,steel)
    for(const t of [1.01,2.957])post(R-.105,t,.172,3.346,.024,chrome)
@@ -177,7 +179,7 @@ function washrooms({rooms,cubicles,bay,front,island},{quad,box,cylinder,leaf}){
    for(let i=-2;i<=2;i++)B(R-.166,R-.14,1.85,2.15,2.033+i*.056,2.047+i*.056,brass)
   }else{
    B(-2.772,.412,.255,.338,.126,2.481,steel)
-   basin(-2.756,.402,.337,1,3)
+
    for(let i=0;i<3;i++){
     const a=-2.708+i*1.044
     B(a,a+.972,.34,.379,1.395,2.393,plate)

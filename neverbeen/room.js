@@ -200,11 +200,20 @@ const ClubRoom=(()=>{
     changed=true;tick();return
    }
    if(p.seat!=null&&['move','dance','booth','order','slide'].includes(m.t))return
+   if(m.t==='refill'&&wc){
+    const tap=wc.tapAt(p)
+    if(!tap||stages.some(s=>s.dj===id)||t-(link.lastSip??-Infinity)<650)return
+    p.cup={kind:0,left:3}
+    p.refill={tap:tap.id,at:t}
+    changed=true;tick();return
+   }
    if(ground.barAt&&(m.t==='order'||m.t==='sip')){
     if(m.t==='order'){
      if(p.cup||!ground.serves(ground.barAt(p),m.kind)){
       link.send({t:'blocked',message:'Order at the counter with an empty hand.'});return
      }
+     delete p.refill
+     if(m.kind===0)p.waterCup=true
      p.cup={kind:m.kind,left:3}
     }else{
      if(!p.cup||t-(link.lastSip??-Infinity)<650)return

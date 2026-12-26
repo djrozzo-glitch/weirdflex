@@ -11,7 +11,7 @@ layout(location=4) in vec3 offset;
 layout(location=5) in vec2 turn;
 uniform vec3 eye,rightV,upV,front;
 
-uniform highp vec3 show;uniform highp float slide[12];
+uniform highp vec3 show;uniform highp float slide[12],streams[7];
 uniform vec4 consoleData[3];
 uniform bool gardenRig;
 uniform vec4 swingMotion;
@@ -21,7 +21,14 @@ void main(){
  st=uv0;P=position/480.;N=normal/126.;int I=int(index);
  if(I>=94&&I<=97)P.xy+=vec2(.055,.027)*sin(2.4*P.z+P.x+show.x*1.22);
  // Opaque panels carry door number and travel instead of texture coordinates.
- if((I<36||I>=101&&I<=119)&&st.x>0.02){
+ if(I>=118&&I<=124){
+  float remaining=streams[I-118];
+  if(remaining<=0.){gl_Position=vec4(2.,2.,2.,1.);return;}
+  float spout=P.z>4.?9.055:1.055;
+  P.z=mix(spout,P.z,smoothstep(0.,.11,1.-remaining));
+  P.z-=.32*(1.-smoothstep(0.,.12,remaining))*smoothstep(spout-.13,spout,P.z);
+ }
+ if((I<36||I>=102&&I<=117)&&st.x>0.02){
   int doorId=clamp(int(round(st.x*32.))-1,0,11);
   P.x+=(st.y-.5)*3.*slide[doorId];
  }
@@ -215,7 +222,13 @@ float sq(vec3 v){return dot(v,v);}
 void main(){
  int I=material&127;
  if(I==100){frag=texture(marquee,st);return;}
- int accent=I>=74&&I<120?I:0;
+ if(I>=118&&I<=124){
+  float ripple=sin(P.z*84.+show.x*33.)*.08+sin(P.z*139.+show.x*56.)*.055;
+  float glint=.32+.57*pow(abs(N.x+.12),4.)+ripple;
+  frag=vec4(mix(vec3(.29,.42,.49),vec3(.91,.97,1.),glint),1.);
+  return;
+ }
+ int accent=I>=74&&I<118?I:0;
  if(accent>0)I=5;
  if(I==64)discard;
  if(pass==1 && (P.z<mirrorZ+.006||P.y< -10.||(mirrorZ==0.&&P.z>7.66))) discard;
@@ -505,7 +518,7 @@ function render(){
 }
 
 const actors=clubPeople(g,program,cast)
- function frame(cam,figures,t,beat,consoles,lift=0,lighting,panoBeat=0,panoPower=0,swing,mainBeat=0){
+ function frame(cam,figures,t,beat,consoles,lift=0,lighting,panoBeat=0,panoPower=0,swing,mainBeat=0,streams){
   ;[x,y,z,yaw,pitch]=cam
   actors.prepare(figures,cam,t,beat,c.width/c.height,lift,lighting)
   g.useProgram(main);g.uniform3f(U('show'),t,beat,lift)
@@ -520,6 +533,7 @@ const actors=clubPeople(g,program,cast)
   g.uniform4fv(U('rig'),lighting,4,4)
   if(consoles)g.uniform4fv(U('consoleData[0]'),consoles)
   g.uniform1fv(U('slide[0]'),Berlin.wc.travel)
+  g.uniform1fv(U('streams[0]'),streams)
   render()
  }
  onresize=resize;resize();ClubLive({canvas:c,frame})

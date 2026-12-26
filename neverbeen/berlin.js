@@ -82,7 +82,32 @@ const Berlin=(()=>{
   const dark=[.21,.237,.147][r.index]
   return [cutoff*Math.pow(low/cutoff,t)*(1-.56*sealed),(gain+(dark-gain)*t)*(1-.35*sealed)]
  }
- const wc={island,bay,front,rooms,cubicles,travel,closing,nearDoor,threshold,stall,washroom}
+ // One set of tap positions for rendering, prompts and room authority.
+ const taps=[]
+ function basin(room,x,X,d,s,count){
+  const outlets=[]
+  for(let i=0;i<count;i++){
+   const tap={id:taps.length,x:x+(X-x)*(i+.5)/count,d:d+.31*s,s,room}
+   taps.push(tap);outlets.push(tap)
+  }
+  return {x,X,d,s,outlets}
+ }
+ rooms[0].basins=[basin(0,-2.756,.402,.337,1,3)]
+ rooms[1].basins=[-1,1].map(s=>basin(1,island.x-island.w/2,island.x+island.w/2,island.d+.17*s,s,2))
+ function tapAt(p){
+  if(!p.waterCup||p.seat!=null||p.cup&&(p.cup.kind!==0||p.cup.left>=3))return null
+  const r=washroom(p.x,p.y,p.z)
+  if(!r)return null
+  let best=null,dd=1.14**2
+  for(const tap of taps){
+   if(tap.room!==r.index)continue
+   const gap=(depth(r,p.y)-tap.d)*tap.s
+   const dist=(tap.x-p.x)**2+gap*gap
+   if(gap>.25&&dist<dd){best=tap;dd=dist}
+  }
+  return best
+ }
+ const wc={taps,tapAt,island,bay,front,rooms,cubicles,travel,closing,nearDoor,threshold,stall,washroom}
 
  // Sofa 02 faces local -Y. Use the same rotations for the mesh, seats and footprint.
  const couches=[

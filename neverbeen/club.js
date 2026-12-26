@@ -82,7 +82,32 @@ const Berlin=(()=>{
   const dark=[.21,.237,.147][r.index]
   return [cutoff*Math.pow(low/cutoff,t)*(1-.56*sealed),(gain+(dark-gain)*t)*(1-.35*sealed)]
  }
- const wc={island,bay,front,rooms,cubicles,travel,closing,nearDoor,threshold,stall,washroom}
+ // One set of tap positions for rendering, prompts and room authority.
+ const taps=[]
+ function basin(room,x,X,d,s,count){
+  const outlets=[]
+  for(let i=0;i<count;i++){
+   const tap={id:taps.length,x:x+(X-x)*(i+.5)/count,d:d+.31*s,s,room}
+   taps.push(tap);outlets.push(tap)
+  }
+  return {x,X,d,s,outlets}
+ }
+ rooms[0].basins=[basin(0,-2.756,.402,.337,1,3)]
+ rooms[1].basins=[-1,1].map(s=>basin(1,island.x-island.w/2,island.x+island.w/2,island.d+.17*s,s,2))
+ function tapAt(p){
+  if(!p.waterCup||p.seat!=null||p.cup&&(p.cup.kind!==0||p.cup.left>=3))return null
+  const r=washroom(p.x,p.y,p.z)
+  if(!r)return null
+  let best=null,dd=1.14**2
+  for(const tap of taps){
+   if(tap.room!==r.index)continue
+   const gap=(depth(r,p.y)-tap.d)*tap.s
+   const dist=(tap.x-p.x)**2+gap*gap
+   if(gap>.25&&dist<dd){best=tap;dd=dist}
+  }
+  return best
+ }
+ const wc={taps,tapAt,island,bay,front,rooms,cubicles,travel,closing,nearDoor,threshold,stall,washroom}
 
  // Sofa 02 faces local -Y. Use the same rotations for the mesh, seats and footprint.
  const couches=[
@@ -1338,11 +1363,20 @@ const ClubRoom=(()=>{
     changed=true;tick();return
    }
    if(p.seat!=null&&['move','dance','booth','order','slide'].includes(m.t))return
+   if(m.t==='refill'&&wc){
+    const tap=wc.tapAt(p)
+    if(!tap||stages.some(s=>s.dj===id)||t-(link.lastSip??-Infinity)<650)return
+    p.cup={kind:0,left:3}
+    p.refill={tap:tap.id,at:t}
+    changed=true;tick();return
+   }
    if(ground.barAt&&(m.t==='order'||m.t==='sip')){
     if(m.t==='order'){
      if(p.cup||!ground.serves(ground.barAt(p),m.kind)){
       link.send({t:'blocked',message:'Order at the counter with an empty hand.'});return
      }
+     delete p.refill
+     if(m.kind===0)p.waterCup=true
      p.cup={kind:m.kind,left:3}
     }else{
      if(!p.cup||t-(link.lastSip??-Infinity)<650)return
@@ -3095,11 +3129,13 @@ function ClubLive({canvas,frame}){
  }
 
  let sipUntil=0
+ const streams=new Float32Array(Berlin.wc.taps.length)
  function barHUD(third){
   const cup=self.cup,hand=$('hand')
   const bar=Berlin.barAt(self)
-  const hideOrder=self.seat!=null||!!cup||wall()<sipUntil||!bar
-  const label=bar==='Eisbar'?'Order':'Order drink'
+  const refill=Berlin.wc.tapAt(self)
+  const hideOrder=self.seat!=null||wall()<sipUntil||(!refill&&(!!cup||!bar))
+  const label=refill?'Refill water':bar==='Eisbar'?'Order':'Order drink'
   if(!hideOrder&&$('orderLabel').textContent!==label)$('orderLabel').textContent=label
   if($('order').hidden!==hideOrder)$('order').hidden=hideOrder
   if($('sip').hidden!==!cup)$('sip').hidden=!cup
@@ -3116,7 +3152,11 @@ function ClubLive({canvas,frame}){
   panels.push('floors','barMenu')
   $('order').onclick=()=>{
    const at=Berlin.barAt(self)
-   if(!active||!at||self.cup||held())return
+   if(!active||held()||wall()<sipUntil)return
+   if(Berlin.wc.tapAt(self)){
+    pose(true);send({t:'refill'});canvas.focus();return
+   }
+   if(!at||self.cup)return
    $('barTitle').textContent=at
    menuAt(at)
    panel('barMenu')
@@ -3275,7 +3315,7 @@ function ClubLive({canvas,frame}){
  function peers(players){
   for(const p of players){
    if(p.id===myID){
-    self.name=p.name;self.style=p.style
+    self.name=p.name;self.style=p.style;self.waterCup=p.waterCup
     if(self.ticket!==p.ticket){
      self.ticket=p.ticket
      $('stub').hidden=!p.ticket
@@ -3300,14 +3340,21 @@ function ClubLive({canvas,frame}){
      self.cup=p.cup
      if(p.cup){
       const {kind,left}=p.cup,[name,,color]=Berlin.drinks[kind]
-      if(!old)toast(name+' · Enjoy!',1400)
+      if(kind===0&&left===3&&p.refill&&now()-p.refill.at<1400){
+       toast('Water refilled',1400)
+       const rise=43*(3-(old?.left||0))
+       $('liquid').animate([{transform:'translateY('+rise+'px)'},{transform:'translateY(0)'}],850)
+       $('surface').animate([{opacity:0},{opacity:0,offset:.87},{opacity:.55}],850)
+      }
+      else if(!old)toast(name+' · Enjoy!',1400)
       $('sipText').textContent=name+(kind===3?' · Eat ':' · Sip ')+left+'/3'
       $('hand').dataset.kind=kind
       $('hand').dataset.left=left
       $('hand').style.setProperty('--drink',color)
       $('surface').style.opacity=left===3 ? .55 : 0
       $('liquid').setAttribute('y',String(36+(3-left)*43))
-     }else if(old)toast(old.kind===3?'Gelato finished':'Drink finished',1300)
+     }else if(old?.kind===0)toast('Empty cup · Refill at a WC sink',3000)
+     else if(old)toast(old.kind===3?'Gelato finished':'Drink finished',1300)
     }
     continue
    }
@@ -3895,7 +3942,12 @@ function ClubLive({canvas,frame}){
   else targetLight.set([.06,.15,.46,0,.76,0,0,.42])
   // Ease deck changes, including cue jumps and stops.
   for(let i=0;i<8;i++)lighting[i]+=(targetLight[i]-lighting[i])*(1-Math.exp(-dt*(i===4||i===5?4:14)))
-  frame(cam,figures,s,pulse??(power*Math.pow(.5+.5*cos(beat*2*PI),4)),consoleData,shutters,lighting,beats?.[1]??0,panoPower,swing,glassBeat)
+  streams.fill(0)
+  for(const {refill} of people)if(refill){
+   const age=time-refill.at
+   if(age>=0&&age<1300)streams[refill.tap]=Math.max(streams[refill.tap],1-age/1300)
+  }
+  frame(cam,figures,s,pulse??(power*Math.pow(.5+.5*cos(beat*2*PI),4)),consoleData,shutters,lighting,beats?.[1]??0,panoPower,swing,glassBeat,streams)
  }
  requestAnimationFrame(scene)
 }
@@ -4267,7 +4319,7 @@ function washrooms({rooms,cubicles,bay,front,island},{quad,box,cylinder,leaf}){
     B(a-.018,a+.018,d-.013,D+.013,2.55,3.29,iron)
    }
   }
-  function basin(x,X,d,s,count){
+  function basin({x,X,d,s,outlets}){
    // Folded sheet trough, sloping to a channel at its back.
    const D=d+s*.527
    const part=(a,b,u,v,h,H,m)=>B(a,b,Math.min(u,v),Math.max(u,v),h,H,m)
@@ -4277,12 +4329,13 @@ function washrooms({rooms,cubicles,bay,front,island},{quad,box,cylinder,leaf}){
    for(const a of [x,X-.027])part(a,a+.027,d,D,.68,.88,chrome)
    quad(p(x,d,.691),p(X,d,.691),p(X,D,.785),p(x,D,.785),steel)
    part(x+.031,X-.031,d,d+.041*s,.691,.708,seal)
-   for(let i=0;i<count;i++){
-    const a=x+(X-x)*(i+.5)/count
+   for(const {x:a,d:spout,id} of outlets){
+    // Materials 118–124 identify individual streams. Hidden until a refill.
+    post(a,spout,.735,1.056,.014,118+id)
     pipe(1,a,Math.min(d,d+s*.08),1.135,.08,.048,chrome,true)
     pipe(1,a,Math.min(d,d+s*.31),1.135,.31,.019,chrome)
-    post(a,d+.31*s,1.055,1.154,.021,chrome)
-    post(a,d+.31*s,1.055,1.075,.023,iron)
+    post(a,spout,1.055,1.154,.021,chrome)
+    post(a,spout,1.055,1.075,.023,iron)
     part(a+.19,a+.296,d,d+.093*s,1.07,1.29,plate)
     part(a+.215,a+.271,d+.071*s,d+.111*s,1.024,1.075,iron)
     part(a+.23,a+.255,d+.093*s,d+.096*s,1.12,1.23,seal)
@@ -4384,6 +4437,7 @@ function washrooms({rooms,cubicles,bay,front,island},{quad,box,cylinder,leaf}){
    B(A-.036,A+.076,d,D,z-.021,z+.021,iron)
   }
   B(upper?L:A-.119,upper?A+.154:R,d-.03,D+.03,h-.062,h,plate)
+  for(const b of r.basins)basin(b)
   if(upper){
    for(const a of [L,R-.049]){
     B(a,a+.049,.24,4.212,.09,1.013,lining)
@@ -4394,7 +4448,7 @@ function washrooms({rooms,cubicles,bay,front,island},{quad,box,cylinder,leaf}){
    B(u+.008,v-.008,d-.17,d+.17,.043,2.53,steel)
    transom(u,v,d-.168,d+.168)
    for(const a of [u-.011,v-.039])B(a,a+.05,d-.183,d+.183,0,2.53,plate)
-   for(const s of [-1,1])basin(u,v,d+.17*s,s,2)
+
    // Radiator connected to ceiling risers, warm bulkhead above.
    for(let i=0;i<19;i++)B(R-.194,R-.04,1.15+.09*i,1.196+.09*i,.175,.84,steel)
    for(const t of [1.01,2.957])post(R-.105,t,.172,3.346,.024,chrome)
@@ -4411,7 +4465,7 @@ function washrooms({rooms,cubicles,bay,front,island},{quad,box,cylinder,leaf}){
    for(let i=-2;i<=2;i++)B(R-.166,R-.14,1.85,2.15,2.033+i*.056,2.047+i*.056,brass)
   }else{
    B(-2.772,.412,.255,.338,.126,2.481,steel)
-   basin(-2.756,.402,.337,1,3)
+
    for(let i=0;i<3;i++){
     const a=-2.708+i*1.044
     B(a,a+.972,.34,.379,1.395,2.393,plate)
@@ -4732,7 +4786,7 @@ layout(location=4) in vec3 offset;
 layout(location=5) in vec2 turn;
 uniform vec3 eye,rightV,upV,front;
 
-uniform highp vec3 show;uniform highp float slide[12];
+uniform highp vec3 show;uniform highp float slide[12],streams[7];
 uniform vec4 consoleData[3];
 uniform bool gardenRig;
 uniform vec4 swingMotion;
@@ -4742,7 +4796,14 @@ void main(){
  st=uv0;P=position/480.;N=normal/126.;int I=int(index);
  if(I>=94&&I<=97)P.xy+=vec2(.055,.027)*sin(2.4*P.z+P.x+show.x*1.22);
  // Opaque panels carry door number and travel instead of texture coordinates.
- if((I<36||I>=101&&I<=119)&&st.x>0.02){
+ if(I>=118&&I<=124){
+  float remaining=streams[I-118];
+  if(remaining<=0.){gl_Position=vec4(2.,2.,2.,1.);return;}
+  float spout=P.z>4.?9.055:1.055;
+  P.z=mix(spout,P.z,smoothstep(0.,.11,1.-remaining));
+  P.z-=.32*(1.-smoothstep(0.,.12,remaining))*smoothstep(spout-.13,spout,P.z);
+ }
+ if((I<36||I>=102&&I<=117)&&st.x>0.02){
   int doorId=clamp(int(round(st.x*32.))-1,0,11);
   P.x+=(st.y-.5)*3.*slide[doorId];
  }
@@ -4936,7 +4997,13 @@ float sq(vec3 v){return dot(v,v);}
 void main(){
  int I=material&127;
  if(I==100){frag=texture(marquee,st);return;}
- int accent=I>=74&&I<120?I:0;
+ if(I>=118&&I<=124){
+  float ripple=sin(P.z*84.+show.x*33.)*.08+sin(P.z*139.+show.x*56.)*.055;
+  float glint=.32+.57*pow(abs(N.x+.12),4.)+ripple;
+  frag=vec4(mix(vec3(.29,.42,.49),vec3(.91,.97,1.),glint),1.);
+  return;
+ }
+ int accent=I>=74&&I<118?I:0;
  if(accent>0)I=5;
  if(I==64)discard;
  if(pass==1 && (P.z<mirrorZ+.006||P.y< -10.||(mirrorZ==0.&&P.z>7.66))) discard;
@@ -5226,7 +5293,7 @@ function render(){
 }
 
 const actors=clubPeople(g,program,cast)
- function frame(cam,figures,t,beat,consoles,lift=0,lighting,panoBeat=0,panoPower=0,swing,mainBeat=0){
+ function frame(cam,figures,t,beat,consoles,lift=0,lighting,panoBeat=0,panoPower=0,swing,mainBeat=0,streams){
   ;[x,y,z,yaw,pitch]=cam
   actors.prepare(figures,cam,t,beat,c.width/c.height,lift,lighting)
   g.useProgram(main);g.uniform3f(U('show'),t,beat,lift)
@@ -5241,6 +5308,7 @@ const actors=clubPeople(g,program,cast)
   g.uniform4fv(U('rig'),lighting,4,4)
   if(consoles)g.uniform4fv(U('consoleData[0]'),consoles)
   g.uniform1fv(U('slide[0]'),Berlin.wc.travel)
+  g.uniform1fv(U('streams[0]'),streams)
   render()
  }
  onresize=resize;resize();ClubLive({canvas:c,frame})
