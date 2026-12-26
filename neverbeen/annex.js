@@ -2,7 +2,7 @@
 // its draw call, depth buffer, occlusion and dance floor reflection.
 function extendVenue(source,layout){
  const raw=new DataView(source.buffer,source.byteOffset,source.byteLength)
- const out=new Uint8Array(source.length+1024*1024),data=new DataView(out.buffer)
+ const out=new Uint8Array(source.length+2048*1024),data=new DataView(out.buffer)
  let end=0
  const {abs,sin,cos,PI}=Math
  function quad(a,b,c,d,id){
@@ -34,12 +34,13 @@ function extendVenue(source,layout){
    quad(p(b,z,r),p(a,z,r),[x,y,z],[x,y,z],id)
   }
  }
- // Replace just the front and back faces of three solid walls in the
+ // Replace just the front and back faces of four solid walls in the
  // exported shell. Leave all adjacent slabs, outer edges and props intact.
  const portals=[
   [11.1,16.02,-6.65,-6.43,0,4.2,11.56,13.43,3.04,1],
   [-11.5,11.5,11.975,12.265,0,7.6,8.12,10.6,3.16,0],
-  [-5.88,7.28,10,10.24,8,13.36,4.88,6.7,11.04,1]
+  [-5.88,7.28,10,10.24,8,13.36,4.88,6.7,11.04,1],
+  [5,7.1,-10.12,-9.88,8,13.36,5.67,6.78,10.95,0]
  ]
  const walls=new Map()
  for(const p of portals)for(const y of p.slice(2,4))walls.set(Math.round(y*480),p)
@@ -56,7 +57,7 @@ function extendVenue(source,layout){
   out.set(source.subarray(start,i),end);end+=i-start;start=i+42
  }
  out.set(source.subarray(start),end);end+=source.length-start
- if(end!==source.length-12*42)throw Error('Venue wall layout changed')
+ if(end!==source.length-portals.length*4*42)throw Error('Venue wall layout changed')
  for(const [x,X,y,Y,z,Z,a,b,h,id] of portals){
   box(x,a,y,Y,z,Z,id);box(b,X,y,Y,z,Z,id);box(a,b,y,Y,h,Z,id)
   for(const t of [a,b])box(t-.045,t+.045,y-.046,Y+.046,z,h,4)
@@ -254,6 +255,8 @@ function extendVenue(source,layout){
    cylinder(sx+.94*s,sy+.94*v,-4.34,-4.33,.069,17)
   }
  }
+ const dress=typeof summerRooms==='function'?summerRooms:require('./summer.js')
+ dress(layout.summer,{quad,box,cylinder})
  return out.subarray(0,end)
 }
 if(typeof module!=='undefined')module.exports=extendVenue

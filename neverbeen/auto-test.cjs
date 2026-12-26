@@ -6,7 +6,7 @@ let t=0,state
 const hub=Room.authority(tracks,B.ground,()=>t)
 const join=()=>hub.join({},m=>{if(m.t==='state')state=structuredClone(m)})
 const id=join()
-for(const [hall,artist] of ['Sigma Lib','rozzo'].entries()){
+for(const [hall,artist] of ['Sigma Lib','rozzo','rozzo'].entries()){
  const s=structuredClone(state.stages[hall]),first=structuredClone(s)
  const seen=new Set()
  for(let n=0;n<12;n++){
@@ -64,4 +64,4 @@ send('booth')
 for(const side of [0,1])send('mix',{key:'play',side,value:0})
 send('release')
 assert(state.stages[0].mix.decks[0].on)
-console.log('PASS both playlists, 24 blends, beat alignment, late join, takeover, off-genre return and silence recovery')
+console.log('PASS three playlists, 36 blends, beat alignment, late join, takeover, off-genre return and silence recovery')

@@ -135,7 +135,30 @@ const Berlin=(()=>{
   if(y>=14.76)return flight(x,annex.upper)
   return NaN
  }
+ const summer={
+  top:11.65,flight:[-10.45,-15.52,5.63,7.23,8,11.65,21],
+  arc:{x:1.55,y:-13.65,r:1.94,limit:1.22},
+  concrete:couches.filter(([x,y,z])=>z<0||y< -9),
+  decks:[16.94,-30.46],speakers:[14.6,19.28]
+ }
+ annex.summer=summer
+ function loungeFloor(x,y,z){
+  const {top,arc}=summer
+  if(x>6.94||x< -1.53||y< -16.92)return NaN
+  if(y> -15.79&&x>=5.4){
+   if(x<5.94||y> -10.38&&x>6.51)return NaN
+   const h=flight(y,summer.flight)
+   return Math.abs(h-z)<.23?h:NaN
+  }
+  if(z<top-.22||x>5.28&&y> -15.79||y> -10.47)return NaN
+  if(x>3.04&&y> -11.53||x>4.06&&x<5.4&&y> -14.92&&y< -12.4)return NaN
+  const dx=x-arc.x,dy=y-arc.y
+  if(Math.abs(Math.atan2(dy,-dx))<arc.limit+.15&&Math.hypot(dx,dy)>arc.r-.72)return NaN
+  return top
+ }
+ const cloakroom=({x,y,z})=>z===-5&&x>1&&x<10.35&&y> -24.24&&y<=-22.81
  function ground(x,y,level=0,open=travel){
+  if(level>=7.74&&y<=-9.61&&y>=-17.24&&(x>=5.79||level>11.4))return loungeFloor(x,y,level)
   if(level>8.25)level=0
   const u=Math.abs(x)
   for(const [a,b,z,c,d] of couches)
@@ -147,6 +170,7 @@ const Berlin=(()=>{
    }
    if(x>11.08){
     if(x<11.94)return Math.abs(y+30)<1.46?-5:NaN
+    if(inside(x,y,...summer.decks,3.4,1.08)||summer.speakers.some(a=>inside(x,y,a,-29.72,.71,.75)))return NaN
     x+=12.5;y+=16
     if(x>35.38||y< -16.42||y>.38||inside(x,y,30,-.06,5.83,1.29)||
        inside(x,y,26.5,-5.7,2,2.92)||inside(x,y,33.6,-10.07,2,2.92))return NaN
@@ -240,15 +264,17 @@ const Berlin=(()=>{
   ['Main Floor','Main dance floor',0,-6,0,0,.19],
   ['Glasbar','Right of the dance floor',12.23,-4.74,0,.16,.03],
   ['Upstairs','Two flights above Main Floor',-3.9,-8.98,8,.28,.08],
-  ['Garten','Through the side door by the cloakroom',17.1,-30,-5,0,.12],
+  ['Garten','Open-air floor through the cloakroom',17.24,-22.41,-5,Math.PI,.09],
   ...rooms.map((r,i)=>['WC · '+r.name,['Between the flights, at Klobar','At the rear of Upstairs'][i],
    cubicles[r.first+1].x,r.y-2.03*r.s,r.z,r.s<0?0:Math.PI,-.105]),
   ['Gallery','Narrow stairs along the west wall',-8.68,-7.32,4,.72,-.31],
   ['Eisbar','Up the stairs inside Glasbar',15,-5.24,4.45,.75,-.08],
-  ['Glass stairs','Behind the DJ · Main Floor to Upstairs',1.45,14.46,4,1.35,.17]
+  ['Glass stairs','Behind the DJ · Main Floor to Upstairs',1.45,14.46,4,1.35,.17],
+  ['Sunroom','Stairs to the right of WC · Upstairs',3.38,-15.44,11.65,-.87,-.05]
  ]
  function zone(x,y,z){
   if(z<0)return y< -38?0:x>11.5?6:Math.abs(x+9.2)<1.3&&y>=-23?2:1
+  if(z>=11.4||z>=8&&x>=5.79&&y<=-10)return 12
   if(x>11&&(z>0||y< -6.54))return 10
   if(y>=12||z>7.74&&y>=10)return 11
   const room=washroom(x,y,z)
@@ -259,6 +285,7 @@ const Berlin=(()=>{
  }
  function deckHall({x,y,z}){
   const area=zone(x,y,z)
+  if(area===6&&z===-5&&y< -18.3&&x>12.2)return 2
   if(area===5&&z===8&&y>=-10)return 1
   return area===3&&y>=-10&&x<=10.77&&z<=.68?0:-1
  }
@@ -283,6 +310,7 @@ const Berlin=(()=>{
   return false
  }
  function blend(x,y,z){
+  if(z>=8&&y<=-10&&zone(x,y,z)===12)return 1
   if(y>=12){const f=Math.max(0,Math.min(1,z/8));return f*f*(3-2*f)}
   if(z>=8&&y>=-10||z===8&&washroom(x,y,z))return 1
   if(z<=0||y>=-10)return 0
@@ -291,16 +319,20 @@ const Berlin=(()=>{
   const t=x<0 ? .5+(y+17.2)/14.4 : (-10-y)/14.4
   return t*t*(3-2*t)
  }
- const hallAt=p=>blend(p.x,p.y,p.z)>=.5?1:0
+ const hallAt=p=>p.z===-5&&p.x>11.5?2:blend(p.x,p.y,p.z)>=.5?1:0
  function acoustics(x,y,z){
   const indoor=hush(x,y,z)
   if(indoor)return indoor
   if(z<0){
    if(y< -38)return [190+220*Math.exp((y+38)/2),.14]
-   if(x>11.5)return [730,.18]
+   if(x>11.5){
+    const t=Math.min(1,Math.max(0,(x-11.5)*.51))
+    return [1500+15500*t,.23+.39*t]
+   }
    return [14500*Math.pow(.045,-z/5),.57+.064*z]
   }
   const area=zone(x,y,z)
+  if(area===12)return [1640,.25]
   if(area===10)return [1150,.21]
   if(area===11)return [740,.16]
   if(x>11.2)return [4600,.39]
@@ -363,7 +395,7 @@ const Berlin=(()=>{
  const places={
   wooden_picnic_table:[[14,-21.7,-5,1,0],[21.1,-26.07,-5,1,0]],
   painted_wooden_bench:[[-6.34,-12.83,0,0,1],[6.12,-16.63,4,-1.05,0]],
-  sofa_02:[...couches,[-.5,-33.83,4,0,1],[9.3,-24.8,4,0,-1]],
+  sofa_02:[...couches.filter(c=>!summer.concrete.includes(c)),[-.5,-33.83,4,0,1],[9.3,-24.8,4,0,-1]],
   coffee_table_round_01:[[1.29,-33.8,4,-.9,0]],
   metal_trash_can:[[-2.81,-39.44,-5,1,0]],
   trashbag:[[-3.23,-39.36,-5,.82,.35]],
@@ -427,13 +459,21 @@ const Berlin=(()=>{
   seat('Swing',swing.x-.18,swing.y+d,0,-Math.PI/2,.53+swing.lift,1.1)
  for(const [x,y,z] of annex.sofas)for(const d of [-.76,0,.76])
   seat(z===4?'Glass stairs':'Eisbar',x+.18,y+d,z,Math.PI/2,.53,.88)
+ for(let i=-2;i<=2;i++){
+  const a=i*.46,{x,y,r}=summer.arc
+  seat('Sunroom',x-r*Math.cos(a),y+r*Math.sin(a),summer.top,Math.PI/2+a,.53,.9)
+ }
+ for(const x of [3.69,4.57]){
+  seat('Sunroom',x,-10.75,summer.top,Math.PI,.53,.93)
+  seat('Sunroom',4.83,x-17.79,summer.top,-Math.PI/2,.53,.93)
+ }
  function seatDistance(p,b){
   if(!b||Math.abs(p.z-b.z)>.1)return Infinity
   const d=Math.hypot(p.x-b.X,p.y-b.Y)
   return d<1.04&&Math.hypot(p.x-b.x,p.y-b.y)<1.72&&walkable(p.x,p.y,b.X,b.Y,b.z)?d:Infinity
  }
- Object.assign(ground,{deckHall,seats,seatDistance,spawn,wall,hallAt,wc,barAt,serves,drinks})
- return {annex,serves,deckHall,seats,swing,seatDistance,door,wc,blend,hallAt,spawn,ground,walk,walkable,zone,stops,wall,acoustics,barAt,drinks,barStaff,guests,walkers,walkGuest,props,lobby}
+ Object.assign(ground,{cloakroom,deckHall,seats,seatDistance,spawn,wall,hallAt,wc,barAt,serves,drinks})
+ return {summer,cloakroom,annex,serves,deckHall,seats,swing,seatDistance,door,wc,blend,hallAt,spawn,ground,walk,walkable,zone,stops,wall,acoustics,barAt,drinks,barStaff,guests,walkers,walkGuest,props,lobby}
 })()
 if(typeof module!=='undefined')module.exports=Berlin
 
@@ -462,7 +502,18 @@ const BerlinLight=`
   bool wing=P.y< -9.85&&P.y>=-17.2&&((P.z>=-.05&&P.z<3.75&&P.x> -6.75&&P.x<2.74)||(P.z>7.7&&abs(P.x-1.85)<3.8));
   bool cafe=P.x>11.4&&P.y>=-9.&&P.y<=1.2&&(P.z>4.44||P.y< -6.55);
   bool tower=P.y>12.15||(P.y>10.23&&P.z>7.72);
-  if(cafe){
+  bool sunroom=P.y< -9.83&&P.y> -17.48&&((P.x>=5.59&&P.x<=7.42&&P.z>=7.82)||(P.x>=-2.1&&P.x<=7.42&&P.z>=11.63));
+  bool yard=P.x>11.5&&P.y< -14.9&&P.y> -33.2&&!outFront;
+  if(sunroom){
+   vec3 tint=sunGlass(P.yz+vec2(.24,.33)*(P.x+1.7));
+   float spill=exp(-.28*max(0.,P.x+1.7));
+   lit=vec3(.22,.122,.16)+tint*spill*(1.9+show.z*3.4);
+   lit+=vec3(1.,.46,.21)*2.1/(.61+sq(vec2(P.x-4.1,abs(P.y+13.61)-2.87)));
+   if(P.x>5.5)lit=vec3(.19,.16,.29)+amber*3.4/(.7+sq(vec2(P.x-7.12,P.z-9.83+(11.+P.y)*.68)));
+   c=m.rgb*lit*k;
+   if(I==2)c+=tint*spill*(.08+.27*show.z)*grainy;
+   haze=vec3(.26,.08,.23)*.05*min(1.,dist*.24);
+  }else if(cafe){
    vec3 cream=vec3(1.,.59,.31);
    vec3 lamp=vec3(min(abs(P.x-13.25),abs(P.x-17.92)),mod(P.y+5.32,2.)-1.,P.z-6.73);
    float pool=1./(.47+sq(lamp));
@@ -505,12 +556,19 @@ const BerlinLight=`
    if(I==2)c+=tint*grainy*.122*exp(-abs(d+ray.y*2.7-3.73));
    if(I==9||I==10)c+=tint*.027*grainy;
    haze=tint*.027*min(1.,dist*.21);
-  }else if(P.x>11.5&&P.y< -14.9&&P.y> -33.2&&!outFront){
-   float dy=abs(mod(P.y+33.,6.)-3.);
-   float dx=abs(P.x-17.5);
-   lit=moon*(.28+.28*max(0.,n.z))+vec3(1.,.51,.22)*8./(.62+sq(vec3(dx*.29,dy,P.z+1.25)));
+  }else if(yard){
+   vec3 sun=normalize(vec3(.51,-.32,1.));
+   float sunlit=gardenSun(P,t);
+   lit=vec3(.68,.75,.93)*(.92+.4*n.z)+vec3(2.8,1.91,.96)*(.22+.89*max(0.,dot(n,sun)))*sunlit;
    c=m.rgb*k*lit;
-   haze=moon*.062*min(1.,dist*.063);
+   float shade=1.;
+   for(int j=0;j<2;j++){
+    vec2 tree=j==0?vec2(13.8,-25.41):vec2(21.2,-21.21);
+    shade*=.47+.53*smoothstep(1.19,2.38,length(P.xy-tree));
+   }
+   if(P.z< -4.92)c*=shade;
+   if(I==35||I==33)c=m.rgb*lit*grainy;
+   haze=vec3(.46,.61,.72)*.16*min(1.,dist*.053);
   }else if(outFront){
    vec3 street=vec3(P.x,P.y+20.,P.z);
    vec2 localRay=ray.xy;
@@ -644,6 +702,39 @@ const BerlinLight=`
   if(I==29)c=vec3(4.5,5.,6.);
   if(I==30)c=vec3(.044,.52,3.35);
   if(I==60||I==63)c+=vec3(2.,.42,.09)*bulbPower;
+  if(accent==85||accent==86){
+   vec3 grain=texture(leather,p*1.27).rgb;
+   float edge=pow(1.-clamp(-dot(D,n),0.,1.),3.);
+   float gloss=pow(max(0.,ray.z),6.);
+   c=lit*((accent==86?vec3(.135,.072,.036):vec3(.032,.023,.023))*(.37+grain.r*2.4)+.065*edge+.043*gloss);
+  }
+  if(accent==87)c=sunGlass(P.yz)*(.77+show.z*1.4)*(.57+.86*f);
+  if(accent==88)c=vec3(1.,.37,.056)*(.61+1.91*pow(abs(P.z-2.02),3.))*(.84+.27*f);
+  if(accent==89){
+   float edge=pow(1.-abs(dot(n,D)),2.);
+   c=mix(vec3(.22,.025,.002),vec3(2.7,.74,.061),edge*.91+.23*f);
+   c+=vec3(1.,.61,.14)*pow(abs(ray.z),9.)*1.55;
+  }
+  if(accent==90){
+   float glint=pow(.5+.5*cos((P.y+P.z*.41+ray.y*.57)*7.1),18.);
+   c=vec3(.62,.54,.39)+glint*.7;opacity=.045+.16*glint+.29*pow(1.-abs(n.x*D.x),3.);
+  }
+  if(accent==91){
+   vec2 seam=abs(fract(P.xy*vec2(4.5,.51)+vec2(0.,floor(P.x*4.5)*.37))-.5);
+   c=vec3(.285,.167,.089)*lit*(.64+.47*f+.12*noise(P.xy*vec2(82.,4.)))*(.4+.6*smoothstep(.0,.026,.5-seam.x));
+  }
+  if(accent==92)c=vec3(.81,.52,.245)*(.84+.56*f+.052*sin(310.*P.y));
+  if(accent==93){
+   float glow=pow(max(0.,dot(D,normalize(vec3(.51,-.32,1.)))),11.);
+   c=mix(vec3(1.09,1.03,.86),vec3(.15,.55,1.24),smoothstep(-.04,.74,D.z));
+   c+=vec3(4.,2.8,1.42)*glow+.25*noise(D.xy*vec2(10.,19.)+t*.004);
+  }
+  if(accent>=94&&accent<=97){
+   float k=float(accent-94)/3.;
+   float glow=pow(max(0.,dot(D,normalize(vec3(.51,-.32,1.)))),8.);
+   c=mix(vec3(.026,.054,.019),vec3(.195,.288,.052),k)*(.5+1.6*max(n.z,0.)+.47*f);
+   c+=glow*vec3(.47,.35,.049)*(.29+k);
+  }
   if(accent==84)c=vec3(4.,.12,.25);
   if(accent==74)c=city(E,D,t)*(.72+.38*f)+.018*lit;
   if(accent==75)c=leaded(P,f);
@@ -667,6 +758,19 @@ const BerlinLight=`
   if(pass==2){
    c=smoke(c,E,P,t,show.z);
    c+=haze;
+   if(E.x>11.34&&E.z<0.&&E.y< -15.&&E.y> -33.){
+    float len=min(dist,11.),mist=0.,shaft=0.;
+    for(int j=0;j<7;j++){
+     vec3 q=E+D*(len*(float(j)+.5)/7.);
+     vec2 nozzle=vec2(abs(q.x-16.94)-2.34,min(abs(q.y+29.36),abs(q.y+26.44)));
+     float plume=max(0.,-q.z-.54);
+     float sun=gardenSun(q,t);
+     float v=textureLod(vapor,(q+vec3(t*.19,0.,t*.38))*.46,0.).x;
+     mist+=exp(-dot(nozzle,nozzle)/(.03+.122*plume*plume))*smoothstep(.01,.21,plume)*(1.-smoothstep(2.6,4.27,plume))*(.4+sun)*v;
+     shaft+=sun*v;
+    }
+    c+=(vec3(1.,.94,.83)*mist*.11+vec3(1.,.72,.38)*shaft*.008)*len*.49;
+   }
    if(P.y< -6.&&P.z>2.&&P.z<7.6&&abs(P.x)<9.&&E.y> -8.){
     float washThrough=glassCue.y*exp(-.51*sq(P.yz-vec2(-9.8,5.46)))*min(1.,dist*.085);
     c+=washThrough*mix(ice,fire,.5+.5*cos(.38*P.x-.19635*mainBeat))*.13;
@@ -966,6 +1070,7 @@ const ClubRoom=(()=>{
   return {x:side*offset,y:back?10.79:10.16,z:.68,yaw:Math.PI+side*.49,dance:0}
  })
  const panorama=Object.freeze({x:0,y:8.96,z:8,yaw:Math.PI,dance:0})
+ const garden=Object.freeze({x:16.94,y:-31.49,z:-5,yaw:0,dance:0})
  const consoles=[
   {name:'Main Floor',booth,near,waitingSpots},
   {name:'Upstairs',booth:panorama,
@@ -974,7 +1079,12 @@ const ClubRoom=(()=>{
     const side=i%2?1:-1
     const dist=i<8?.77+.62*Math.floor(i/2):1.09+.62*Math.floor((i-8)/2)
     return {...panorama,x:panorama.x+side*dist,y:i<8?9.47:8.79,yaw:Math.PI+side*.49}
-   })}
+   })},
+  {name:'Garten',booth:garden,
+   near:p=>!!p&&p.z===-5&&Math.abs(p.x-garden.x)<2.33&&p.y>=-32.32&&p.y<=-31.25,
+   waitingSpots:waitingSpots.map((_,i)=>({
+    ...garden,x:garden.x+(i%2?1:-1)*(.59+.49*Math.floor((i%8)/2)),y:i<8?-32.1:-31.45
+   }))}
  ]
  function position(d,t){
   const p=d.pos+(d.on?Math.max(0,t-d.at)*.001*d.rate:0)
@@ -983,9 +1093,10 @@ const ClubRoom=(()=>{
  const deck=(track,on,at)=>({track,on,at,pos:0,rate:1,gain:.85,bass:0,mid:0,high:0,filter:0,loop:null,pads:[null,null,null,null]})
  // Each listener advances the same bar grid using the host clock. No per-frame packets.
  function automate(stage,hall,tracks,time,resume=false){
-  const artist=hall?'rozzo':'Sigma Lib',bpm=hall?126:140
+  const artist=hall?'rozzo':'Sigma Lib',bpm=hall===2?128:hall?126:140
   const list=tracks.flatMap((t,i)=>t.artist===artist&&t.duration?[i]:[])
   if(list.length<2)return
+  if(hall===2)list.push(...list.splice(0,2))
   const {mix}=stage
   const level=mix.decks.map((d,i)=>d.on?d.gain*Math.sin((i?mix.fade:1-mix.fade)*Math.PI/2):0)
   const side=level[1]>level[0]?1:0
@@ -1065,7 +1176,7 @@ const ClubRoom=(()=>{
   const dual=!!ground.hallAt
   const wc=ground.wc,doors=wc?.cubicles.map(c=>c.initial)
   const lastSlide=doors?.map(()=>-Infinity)
-  const stages=Array.from({length:dual?2:1},(_,i)=>({
+  const stages=Array.from({length:dual?consoles.length:1},(_,i)=>({
    dj:null,queue:[],mix:{decks:[deck((2*i)%tracks.length,true,born),deck((2*i+1)%tracks.length,false,born)],fade:0}
   }))
   if(dual)stages.forEach((s,i)=>automate(s,i,tracks,born))
@@ -1123,6 +1234,13 @@ const ClubRoom=(()=>{
    if(++link.count>85)return
    link.seen=t
    if(m.t==='ping'&&Number.isFinite(m.sent)){link.send({t:'pong',sent:m.sent,now:t});return}
+   if(m.t==='coat'&&ground.cloakroom){
+    if(ground.cloakroom(p)&&p.seat==null&&role(id)<0){
+     p.ticket=p.ticket?null:101+p.spot
+     changed=true;tick()
+    }
+    return
+   }
    if(m.t==='seat'&&ground.seats){
     if(m.id===null){
      if(p.seat==null)return
@@ -1434,7 +1552,7 @@ if(typeof module!=='undefined')module.exports=ClubRoom
 ;
 // Speaker centres follow the front and rear stacks in berlin.py.
 const stacks=[[[4.05,8.91,2.6],[-4.05,8.91,2.6],[5.42,-4.14,2],[-5.42,-4.14,2]],
- [[-4.37,8.01,9.4],[4.27,8.01,9.4]]]
+ [[-4.37,8.01,9.4],[4.27,8.01,9.4]],[[14.6,-29.72,-3.6],[19.28,-29.72,-3.6]]]
 function bearing(x,y,yaw,px,py){
  const u=px-x,v=py-y
  return (u*Math.cos(yaw)-v*Math.sin(yaw))/Math.hypot(u,v,1)
@@ -1455,7 +1573,7 @@ function speakerField(hall,x,y,z,yaw){
  }
  const outside=hall===0&&(z< -2.5||x>11||y< -10)
  return {pan:outside?.58*bearing(x,y,yaw,y< -38?0:x>11?11.5:z<0?-9.2:9.2,y< -38?-38:x>11?-30:z<0?-19:-10):pan/total*(.42+.41*near),
-  gain:.86+.31*near,send:(hall?.082:.15)*(1-.68*near)}
+  gain:.86+.31*near,send:(hall===2?.028:hall?.082:.15)*(1-.68*near)}
 }
 function clubSpace(ac,bus,filter,outputs){
  const target=(param,value,s=.085)=>param.setTargetAtTime(value,ac.currentTime,s)
@@ -1536,7 +1654,7 @@ function clubSpace(ac,bus,filter,outputs){
    if(d<nearest){nearest=d;bar=[px,py]}
   }
   const desk=bearing(x,y,yaw,...bar)
-  target(voices.gain,zone===11?.027:wc?.043:outdoor?.115:.076+.156/(1+(nearest/4)**2),.32)
+  target(voices.gain,zone===11||zone===12?.027:wc?.043:outdoor?.115:.076+.156/(1+(nearest/4)**2),.32)
   target(hush.frequency,wc?680:outdoor?1740:2350,.22)
   target(talk.pan,desk*.48/(1+(nearest/5)**2))
   target(air.gain,outdoor?.078:.006,.5)
@@ -1557,7 +1675,7 @@ function clubSpace(ac,bus,filter,outputs){
    steps-=.8;side*=-1
    const rate=.91+Math.random()*.16
    play(shoe,ambience,side*.14,.175,rate)
-   if(z> -5&&z<0||z>0&&z<8&&z!==4.45&&z!==4)play(metal,ambience,side*.16,.096,rate)
+   if(z> -5&&z<0||z>0&&z<8&&z!==4.45&&z!==4||z>8&&z<11.65)play(metal,ambience,side*.16,.096,rate)
   }
  }
  function stop(){
@@ -1571,10 +1689,10 @@ function clubSpace(ac,bus,filter,outputs){
 // Mix the two decks locally. Transport changes use the host's monotonic clock.
 function clubAudio(report){
  let space,visiting=false
- let ac,master,filter,bus,travel,active=false,muted=false,when,where=[0,-10],lastCheck=0
+ let ac,master,filter,bus,travel,indoor,active=false,muted=false,when,where=[0,-10],lastCheck=0
  const dual=typeof Berlin!=='undefined'
  const cache=new Map(),chains=[],mixes=[],outputs=[]
- let focus=0,previousBlend=0
+ let focus=0,previousBlend=0,gardenReady=false
  let duck=1
  function open(){
   if(!ac){
@@ -1583,7 +1701,7 @@ function clubAudio(report){
    filter=ac.createBiquadFilter();filter.type='lowpass';filter.Q.value=-1
    bus=ac.createDynamicsCompressor();bus.threshold.value=-7;bus.ratio.value=5
    filter.connect(master).connect(bus).connect(ac.destination)
-   for(let h=0;h<(dual?2:1);h++){
+   for(let h=0;h<(dual?3:1);h++){
     const output=ac.createGain()
     output.gain.value=dual?0:1;if(!dual)output.connect(filter);outputs.push(output)
    }
@@ -1594,8 +1712,13 @@ function clubAudio(report){
     const control=ac.createConstantSource(),split=ac.createChannelSplitter(2)
     travel=ac.createStereoPanner()
     travel.channelCount=1;travel.channelCountMode='explicit';travel.pan.value=-1
-    control.offset.value=1;control.connect(travel).connect(split)
-    outputs.forEach((out,i)=>split.connect(out.gain,i))
+    control.offset.value=1;travel.connect(split)
+    // Crossfade the stereo indoor pair against the outdoor bus.
+    indoor=ac.createGain()
+    indoor.gain.value=1
+    split.connect(outputs[0].gain,0)
+    split.connect(outputs[1].gain,1)
+    control.connect(indoor).connect(travel)
     control.start()
    }
    for(let i=0;i<outputs.length*2;i++){
@@ -1642,7 +1765,7 @@ function clubAudio(report){
   src.stop(at+.04);c.src=null
  }
  function apply(mix,hall){
-  if(!active||!ac||!mix)return
+  if(!active||!ac||!mix||hall===2&&!gardenReady)return
   mix.decks.forEach((d,i)=>{
    const c=chains[i+hall*2],t=ac.currentTime,dt=Math.max(0,(d.at-when())/1000),at=t+dt
    const entry=d.lazy?null:ready(d.track,hall)
@@ -1672,6 +1795,14 @@ function clubAudio(report){
   if(!ac)return
   if(dual){
    space.volume(active&&visiting&&!muted?duck:0)
+   // Leave garden tracks unloaded until the listener approaches the gate.
+   if(!gardenReady&&z===-5&&x>6.5&&y> -33&&y< -15){
+    gardenReady=true
+    apply(mixes[2],2)
+   }
+   const outside=z===-5?Math.min(1,Math.max(0,(x-10.6)/1.8)):0
+   indoor.gain.setTargetAtTime(Math.cos(outside*Math.PI/2),ac.currentTime,.13)
+   outputs[2].gain.setTargetAtTime(Math.sin(outside*Math.PI/2),ac.currentTime,.13)
    const blend=Berlin.blend(x,y,z)
    if(blend!==previousBlend){
     const jump=Math.abs(blend-previousBlend)>.25
@@ -1729,7 +1860,7 @@ function clubAudio(report){
    return buffer.duration
   },
   clear(){for(const key of cache.keys())if(key>=ClubLibrary.initial)cache.delete(key)},
-  stop(){space?.stop();visiting=false;active=false;mixes.length=0;for(const entry of cache.values())entry.abort.abort();cache.clear();focus=0;distance(0,-10,0);for(const c of chains)shut(c,ac.currentTime)}}
+  stop(){space?.stop();visiting=false;active=false;gardenReady=false;mixes.length=0;for(const entry of cache.values())entry.abort.abort();cache.clear();focus=0;distance(0,-10,0);for(const c of chains)shut(c,ac.currentTime)}}
 }
 
 ;
@@ -1936,6 +2067,13 @@ function clubPeople(g,program,bytes){
   if(P.y< -38.){
    hot=vec3(.99,.52,.24);blue=vec3(.42,.56,.81);
    light=blue*(.14+.52*max(0.,n.z))+(hot+.42)*max(.0,n.y+.16)*(.31+7./(2.+abs(P.y+39.)));
+  }else if(P.z<-.31&&P.x>11.5&&P.y> -33.){
+   hot=vec3(1.,.73,.46);blue=vec3(.56,.71,.86);
+   float shade=.68+.32*smoothstep(.18,.44,abs(fract((P.y+.32*P.z)/.344)-.5));
+   light=vec3(.38,.33,.32)+hot*shade*(.31+max(.0,dot(n,normalize(vec3(.51,-.32,1.)))))+blue*cold*.54;
+  }else if(P.z>11.63&&P.y< -10.){
+   hot=vec3(1.,.15,.048);blue=vec3(.45,.12,1.);
+   light=vec3(.28,.11,.14)+hot*stage+blue*cold;
   }else if(P.z<-.31){
    hot=vec3(1.,.22,.072);blue=vec3(.39,.29,.26);
    light=vec3(.28,.11,.08)+hot*max(.06,n.z+.21)+blue*cold;
@@ -1993,6 +2131,7 @@ function clubPeople(g,program,bytes){
    float glow=lift*exp(-.14*abs(P.x+5.2));
    a+=vec3(1.,.76,.54)*glow*(base*(.68+3.5*cold)+rim*(.14+.92*cold)+.035*min(dist,9.));
   }
+  if(rest.x>.2&&abs(rest.z-.875)<.019&&P.y> -38.)a=vec3(.65,1.,.04);
   if(kind==1)a+=base*vec3(.165,.102,.056);
   a+=min(dist*.047,1.)*${typeof Berlin!=='undefined'?'(P.y< -38.?vec3(.036,.043,.058):P.z>=8.?vec3(.088,.022,.018):vec3(.053,.018,.048))':'vec3(.064,.013,.081)'};
   if(pass==2)a=smoke(a,eye,P,clock,lift);
@@ -2583,6 +2722,15 @@ function clubOutings(venue){
   const X=center(0),Y=center(1)
   for(const id of ids)friends.set(id,{leader:i,angle:Math.atan2(X-crowd[id][0],Y-crowd[id][1])})
  }
+ // The courtyard has its own crowd. Preserve the existing trip IDs and
+ // leave a clear lane to the kiosk, the tree benches and the coat check.
+ const gardenStart=crowd.length
+ for(let row=0;row<5;row++)for(let col=0;col<4;col++){
+  const x=15.71+col*.99+.15*Math.sin(5*row+col)
+  const y=-28.34+row*1.12+.14*Math.cos(3*col-row)
+  if(ground(x,y,-5)===-5&&!crowd.some(([a,b,h])=>h===-5&&hypot(x-a,y-b)<.73))
+   crowd.push([x,y,-5,PI+(x-17.1)*.19,false])
+ }
  const gallery=[]
  for(const [x,y] of [[-4,-8.55],[-3,-8.55],[2.5,-8.55],[3.6,-8.55],
    [9.28,-2],[9.28,-.85],[9.28,5],[-8.56,4.2],[-8.56,5.25],[-8.56,7.8]]){
@@ -2590,7 +2738,7 @@ function clubOutings(venue){
  }
  // Only the extra dancers vary by Berlin time. Keep friends and bar routes intact.
  function present(i,hour){
-  if(i<guests.length||i>=crowd.length)return true
+  if(i<guests.length||i>=gardenStart)return true
   const upper=crowd[i][2]===8
   const busy=.5+.5*Math.cos((hour-(upper?9:3))*Math.PI/12)
   return ((i-guests.length)*.61803398875)%1<.52+.48*busy
@@ -2921,9 +3069,9 @@ function ClubLive({canvas,frame}){
     if(self.dance)dance(0)
     place({x,y,z,yaw,pitch});actions();canvas.focus()
    }
-   if(i===3||i===5){
+   if(i===3||i===5||i===6){
     const status=document.createElement('span')
-    status.className='setInfo';status.id=i===3?'mainSet':'panoSet'
+    status.className='setInfo';status.id=i===6?'gardenSet':i===3?'mainSet':'panoSet'
     b.append(status)
    }
    $('destinations').append(b)
@@ -2988,7 +3136,27 @@ function ClubLive({canvas,frame}){
   }
   library()
  }
+ let admitted=false,admissionTimer
+ function dismissEntry(){
+  clearTimeout(admissionTimer)
+  $('admission').hidden=true
+ }
+ $('skipEntry').onclick=()=>{dismissEntry();canvas.focus()}
+ function admit(){
+  admitted=true
+  $('msg').hidden=true
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){
+   toast('No photos · Wristband on',1800);return
+  }
+  $('admission').hidden=false
+  admissionTimer=setTimeout(dismissEntry,3300)
+ }
+ $('coat').onclick=()=>{
+  if(held()||!Berlin.cloakroom(self)||self.seat!=null)return
+  pose(true);send({t:'coat'});canvas.focus()
+ }
  function enter({room='',id,solo:local=false}){
+  admitted=false;$('stub').hidden=$('coat').hidden=true;$('coat').querySelector('span').textContent='Check coat'
   autoTimer=setInterval(updateAuto,50)
   window.wfClubStart?.(local ? 'solo' : 'guest')
   active=true;mode='play';myID=id;self=guest();self.style=style;cameraFloor=0
@@ -3004,6 +3172,7 @@ function ClubLive({canvas,frame}){
   toast(local?'Walk straight in. Invite friends anytime from the top left.':'You’re in. Use chat or enable your mic to talk nearby.',4700)
  }
  function leave(message){
+  dismissEntry()
   window.wfClubEnd?.()
   const room=$('roomID').textContent
   clearInterval(autoTimer)
@@ -3021,6 +3190,13 @@ function ClubLive({canvas,frame}){
   for(const p of players){
    if(p.id===myID){
     self.name=p.name;self.style=p.style
+    if(self.ticket!==p.ticket){
+     self.ticket=p.ticket
+     $('stub').hidden=!p.ticket
+     $('stub').querySelector('b').textContent=p.ticket||''
+     $('coat').querySelector('span').textContent=p.ticket?'Get coat':'Check coat'
+     toast(p.ticket?'Coat checked · No. '+p.ticket:'Coat returned',2200)
+    }
     if(dj===myID)$('djName').textContent='DJ '+p.name
     if(p.seat!==self.seat){
      self.seat=p.seat;sitPending=false
@@ -3075,7 +3251,7 @@ function ClubLive({canvas,frame}){
  }
  function setInfo(index){
   const s=stages[index],title=playing(s.mix)
-  const row=$(index?'panoSet':'mainSet')
+  const row=$(['mainSet','panoSet','gardenSet'][index])
   row.textContent=(s.dj?'DJ '+label(find(s.dj)):'Auto mix')+' · '+(title||'Paused')
   row.classList.toggle('on',!!title)
  }
@@ -3295,6 +3471,7 @@ function ClubLive({canvas,frame}){
   $('move').querySelector('span').textContent=move;$('move').classList.toggle('hot',!!self.dance)
  }
  function place(point){
+  dismissEntry()
   if(self.seat!=null||sitPending){send({t:'seat',id:null});self.seat=undefined;sitPending=false}
   boothRequestedUntil=0
   resetInput()
@@ -3342,6 +3519,7 @@ function ClubLive({canvas,frame}){
   else $('quit').click()
  }
  window.onkeydown=e=>{
+  if(e.code==='Escape'&&!$('admission').hidden){dismissEntry();return}
   if(e.code==='Escape'&&!e.repeat){if(mouseLook.looking())mouseLook.release();else esc();return}
   if(!active||e.metaKey||e.ctrlKey||e.altKey)return
   if(e.code==='KeyE'&&!$('mixer').hidden&&!panels.some(id=>!$(id).hidden)){
@@ -3365,7 +3543,10 @@ function ClubLive({canvas,frame}){
   if(e.code==='KeyC'&&!$('seat').hidden)$('seat').click()
   if(e.code==='KeyB'&&!$('order').hidden)$('order').click()
   if(e.code==='KeyR'&&!$('sip').hidden)$('sip').click()
-  if(e.code==='KeyF'&&!$('slide').hidden)$('slide').click()
+  if(e.code==='KeyF'){
+   if(!$('coat').hidden)$('coat').click()
+   else if(!$('slide').hidden)$('slide').click()
+  }
   if(e.code==='KeyM')$('volume').click()
   if(e.code==='KeyE')$('booth').click()
   if(/^Digit[1-5]$/.test(e.code))dance(Number(e.code.slice(-1)))
@@ -3410,8 +3591,9 @@ function ClubLive({canvas,frame}){
    const speed=k('ShiftLeft')||k('ShiftRight')||Math.hypot(...joy)>1.65?4.65:2.87
    const step=dt*speed/Math.max(1,Math.hypot(f,r))
    const a=sin(self.yaw),b=cos(self.yaw),dx=(f*a+r*b)*step,dy=(f*b-r*a)*step
-   const was=near()
+   const was=near(),outside=self.y< -38.69
    ;[self.x,self.y,self.z]=Berlin.walk(self.x,self.y,self.z,dx,dy)
+   if(!admitted&&outside&&self.y>=-38.69&&self.z===-5)admit()
    if(was!==near())actions()
    self.walk=true;self.stride+=dt*speed*3.92
    sound.distance(self.x,self.y,self.z)
@@ -3452,7 +3634,7 @@ function ClubLive({canvas,frame}){
   return actor
  }
  const lighting=new Float32Array(8),targetLight=new Float32Array(8)
- const consoleData=new Float32Array(8)
+ const consoleData=new Float32Array(12)
  function rhythm(state,time,hallIndex){
   const [a,b]=state.decks
   const left=a.on?a.gain*(1-state.fade):0,right=b.on?b.gain*state.fade:0
@@ -3470,7 +3652,7 @@ function ClubLive({canvas,frame}){
  const outings=clubOutings(Berlin),crowd=outings.crowd.concat(outings.gallery)
  const berlinTime=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Berlin',hour:'2-digit',minute:'2-digit',hourCycle:'h23'})
  let lastMinute=-1,clubHour=0
- const cheers=[0,0]
+ const cheers=[0,0,0]
  Berlin.ground.resting=outings.resting
  let sitPending=false,nearest=null
  const yielding=new Map()
@@ -3509,7 +3691,9 @@ function ClubLive({canvas,frame}){
   let beats=null,pulse=null,panoPower=0,glassBeat=0
   let cam,beat=(preview?(time-previewStart)*.001:s)*Tracks[0].bpm/60,power=.62,figures=[]
   if(active){
-   move(dt,t);updateZone();updateDoors(dt);seatHUD(s);mixer.tick(time);sound.check()
+   move(dt,t);updateZone();updateDoors(dt);seatHUD(s)
+   $('coat').hidden=held()||self.seat!=null||!Berlin.cloakroom(self)
+   mixer.tick(time);sound.check()
    const rhythms=stages.map((stage,i)=>rhythm(stage.mix,time,i))
    beat=rhythms[hall].beat;power=rhythms[hall].power
    panoPower=rhythms[1]?.power??0
@@ -3517,7 +3701,7 @@ function ClubLive({canvas,frame}){
    beats=rhythms.map(r=>r.beat)
    {
     const q=Berlin.blend(self.x,self.y,self.z)
-    pulse=(1-q)*rhythms[0].pulse+q*rhythms[1].pulse
+    pulse=hall===2?rhythms[2].pulse:(1-q)*rhythms[0].pulse+q*rhythms[1].pulse
    }
    // Feet use the exact tread height. Ease only the eye over each riser.
    const z=self.z
@@ -3535,7 +3719,7 @@ function ClubLive({canvas,frame}){
    if(dj===myID&&!$('mixer').hidden){
     const focal=.565*innerWidth*Math.min(1.52,Math.max(1,.685*innerHeight/innerWidth))
     const center=(Math.max(64,$('hudtop').getBoundingClientRect().bottom)+$('mixer').getBoundingClientRect().top)*.5
-    cam[3]=PI;cam[4]=Math.atan((center-.5*innerHeight)/focal)-.113
+    cam[3]=desk().booth.yaw;cam[4]=Math.atan((center-.5*innerHeight)/focal)-.113
    }
    if(self.dance){
     const angle=self.yaw+orbit,dist=behind(angle)
@@ -3558,7 +3742,7 @@ function ClubLive({canvas,frame}){
    const [hour,m]=berlinTime.format(minute*60000).split(':').map(Number)
    clubHour=hour+m/60;lastMinute=minute
   }
-  for(let j=0;j<2;j++){
+  for(let j=0;j<3;j++){
    const hit=active&&stages[j]?crowdCue(stages[j].mix,time,Tracks,ClubRoom.position):0
    cheers[j]+=(hit-cheers[j])*(1-Math.exp(-dt*6))
   }
@@ -3597,7 +3781,7 @@ function ClubLive({canvas,frame}){
    const chat=friend?Math.max(0,sin(s*.43+turn*1.75))**2:0
    const yaw=friend?heading+.86*chat*Math.atan2(sin(friend.angle-heading),cos(friend.angle-heading)):
     heading+(watching?.23*sin(.46*s+i):0)
-   const room=z>=8?1:0
+   const room=z===-5&&x>11.5?2:z>=8?1:0
    const cheer=still||walker?.walk||walker?.cup||walker?.rest!=null?0:cheers[room]
    figures.push({id:-(i+1),homeFloor:startZ,x,y,z:floorZ,
     style:(i*5+2+(still?0:Math.floor(i/6)))%6,npc:true,watching,cheer,
@@ -3608,14 +3792,17 @@ function ClubLive({canvas,frame}){
   const entrance=Berlin.door
   figures.push({id:-401,x:entrance.x,y:entrance.y,z:entrance.z,style:3,npc:true,
    yaw:PI-.72+.14*sin(s*.65),dance:0,beat})
+  figures.push({id:-410,x:3.24,y:-21.22,z:-5,staff:true,npc:true,style:4,yaw:PI,beat})
   for(const [i,[bar,x,y,z,style]] of Berlin.barStaff.entries()){
    const yaw=bar==='Klobar'||bar==='Garten'?PI:-PI/2
-   figures.push({id:-300-i,x,y,z,style,yaw,npc:true,staff:true,handoff:service[i],beat:beats?.[z===8?1:0]??beat})
+   figures.push({id:-300-i,x,y,z,style,yaw,npc:true,staff:true,handoff:service[i],beat:beats?.[z===-5?2:z===8?1:0]??beat})
   }
   if(!active||(!stages[0]?.dj))
    figures.push({...ClubRoom.booth,id:-207,dj:true,npc:true,style:1,beat:beats?.[0]??beat})
   if(!stages[1]?.dj)
    figures.push({...ClubRoom.consoles[1].booth,id:-208,dj:true,npc:true,style:3,beat:beats?.[1]??beat})
+  if(!stages[2]?.dj)
+   figures.push({...ClubRoom.consoles[2].booth,id:-209,dj:true,npc:true,style:4,beat:beats?.[2]??beat})
   const target=active&&stages[1]?panoramaCue(stages[1].mix,time,Tracks,ClubRoom.position):0
   shutters+=(target-shutters)*(1-Math.exp(-dt*3.8))
   if(active&&stages[0])mainLight(targetLight,stages[0].mix,time,Tracks,ClubRoom.position)
@@ -3741,11 +3928,229 @@ function buildSwing(props,sofa,swing){
 if(typeof module!=='undefined')module.exports=buildSwing
 
 ;
+// Reuse the original packed turntables. Locate the contiguous equipment
+// section after alpha sorting so the garden needs no second copy on the GPU.
+function gardenGear(bytes){
+ const v=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength)
+ const onDesk=j=>Math.abs(v.getInt16(j,true))<1008&&
+  Math.abs(v.getInt16(j+2,true)-4419)<408&&v.getInt16(j+4,true)>264&&v.getInt16(j+4,true)<1334
+ let start=-1
+ for(let i=0;i<bytes.length;i+=42){
+  if(onDesk(i)&&onDesk(i+14)&&onDesk(i+28)){
+   if(start<0)start=i
+  }else if(start>=0){
+   if(i-start>420000)return {first:start/14,count:(i-start)/14}
+   start=-1
+  }
+ }
+ return {first:0,count:0}
+}
+function summerRooms(layout,{box,quad,cylinder}){
+ const {cos,sin,PI}=Math
+ // Turn a strip with a chamfered section into a solid. Also used for the
+ // curved seat and the individual cast amber pieces in the glass case.
+ function wrap(rings,material,closed=false){
+  const n=rings[0].length
+  for(let i=1;i<rings.length;i++)for(let j=0;j<n;j++){
+   const k=(j+1)%n
+   quad(rings[i-1][j],rings[i][j],rings[i][k],rings[i-1][k],material)
+  }
+  if(!closed)for(const ring of [rings[0],rings.at(-1)])
+   for(let i=1;i<n-1;i+=2)quad(ring[0],ring[i],ring[i+1],ring[(i+2)%n],material)
+ }
+ function section(u,v,w,h,b){
+  return [[u+b,v],[w-b,v],[w,v+b],[w,h-b],[w-b,h],[u+b,h],[u,h-b],[u,v+b]]
+ }
+ // Precast shells with a small plinth, dark individual cushions and piping.
+ for(const [x,y,z,c,s] of layout.concrete){
+  const p=(a,d,h)=>[x+c*a+s*d,y+s*a-c*d,z+h]
+  function part(l,r,d,D,h,H,b,id){
+   wrap([l,r].map(t=>section(d,h,D,H,b).map(([v,w])=>p(t,v,w))),id)
+  }
+  part(-1.19,1.19,-.4,.4,0,.13,.02,4)
+  part(-1.37,1.37,-.52,.51,.105,.36,.055,0)
+  part(-1.37,1.37,-.52,-.32,.32,1.05,.05,0)
+  for(const a of [-1.37,1.22])part(a,a+.15,-.41,.515,.33,.79,.05,0)
+  for(let i=-1;i<=1;i++){
+   const a=i*.805
+   part(a-.395,a+.395,-.25,.515,.36,.53,.046,85)
+   part(a-.396,a+.396,-.21,.519,.414,.43,.005,86)
+   part(a-.394,a+.394,-.31,-.125,.53,1.01,.045,85)
+  }
+ }
+ const {top,arc,flight}=layout
+ // A narrow third flight alongside the existing upstairs WC. Its lid
+ // remains intact. A wall separates the raised room from the stair void.
+ const [front,back,L,R,z,Z,n]=flight
+ box(L,R,front,-9.99,7.83,8,2)
+ box(L,R,-17.32,back,Z-.2,Z,2)
+ box(-1.94,L,-17.32,-10.07,Z-.055,Z,2)
+ box(7.23,7.41,-17.4,-10,7.78,14.63,0)
+ box(6.78,7.23,-10.18,-10,8,13.4,1)
+ box(5.58,5.74,back,-10.1,8,14.6,1)
+ box(5.74,6.78,-10.2,-10.12,10.95,13.46,0)
+ box(-2.01,7.41,-17.46,-17.25,8,14.61,1)
+ box(-2.01,7.41,-10.17,-10.02,13.31,14.61,1)
+ box(-2.01,5.63,-10.27,-10.13,Z,13.39,1)
+ box(-2.09,-1.89,-17.4,-10.02,Z-.08,14.64,1)
+ box(-2.09,7.41,-17.47,-10,14.57,14.74,5)
+ for(let i=0;i<n;i++){
+  const y=front+(back-front)*i/n,Y=front+(back-front)*(i+1)/n,h=z+(Z-z)*(i+1)/n
+  box(5.73,R,Y,y,h-(Z-z)/n-.017,h,5)
+  box(5.82,R-.07,y-.027,y+.004,h-.032,h+.003,i%3===0?17:6)
+ }
+ for(const x of [5.8,7.17]){
+  const rail=t=>[x,front+(back-front)*t,z+.93+(Z-z)*t]
+  wrap([0,1].map(t=>section(-.032,0,.032,.064,.012).map(([d,h])=>{
+   const [x,y,z]=rail(t);return [x+d,y,z+h]
+  })),8)
+  for(let j=0;j<=6;j++){
+   const [X,y,h]=rail(j/6);box(X-.02,X+.02,y-.02,y+.02,h-.97,h,4)
+  }
+ }
+ for(const y of [-11.2,-12.85,-14.5,-16.15]){
+  const h=9.83+(-11-y)*.68
+  box(7.16,7.24,y-.09,y+.09,h-.33,h+.33,6)
+  box(7.13,7.16,y-.064,y+.064,h-.26,h+.26,17)
+ }
+ // Violet and orange glass. Deep concrete reveals and brass mullions.
+ for(let i=0;i<5;i++){
+  const y=-16.4+1.38*i
+  box(-1.9,-1.72,y-.68,y+.68,11.87,14.42,4)
+  box(-1.72,-1.7,y-.635,y+.635,11.95,14.34,87)
+  box(-1.72,-1.65,y-.011,y+.011,11.95,14.34,8)
+ }
+ const curve=(a,d,h)=>[arc.x-d*cos(a),arc.y+d*sin(a),top+h]
+ function bench(lo,hi,profile,id){
+  const rings=Array.from({length:7},(_,i)=>profile.map(([r,h])=>curve(lo+(hi-lo)*i/6,r,h)))
+  wrap(rings,id)
+ }
+ for(let i=0;i<5;i++){
+  const a=-1.16+i*.464,b=a+.455
+  bench(a,b,section(1.57,.01,2.4,.35,.046),0)
+  bench(a,b,section(1.55,.35,2.19,.53,.05),85)
+  bench(a,b,section(2.15,.42,2.42,1.04,.055),85)
+  bench(a,b,section(1.562,.278,1.59,.297,.004),28)
+ }
+ for(const east of [false,true]){
+  const panel=(l,r,b,t,h,H,id)=>east?
+    box(4.83+b,4.83+t,l-17.79,r-17.79,top+h,top+H,id):
+    box(l,r,-10.75+b,-10.75+t,top+h,top+H,id)
+  panel(3.2,5.07,-.47,.47,0,.35,0)
+  panel(3.2,5.07,-.47,.47,2.22,2.36,5)
+  panel(3.27,5,-.43,.43,2.19,2.22,17)
+  for(const x of [3.15,5.01])panel(x,x+.11,-.46,.46,0,2.31,4)
+  for(const x of [3.69,4.57]){
+   panel(x-.417,x+.417,-.445,.445,.35,.53,85)
+   panel(x-.417,x+.417,.225,.415,.53,1.2,85)
+  }
+ }
+ for(const x of [1.32,3.8]){
+  cylinder(x,-13.65,14.12,14.58,.018,8)
+  cylinder(x,-13.65,13.98,14.15,.37,4,.28,18)
+  cylinder(x,-13.65,13.94,14,.32,17,.32,18)
+ }
+ // Klobar. Six individually bent loops appear cast in amber. The surface
+ // facing the viewer is glass, with glints composited after the opaque pass.
+ box(-6.575,-6.53,-13.99,-10.25,1.23,2.79,4)
+ for(const h of [1.22,2.72]){
+  box(-6.58,-6.095,-14.01,-10.24,h,h+.079,6)
+  box(-6.31,-6.16,-13.98,-10.26,h+.073,h+.094,17)
+ }
+ for(let i=0;i<6;i++){
+  const y=-13.65+.61*i
+  box(-6.53,-6.515,y-.3,y+.3,1.31,2.72,88)
+  const rings=[]
+  for(let j=0;j<=30;j++){
+   const a=j*PI/15,u=.15+.032*sin(3*a+i),v=.49-.055*cos(i)
+   const r=.057+.03*cos(4*a+i)
+   rings.push(Array.from({length:8},(_,k)=>{
+    const b=k*PI/4
+    return [-6.317+.053*sin(2*a+i)+r*sin(b),y+(u+r*cos(b))*cos(a)+.045*sin(i)*sin(a),
+      2.01+(v+r*cos(b))*sin(a)]
+   }))
+  }
+  wrap(rings,89,true)
+ }
+ for(let i=0;i<=3;i++){
+  const y=-13.98+i*1.24
+  box(-6.53,-6.08,y-.021,y+.021,1.28,2.76,8)
+  if(i<3)quad([-6.1,y,1.3],[-6.1,y+1.24,1.3],[-6.1,y+1.24,2.72],[-6.1,y,2.72],90)
+ }
+ // A louvred sail above the garden sound system. Leave clear paths
+ // to the kiosk, the picnic tables and the existing rings around the trees.
+ const [gx,gy]=layout.decks
+ box(gx-1.6,gx+1.6,gy-.42,gy+.42,-5,-4,4)
+ box(gx-1.7,gx+1.7,gy-.54,gy+.54,-4.025,-3.928,39)
+ for(let i=-16;i<=16;i++){
+  const x=gx+i*.096
+  box(x-.039,x+.039,gy+.42,gy+.486,-4.94,-4.06,37)
+ }
+ box(gx-1.59,gx+1.59,gy+.42,gy+.45,-4.08,-4.05,17)
+ box(15.23,19.09,-29.95,-22.9,-5,-4.987,91)
+ function driver(x,y,h,r){
+  const rings=[[r,0],[r*.89,.038],[r*.79,.04],[r*.39,-.029],[r*.19,.027],[.001,.036]]
+  for(let k=1;k<rings.length;k++){
+   const point=(j,i)=>[x+rings[j][0]*cos(i*PI/10),y+rings[j][1],h+rings[j][0]*sin(i*PI/10)]
+   for(let i=0;i<20;i++)quad(point(k-1,i),point(k-1,i+1),point(k,i+1),point(k,i),[4,6,9,5,4,8][k])
+  }
+ }
+ for(const x of layout.speakers){
+  for(const h of [-5,-4.24,-3.48]){
+   box(x-.355,x+.355,-30.095,-29.345,h,h+.743,4)
+   box(x-.312,x+.312,-29.348,-29.325,h+.052,h+.69,9)
+   driver(x,-29.29,h+.37,.281)
+  }
+  cylinder(x,-29.7,-2.74,-.45,.052,4)
+  box(x-.064,x+.064,-31.86,-24.88,-.43,-.31,4)
+  for(const y of [-29.36,-26.44]){
+   cylinder(x,y,-.55,-.4,.075,6)
+   cylinder(x,y,-.58,-.54,.043,18)
+  }
+ }
+ for(let j=0;j<20;j++){
+  const y=-31.88+j*.344
+  for(let i=0;i<8;i++){
+   const p=(t,d)=>[14.28+t*5.31,y+d,-.31+.46*sin(PI*t)+.06*d]
+   quad(p(i/8,0),p((i+1)/8,0),p((i+1)/8,.266),p(i/8,.266),92)
+  }
+ }
+ // Draw clusters of overlapping leaves around the bare crowns. Seeded
+ // per build so both sides of a shared room see the same gaps in the canopy.
+ let seed=93
+ const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+ function foliage(x,y,z,r){
+  for(let i=0;i<30;i++){
+   const a=random()*2*PI,b=random()*PI,t=random()*r
+   const X=x+cos(a)*t,Y=y+sin(a)*t,Z=z+sin(7*a)*.41*r
+   const length=r*(.21+.53*random()),width=length*(.3+.29*random())
+   const rise=length*(random()-.45)
+   const leaf=(l,w)=>[X+length*l*cos(b)-width*w*sin(b),Y+length*l*sin(b)+width*w*cos(b),Z+rise*l+.32*width*w]
+   quad(leaf(-1,0),leaf(.2,-1),leaf(1,0),leaf(.04,1),94+Math.floor(random()*4))
+  }
+ }
+ for(const [x,y] of [[13.8,-25.41],[13.8,-17.5],[21.2,-21.21],[21.2,-30.5]]){
+  for(let j=0;j<52;j++){
+   const a=2.4*j,d=2.28*Math.sqrt(random())
+   const X=x+d*cos(a),Y=y+d*sin(a)
+   if(X>11.86&&X<23.2&&Y> -32.9&&Y< -15.36)
+    foliage(X,Y,3.54+.92*random()-.52*d,.52+.48*random())
+  }
+ }
+ for(let i=0;i<30;i++)foliage(12.12+i*.364,-32.97,-1.91+random()*.28,.69)
+ // The courtyard has its own sky, screened from the foyer by the facade.
+ box(11.45,23.72,-33.16,-14.76,7.03,7.16,93)
+ box(23.62,23.78,-33.16,-14.76,-4,7.12,93)
+ for(const y of [-33.18,-14.81])box(11.45,23.78,y,y+.09,-4,7.12,93)
+}
+if(typeof module!=='undefined'){module.exports=summerRooms;module.exports.gardenGear=gardenGear}
+
+;
 // Build directly in the venue's packed vertex format. All fixed details share
 // its draw call, depth buffer, occlusion and dance floor reflection.
 function extendVenue(source,layout){
  const raw=new DataView(source.buffer,source.byteOffset,source.byteLength)
- const out=new Uint8Array(source.length+1024*1024),data=new DataView(out.buffer)
+ const out=new Uint8Array(source.length+2048*1024),data=new DataView(out.buffer)
  let end=0
  const {abs,sin,cos,PI}=Math
  function quad(a,b,c,d,id){
@@ -3777,12 +4182,13 @@ function extendVenue(source,layout){
    quad(p(b,z,r),p(a,z,r),[x,y,z],[x,y,z],id)
   }
  }
- // Replace just the front and back faces of three solid walls in the
+ // Replace just the front and back faces of four solid walls in the
  // exported shell. Leave all adjacent slabs, outer edges and props intact.
  const portals=[
   [11.1,16.02,-6.65,-6.43,0,4.2,11.56,13.43,3.04,1],
   [-11.5,11.5,11.975,12.265,0,7.6,8.12,10.6,3.16,0],
-  [-5.88,7.28,10,10.24,8,13.36,4.88,6.7,11.04,1]
+  [-5.88,7.28,10,10.24,8,13.36,4.88,6.7,11.04,1],
+  [5,7.1,-10.12,-9.88,8,13.36,5.67,6.78,10.95,0]
  ]
  const walls=new Map()
  for(const p of portals)for(const y of p.slice(2,4))walls.set(Math.round(y*480),p)
@@ -3799,7 +4205,7 @@ function extendVenue(source,layout){
   out.set(source.subarray(start,i),end);end+=i-start;start=i+42
  }
  out.set(source.subarray(start),end);end+=source.length-start
- if(end!==source.length-12*42)throw Error('Venue wall layout changed')
+ if(end!==source.length-portals.length*4*42)throw Error('Venue wall layout changed')
  for(const [x,X,y,Y,z,Z,a,b,h,id] of portals){
   box(x,a,y,Y,z,Z,id);box(b,X,y,Y,z,Z,id);box(a,b,y,Y,h,Z,id)
   for(const t of [a,b])box(t-.045,t+.045,y-.046,Y+.046,z,h,4)
@@ -3997,6 +4403,8 @@ function extendVenue(source,layout){
    cylinder(sx+.94*s,sy+.94*v,-4.34,-4.33,.069,17)
   }
  }
+ const dress=typeof summerRooms==='function'?summerRooms:require('./summer.js')
+ dress(layout.summer,{quad,box,cylinder})
  return out.subarray(0,end)
 }
 if(typeof module!=='undefined')module.exports=extendVenue
@@ -4016,12 +4424,14 @@ layout(location=5) in vec2 turn;
 uniform vec3 eye,rightV,upV,front;
 
 uniform highp vec3 show;uniform highp float slide[12];
-uniform vec4 consoleData[2];
+uniform vec4 consoleData[3];
+uniform bool gardenRig;
 uniform vec4 swingMotion;
 uniform vec2 size;
 uniform highp int pass;uniform highp float mirrorZ;
 void main(){
  st=uv0;P=position/480.;N=normal/126.;int I=int(index);
+ if(I>=94&&I<=97)P.xy+=vec2(.055,.027)*sin(2.4*P.z+P.x+show.x*1.22);
  // Opaque panels carry door number and travel instead of texture coordinates.
  if(I<36&&st.x>0.02){
   int doorId=clamp(int(round(st.x*32.))-1,0,11);
@@ -4031,7 +4441,7 @@ void main(){
  if(I<36 && st.x>0. && st.x<.02){
    int tag=int(round(st.x*256.));
    bool pano=P.z>4.;
-   vec4 state=consoleData[pano?1:0];
+   vec4 state=consoleData[gardenRig?2:(pano?1:0)];
    if(tag==1){
      vec2 hub=(pano?vec2(0.,7.856):vec2(0.,9.206))+vec2(.068+mix(-1.222,1.222,st.y),0.);
      float a=st.y>.5?state.x:state.y;
@@ -4039,6 +4449,10 @@ void main(){
      P.xy=hub+r*(P.xy-hub);
      N.xy=r*N.xy;
    }else if(st.y>(tag==2?state.w:state.z)) I=5;
+ }
+ if(gardenRig){
+   P=vec3(16.94,-30.46,-5.)+vec3(-P.x,9.206-P.y,P.z-.68);
+   N.xy=-N.xy;
  }
  // Raise the slats together for a brief wash of morning light.
  if(I==10 && abs(P.x+5.21)<.077 && P.z>8.7 && P.z<12.57){
@@ -4187,6 +4601,26 @@ vec3 city(vec3 E,vec3 D,float t){
   c=mix(c,wall,1.-smoothstep(roof-.13,roof+.13,q.y));
  }
  return c;
+}
+// Geometry and projected colour share the same stained glass coordinates.
+vec3 sunGlass(vec2 q){
+ vec2 p=q-vec2(-13.65,13.07);
+ float ring=length(p*vec2(.73,1.))+.16*sin(p.x*2.7);
+ float arc=length((p-vec2(-1.73,.67))*vec2(.76,1.));
+ float pane=floor(ring*2.9)+floor(arc*1.78);
+ vec3 tint=mix(vec3(.26,.05,1.),vec3(1.,.092,.27),step(1.,mod(pane,3.)));
+ if(mod(pane,3.)<.5)tint=vec3(1.,.49,.084);
+ if(ring<.7)tint=vec3(1.,.33,.047);
+ float seam=min(abs(fract(ring*2.9)-.5),abs(fract(arc*1.78)-.5));
+ return tint*(.24+.76*smoothstep(.014,.053,seam));
+}
+// Slatted canopy and foliage cast the same pattern into the spray and onto the floor.
+float gardenSun(vec3 q,float t){
+ vec2 p=q.xy+vec2(.51,-.32)*(-.24-q.z);
+ float roof=smoothstep(.0,.32,min(min(p.x-14.28,19.59-p.x),min(p.y+31.88,-25.)));
+ float slat=smoothstep(.055,.155,abs(fract((p.y+31.88)/.344)-.39));
+ float leaves=noise(p*2.9+vec2(.05*sin(t*.71+p.y),.08*cos(t*.62)))+.37*noise(p*10.4);
+ return mix(.28,1.,smoothstep(.46,.79,leaves))*mix(1.,.18+.82*slat,roof);
 }
 float sq(vec2 v){return dot(v,v);}
 float sq(vec3 v){return dot(v,v);}
@@ -4354,7 +4788,7 @@ for(const [i,[u,v]] of [[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]].entries()){
  face.setUint16(k+10,u*65535,true);face.setUint16(k+12,v*65535,true)
 }
 // Separate the translucent print layer from the opaque venue before upload.
-const transparent=i=>i===36||(i&127)===58
+const transparent=i=>i===36||i===90||(i&127)===58
 const packed=new Uint8Array(bytes.length)
 // Copy contiguous runs instead of allocating two hundred thousand triangle views.
 let boundary=0
@@ -4366,6 +4800,8 @@ for(let i=0;i<bytes.length;){
  packed.set(bytes.subarray(start,i),offsets[layer])
  offsets[layer]+=i-start
 }
+// The exported turntables, nearfields, mixer and cables form one run.
+const gear=gardenGear(packed)
 const solidCount=boundary/14,printCount=(bytes.length-boundary)/14
 function vertexData(data){
 g.bindBuffer(g.ARRAY_BUFFER,g.createBuffer());g.bufferData(g.ARRAY_BUFFER,data,g.STATIC_DRAW)
@@ -4436,6 +4872,11 @@ function draw(target,pass){
  let {fb,t,w,h}=target;g.bindFramebuffer(F,fb);g.viewport(0,0,w,h);g.enable(g.DEPTH_TEST)
  g.uniform1i(U('pass'),pass);g.uniform2f(U('size'),w,h)
  g.clear(g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT);g.drawArrays(g.TRIANGLES,0,solidCount)
+ if(pass===2&&x>7&&y< -14&&z<0&&gear.count){
+   g.uniform1i(U('gardenRig'),1)
+   g.drawArrays(g.TRIANGLES,gear.first,gear.count)
+   g.uniform1i(U('gardenRig'),0)
+ }
  g.bindVertexArray(propVAO)
  for(const {model,first,count,instances,n} of batches){
    g.bindBuffer(g.ARRAY_BUFFER,instances)

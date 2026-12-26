@@ -125,3 +125,20 @@
  #hudtop #share svg{display:block}
 }
 @media(max-width:380px){#hudtop #share svg{display:none}}
+#admission{position:absolute;inset:0;overflow:hidden;font-family:var(--mono)}
+#admission svg{width:min(86vh,100vw);height:auto;position:absolute;bottom:0;left:50%;transform:translateX(-50%);overflow:visible;stroke:none;filter:drop-shadow(0 8px 14px #0007)}
+#skipEntry{position:absolute;bottom:calc(68px + var(--pad));left:50%;transform:translateX(-50%);padding:7px 12px;font:700 12px var(--mono);text-transform:uppercase;background:#0b0b0df0;border:1px solid #fff4}
+#phone,#sticker,#glove,#wrist,#strap{transform-origin:center;transform-box:fill-box;animation:admitPhone 3.3s ease-in-out both}
+#sticker{animation-name:sealLens}
+#glove{animation-name:sealPress}
+#wrist{animation-name:admitWrist}
+#strap{animation-name:fasten}
+@keyframes admitPhone{0%,55%,100%{opacity:0;transform:translate(70px,360px) rotate(21deg)}13%,43%{opacity:1;transform:none}}
+@keyframes sealLens{0%,16%{transform:translate(-520px,-110px) rotate(-17deg)}24%,100%{transform:none}}
+@keyframes sealPress{0%,16%,38%,100%{opacity:0;transform:translate(-520px,-110px) rotate(-17deg)}24%,28%{opacity:1;transform:none}}
+@keyframes admitWrist{0%,47%,100%{opacity:0;transform:translate(360px,250px) rotate(14deg)}62%,87%{opacity:1;transform:translate(9px,-45px) rotate(-10deg)}}
+@keyframes fasten{0%,57%{transform:scaleX(.02)}67%,100%{transform:scaleX(1)}}
+#stub{position:absolute;top:calc(max(env(safe-area-inset-top),var(--pad)) + 55px);left:var(--pad);background:var(--signal);color:#171717;text-shadow:none;padding:5px 8px;font:700 12px var(--mono);text-transform:uppercase;transform:rotate(-2deg);border-right:4px dotted #151515}
+#stub b{font-size:15px;margin-left:4px}
+#session:is(.has-panel,.mixing) #stub{display:none}
+@media(max-width:720px){#floorline>span{font-size:clamp(8px,2.4vw,10px)}#stub{top:calc(max(env(safe-area-inset-top),var(--pad)) + 100px)}#skipEntry kbd{display:none}}

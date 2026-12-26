@@ -1,10 +1,10 @@
 // Mix the two decks locally. Transport changes use the host's monotonic clock.
 function clubAudio(report){
  let space,visiting=false
- let ac,master,filter,bus,travel,active=false,muted=false,when,where=[0,-10],lastCheck=0
+ let ac,master,filter,bus,travel,indoor,active=false,muted=false,when,where=[0,-10],lastCheck=0
  const dual=typeof Berlin!=='undefined'
  const cache=new Map(),chains=[],mixes=[],outputs=[]
- let focus=0,previousBlend=0
+ let focus=0,previousBlend=0,gardenReady=false
  let duck=1
  function open(){
   if(!ac){
@@ -13,7 +13,7 @@ function clubAudio(report){
    filter=ac.createBiquadFilter();filter.type='lowpass';filter.Q.value=-1
    bus=ac.createDynamicsCompressor();bus.threshold.value=-7;bus.ratio.value=5
    filter.connect(master).connect(bus).connect(ac.destination)
-   for(let h=0;h<(dual?2:1);h++){
+   for(let h=0;h<(dual?3:1);h++){
     const output=ac.createGain()
     output.gain.value=dual?0:1;if(!dual)output.connect(filter);outputs.push(output)
    }
@@ -24,8 +24,13 @@ function clubAudio(report){
     const control=ac.createConstantSource(),split=ac.createChannelSplitter(2)
     travel=ac.createStereoPanner()
     travel.channelCount=1;travel.channelCountMode='explicit';travel.pan.value=-1
-    control.offset.value=1;control.connect(travel).connect(split)
-    outputs.forEach((out,i)=>split.connect(out.gain,i))
+    control.offset.value=1;travel.connect(split)
+    // Crossfade the stereo indoor pair against the outdoor bus.
+    indoor=ac.createGain()
+    indoor.gain.value=1
+    split.connect(outputs[0].gain,0)
+    split.connect(outputs[1].gain,1)
+    control.connect(indoor).connect(travel)
     control.start()
    }
    for(let i=0;i<outputs.length*2;i++){
@@ -72,7 +77,7 @@ function clubAudio(report){
   src.stop(at+.04);c.src=null
  }
  function apply(mix,hall){
-  if(!active||!ac||!mix)return
+  if(!active||!ac||!mix||hall===2&&!gardenReady)return
   mix.decks.forEach((d,i)=>{
    const c=chains[i+hall*2],t=ac.currentTime,dt=Math.max(0,(d.at-when())/1000),at=t+dt
    const entry=d.lazy?null:ready(d.track,hall)
@@ -102,6 +107,14 @@ function clubAudio(report){
   if(!ac)return
   if(dual){
    space.volume(active&&visiting&&!muted?duck:0)
+   // Leave garden tracks unloaded until the listener approaches the gate.
+   if(!gardenReady&&z===-5&&x>6.5&&y> -33&&y< -15){
+    gardenReady=true
+    apply(mixes[2],2)
+   }
+   const outside=z===-5?Math.min(1,Math.max(0,(x-10.6)/1.8)):0
+   indoor.gain.setTargetAtTime(Math.cos(outside*Math.PI/2),ac.currentTime,.13)
+   outputs[2].gain.setTargetAtTime(Math.sin(outside*Math.PI/2),ac.currentTime,.13)
    const blend=Berlin.blend(x,y,z)
    if(blend!==previousBlend){
     const jump=Math.abs(blend-previousBlend)>.25
@@ -159,5 +172,5 @@ function clubAudio(report){
    return buffer.duration
   },
   clear(){for(const key of cache.keys())if(key>=ClubLibrary.initial)cache.delete(key)},
-  stop(){space?.stop();visiting=false;active=false;mixes.length=0;for(const entry of cache.values())entry.abort.abort();cache.clear();focus=0;distance(0,-10,0);for(const c of chains)shut(c,ac.currentTime)}}
+  stop(){space?.stop();visiting=false;active=false;gardenReady=false;mixes.length=0;for(const entry of cache.values())entry.abort.abort();cache.clear();focus=0;distance(0,-10,0);for(const c of chains)shut(c,ac.currentTime)}}
 }

@@ -173,6 +173,15 @@ function clubOutings(venue){
   const X=center(0),Y=center(1)
   for(const id of ids)friends.set(id,{leader:i,angle:Math.atan2(X-crowd[id][0],Y-crowd[id][1])})
  }
+ // The courtyard has its own crowd. Preserve the existing trip IDs and
+ // leave a clear lane to the kiosk, the tree benches and the coat check.
+ const gardenStart=crowd.length
+ for(let row=0;row<5;row++)for(let col=0;col<4;col++){
+  const x=15.71+col*.99+.15*Math.sin(5*row+col)
+  const y=-28.34+row*1.12+.14*Math.cos(3*col-row)
+  if(ground(x,y,-5)===-5&&!crowd.some(([a,b,h])=>h===-5&&hypot(x-a,y-b)<.73))
+   crowd.push([x,y,-5,PI+(x-17.1)*.19,false])
+ }
  const gallery=[]
  for(const [x,y] of [[-4,-8.55],[-3,-8.55],[2.5,-8.55],[3.6,-8.55],
    [9.28,-2],[9.28,-.85],[9.28,5],[-8.56,4.2],[-8.56,5.25],[-8.56,7.8]]){
@@ -180,7 +189,7 @@ function clubOutings(venue){
  }
  // Only the extra dancers vary by Berlin time. Keep friends and bar routes intact.
  function present(i,hour){
-  if(i<guests.length||i>=crowd.length)return true
+  if(i<guests.length||i>=gardenStart)return true
   const upper=crowd[i][2]===8
   const busy=.5+.5*Math.cos((hour-(upper?9:3))*Math.PI/12)
   return ((i-guests.length)*.61803398875)%1<.52+.48*busy

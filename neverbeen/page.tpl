@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#090812">
-<meta name="description" content="An imaginary Berlin nightclub. Explore two dance floors, bring friends into a private room or take the decks.">
+<meta name="description" content="An imaginary Berlin nightclub. Explore three dance floors, bring friends into a private room or take the decks.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2313101c'/%3E%3Cpath d='M4 23 10 9M12 23 18 9M20 23 26 9' stroke='%23d4ff39' stroke-width='5'/%3E%3C/svg%3E">
 <title>NEVER BEEN · An imaginary Berlin nightclub</title>
 <link rel="canonical" href="https://weirdflex.online/neverbeen/">
@@ -39,7 +39,7 @@
    <button id="join"><svg><use href="#invite"/></svg>Join with code</button></div>
   </div>
  </main>
- <div id="floorline"><span><b>01</b> Main Floor <i>/</i> <b>02</b> Upstairs</span>
+ <div id="floorline"><span><b>01</b> Main Floor <i>/</i> <b>02</b> Upstairs <i>/</i> <b>03</b> Garten</span>
  <button id="listen"><svg><use href="#sound"/></svg><span>Preview set</span><i class="bars"></i></button></div>
  <form hidden id="setup">
   <button type="button" class="plain" id="cancel">Back</button>
@@ -54,6 +54,59 @@
  </form>
 </section>
 <section hidden id="session">
+ <div id="admission" hidden>
+  <svg aria-hidden="true" viewBox="0 0 480 324">
+   <defs>
+    <linearGradient id="gloveGrain" x1="0" x2=".49" y2="1"><stop stop-color="#604757"/><stop offset=".37" stop-color="#29212f"/><stop offset=".85" stop-color="#100e17"/><stop offset="1" stop-color="#312736"/></linearGradient>
+    <linearGradient id="titanium" x1=".2" y1="0" x2=".95" y2="1">
+     <stop stop-color="#b6a294"/><stop offset=".18" stop-color="#605964"/><stop offset=".62" stop-color="#272438"/><stop offset="1" stop-color="#705860"/>
+    </linearGradient>
+    <radialGradient id="optic"><stop stop-color="#677fbb"/><stop offset=".25" stop-color="#060811"/><stop offset=".7" stop-color="#132033"/><stop offset="1" stop-color="#030409"/></radialGradient>
+    <g id="lens"><circle r="16" stroke="#cbc0b6" stroke-width="1.5" fill="#22212a"/><circle r="13" fill="url(#optic)"/><circle cx="-4" cy="-6" r="2" fill="#f3f5ff"/></g>
+    <pattern id="nbBars" width="17" height="28" patternUnits="userSpaceOnUse"><path d="M1 0v28M9 0v28M14 0v28" stroke="#151714"/><path d="M5 0v28" stroke="#151714" stroke-width="3"/></pattern>
+   </defs>
+   <g id="phone">
+    <g transform="rotate(-10 240 160)">
+     <path fill="url(#gloveGrain)" d="M222 246L305 130Q345 153 353 214L467 412H229Z"/>
+     <rect x="163" y="46" width="143" height="278" rx="23" fill="url(#titanium)" stroke="#0c0b11" stroke-width="5"/>
+     <rect x="165" y="47" width="140" height="275" rx="22" stroke="#e9c9ad" stroke-width="1.2"/>
+     <rect x="173" y="57" width="78" height="78" rx="19" fill="#383743" stroke="#ae9994"/>
+     <use href="#lens" x="194" y="78"/><use href="#lens" x="194" y="114"/><use href="#lens" x="229" y="96"/>
+     <circle cx="229" cy="71" r="6" fill="#f7e4c3"/><circle cx="229" cy="121" r="6" fill="#161222"/>
+     <path fill="url(#gloveGrain)" stroke="#94717b" stroke-width="1" d="M142 195Q132 155 177 155Q205 158 192 179L159 188Q191 178 203 194Q215 221 162 226Q214 207 213 239L175 261Q221 243 222 271L170 300L134 236Z"/>
+     <g id="sticker">
+      <g transform="rotate(5 220 96)">
+       <rect x="154" y="53" width="125" height="87" rx="6" fill="#d7ff32"/>
+       <g stroke="#101214" stroke-width="4">
+        <path d="M184 84Q216 46 249 84Q216 122 184 84Z"/><circle cx="216" cy="84" r="11"/>
+        <path d="M194 106L238 62" stroke="#d7ff32" stroke-width="9"/><path d="M194 106L238 62"/>
+       </g>
+       <text x="216" y="128" font-size="17" text-anchor="middle" fill="#101214" font-weight="900">NO PHOTOS</text>
+      </g>
+     </g>
+    </g>
+    <g id="glove" fill="url(#gloveGrain)" stroke="#675467" stroke-width="1">
+     <path d="M-45 38L84 47L140 33L185 35Q209 41 195 59L157 62L141 87L130 147L76 163L-45 147Z"/>
+     <path d="M48 115L131 81L201 74Q235 82 213 105L152 113L130 156L68 173L-45 153Z"/>
+     <path d="M154 87L162 105M141 89L149 106M64 109L26 69M77 128L30 141" stroke-width="2"/>
+    </g>
+   </g>
+   <g id="wrist">
+    <g transform="rotate(31 240 190)">
+     <path fill="url(#gloveGrain)" stroke="#574355" d="M554 118L216 128L159 86L81 102L52 147L102 201L160 205L230 235L554 264Z"/>
+     <path d="M87 113L131 138L156 131M73 135L111 163L141 157M148 173L190 163L209 130" stroke="#564359" stroke-width="3"/>
+     <path d="M246 126L780 83V300L249 252Q216 205 246 126Z" fill="#100f1b" stroke="#292734" stroke-width="4"/>
+     <g id="strap" transform="rotate(90 231 182)">
+      <rect x="174" y="155" width="117" height="53" rx="3" fill="#d7ff32"/>
+      <path d="M174 155h117v5H174ZM174 194h117v14H174Z" fill="url(#nbBars)"/>
+      <text x="232" y="184" text-anchor="middle" fill="#101214" font-size="15" font-weight="900">NEVER BEEN</text>
+     </g>
+    </g>
+   </g>
+  </svg>
+  <button id="skipEntry">Skip <kbd>Esc</kbd></button>
+ </div>
+ <div id="stub" role="status" hidden>Coat <b></b></div>
  <button id="where" title="Switch floors (G)" aria-label="Club map"><svg viewBox="0 0 24 24"><path d="m2 8 10-5 10 5-10 5ZM2 12l10 5 10-5M2 16l10 5 10-5"/></svg><span id="zone">Hof</span><kbd>G</kbd></button>
  <div id="floors" class="pane" hidden>
   <div class="bar"><h3>Go to floor</h3><div class="break"></div><button id="hideFloors" class="plain" aria-label="Close map"><svg><use href="#x"/></svg></button></div>
@@ -102,7 +155,8 @@
   <path d="M38 104Q65 105 73 125L67 138L50 138Q78 141 75 158L65 166Q83 169 78 187L55 194L28 176L18 128Z" fill="url(#leather)"/>
   <path d="M235 174L198 126L141 106Q119 97 113 113Q104 136 153 149L167 176L151 198L207 249Z" fill="url(#leather)" stroke="#785677"/>
   <path d="M186 242L239 179L316 219V294H208Z" fill="#100f1b"/>
-  <path d="M197 250L250 185" stroke="var(--drink)" stroke-width="5"/>
+  <path d="M197 250L250 185" stroke="#d7ff32" stroke-width="19"/>
+  <path d="M199 255L253 189" stroke="#18181c" stroke-dasharray="1 3 4 2" stroke-width="6"/>
  </svg>
  <div id="barControls">
   <button id="order" hidden><span id="orderLabel">Order drink</span> <kbd>B</kbd></button>
@@ -169,6 +223,7 @@
   <div id="now"><i class="bars"></i><div><b id="track"></b><span id="artist"></span></div></div>
   <div id="actions"><button id="move"><svg><use href="#dance"/></svg><span>Dance</span><kbd>Space</kbd></button>
    <button id="seat" hidden><svg viewBox="0 0 24 24"><path d="M5 11V5h14v6M5 15h14M3 11h2v8h14v-8h2M6 19v2m12-2v2"/></svg><span>Sit</span><kbd>C</kbd></button>
+   <button id="coat" hidden><svg viewBox="0 0 24 24"><path d="M10 6a2 2 0 1 1 2 2v3L2 17v2h20v-2l-10-6"/></svg><span>Check coat</span><kbd>F</kbd></button>
    <button id="slide" hidden><svg viewBox="0 0 24 24"><path d="M3 21V3h18v18M6 3v18h12V3M14 11v3"/></svg><span>Open</span><kbd>F</kbd></button>
   </div>
   <div id="instructions"><span>WASD · Move &nbsp; V · Voice</span><span>Drag to look around</span></div>

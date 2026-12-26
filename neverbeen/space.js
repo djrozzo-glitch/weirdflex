@@ -1,6 +1,6 @@
 // Speaker centres follow the front and rear stacks in berlin.py.
 const stacks=[[[4.05,8.91,2.6],[-4.05,8.91,2.6],[5.42,-4.14,2],[-5.42,-4.14,2]],
- [[-4.37,8.01,9.4],[4.27,8.01,9.4]]]
+ [[-4.37,8.01,9.4],[4.27,8.01,9.4]],[[14.6,-29.72,-3.6],[19.28,-29.72,-3.6]]]
 function bearing(x,y,yaw,px,py){
  const u=px-x,v=py-y
  return (u*Math.cos(yaw)-v*Math.sin(yaw))/Math.hypot(u,v,1)
@@ -21,7 +21,7 @@ function speakerField(hall,x,y,z,yaw){
  }
  const outside=hall===0&&(z< -2.5||x>11||y< -10)
  return {pan:outside?.58*bearing(x,y,yaw,y< -38?0:x>11?11.5:z<0?-9.2:9.2,y< -38?-38:x>11?-30:z<0?-19:-10):pan/total*(.42+.41*near),
-  gain:.86+.31*near,send:(hall?.082:.15)*(1-.68*near)}
+  gain:.86+.31*near,send:(hall===2?.028:hall?.082:.15)*(1-.68*near)}
 }
 function clubSpace(ac,bus,filter,outputs){
  const target=(param,value,s=.085)=>param.setTargetAtTime(value,ac.currentTime,s)
@@ -102,7 +102,7 @@ function clubSpace(ac,bus,filter,outputs){
    if(d<nearest){nearest=d;bar=[px,py]}
   }
   const desk=bearing(x,y,yaw,...bar)
-  target(voices.gain,zone===11?.027:wc?.043:outdoor?.115:.076+.156/(1+(nearest/4)**2),.32)
+  target(voices.gain,zone===11||zone===12?.027:wc?.043:outdoor?.115:.076+.156/(1+(nearest/4)**2),.32)
   target(hush.frequency,wc?680:outdoor?1740:2350,.22)
   target(talk.pan,desk*.48/(1+(nearest/5)**2))
   target(air.gain,outdoor?.078:.006,.5)
@@ -123,7 +123,7 @@ function clubSpace(ac,bus,filter,outputs){
    steps-=.8;side*=-1
    const rate=.91+Math.random()*.16
    play(shoe,ambience,side*.14,.175,rate)
-   if(z> -5&&z<0||z>0&&z<8&&z!==4.45&&z!==4)play(metal,ambience,side*.16,.096,rate)
+   if(z> -5&&z<0||z>0&&z<8&&z!==4.45&&z!==4||z>8&&z<11.65)play(metal,ambience,side*.16,.096,rate)
   }
  }
  function stop(){

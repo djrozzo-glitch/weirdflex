@@ -14,6 +14,7 @@ const ClubRoom=(()=>{
   return {x:side*offset,y:back?10.79:10.16,z:.68,yaw:Math.PI+side*.49,dance:0}
  })
  const panorama=Object.freeze({x:0,y:8.96,z:8,yaw:Math.PI,dance:0})
+ const garden=Object.freeze({x:16.94,y:-31.49,z:-5,yaw:0,dance:0})
  const consoles=[
   {name:'Main Floor',booth,near,waitingSpots},
   {name:'Upstairs',booth:panorama,
@@ -22,7 +23,12 @@ const ClubRoom=(()=>{
     const side=i%2?1:-1
     const dist=i<8?.77+.62*Math.floor(i/2):1.09+.62*Math.floor((i-8)/2)
     return {...panorama,x:panorama.x+side*dist,y:i<8?9.47:8.79,yaw:Math.PI+side*.49}
-   })}
+   })},
+  {name:'Garten',booth:garden,
+   near:p=>!!p&&p.z===-5&&Math.abs(p.x-garden.x)<2.33&&p.y>=-32.32&&p.y<=-31.25,
+   waitingSpots:waitingSpots.map((_,i)=>({
+    ...garden,x:garden.x+(i%2?1:-1)*(.59+.49*Math.floor((i%8)/2)),y:i<8?-32.1:-31.45
+   }))}
  ]
  function position(d,t){
   const p=d.pos+(d.on?Math.max(0,t-d.at)*.001*d.rate:0)
@@ -31,9 +37,10 @@ const ClubRoom=(()=>{
  const deck=(track,on,at)=>({track,on,at,pos:0,rate:1,gain:.85,bass:0,mid:0,high:0,filter:0,loop:null,pads:[null,null,null,null]})
  // Each listener advances the same bar grid using the host clock. No per-frame packets.
  function automate(stage,hall,tracks,time,resume=false){
-  const artist=hall?'rozzo':'Sigma Lib',bpm=hall?126:140
+  const artist=hall?'rozzo':'Sigma Lib',bpm=hall===2?128:hall?126:140
   const list=tracks.flatMap((t,i)=>t.artist===artist&&t.duration?[i]:[])
   if(list.length<2)return
+  if(hall===2)list.push(...list.splice(0,2))
   const {mix}=stage
   const level=mix.decks.map((d,i)=>d.on?d.gain*Math.sin((i?mix.fade:1-mix.fade)*Math.PI/2):0)
   const side=level[1]>level[0]?1:0
@@ -113,7 +120,7 @@ const ClubRoom=(()=>{
   const dual=!!ground.hallAt
   const wc=ground.wc,doors=wc?.cubicles.map(c=>c.initial)
   const lastSlide=doors?.map(()=>-Infinity)
-  const stages=Array.from({length:dual?2:1},(_,i)=>({
+  const stages=Array.from({length:dual?consoles.length:1},(_,i)=>({
    dj:null,queue:[],mix:{decks:[deck((2*i)%tracks.length,true,born),deck((2*i+1)%tracks.length,false,born)],fade:0}
   }))
   if(dual)stages.forEach((s,i)=>automate(s,i,tracks,born))
@@ -171,6 +178,13 @@ const ClubRoom=(()=>{
    if(++link.count>85)return
    link.seen=t
    if(m.t==='ping'&&Number.isFinite(m.sent)){link.send({t:'pong',sent:m.sent,now:t});return}
+   if(m.t==='coat'&&ground.cloakroom){
+    if(ground.cloakroom(p)&&p.seat==null&&role(id)<0){
+     p.ticket=p.ticket?null:101+p.spot
+     changed=true;tick()
+    }
+    return
+   }
    if(m.t==='seat'&&ground.seats){
     if(m.id===null){
      if(p.seat==null)return

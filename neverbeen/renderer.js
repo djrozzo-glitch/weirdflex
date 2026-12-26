@@ -12,12 +12,14 @@ layout(location=5) in vec2 turn;
 uniform vec3 eye,rightV,upV,front;
 
 uniform highp vec3 show;uniform highp float slide[12];
-uniform vec4 consoleData[2];
+uniform vec4 consoleData[3];
+uniform bool gardenRig;
 uniform vec4 swingMotion;
 uniform vec2 size;
 uniform highp int pass;uniform highp float mirrorZ;
 void main(){
  st=uv0;P=position/480.;N=normal/126.;int I=int(index);
+ if(I>=94&&I<=97)P.xy+=vec2(.055,.027)*sin(2.4*P.z+P.x+show.x*1.22);
  // Opaque panels carry door number and travel instead of texture coordinates.
  if(I<36&&st.x>0.02){
   int doorId=clamp(int(round(st.x*32.))-1,0,11);
@@ -27,7 +29,7 @@ void main(){
  if(I<36 && st.x>0. && st.x<.02){
    int tag=int(round(st.x*256.));
    bool pano=P.z>4.;
-   vec4 state=consoleData[pano?1:0];
+   vec4 state=consoleData[gardenRig?2:(pano?1:0)];
    if(tag==1){
      vec2 hub=(pano?vec2(0.,7.856):vec2(0.,9.206))+vec2(.068+mix(-1.222,1.222,st.y),0.);
      float a=st.y>.5?state.x:state.y;
@@ -35,6 +37,10 @@ void main(){
      P.xy=hub+r*(P.xy-hub);
      N.xy=r*N.xy;
    }else if(st.y>(tag==2?state.w:state.z)) I=5;
+ }
+ if(gardenRig){
+   P=vec3(16.94,-30.46,-5.)+vec3(-P.x,9.206-P.y,P.z-.68);
+   N.xy=-N.xy;
  }
  // Raise the slats together for a brief wash of morning light.
  if(I==10 && abs(P.x+5.21)<.077 && P.z>8.7 && P.z<12.57){
@@ -183,6 +189,26 @@ vec3 city(vec3 E,vec3 D,float t){
   c=mix(c,wall,1.-smoothstep(roof-.13,roof+.13,q.y));
  }
  return c;
+}
+// Geometry and projected colour share the same stained glass coordinates.
+vec3 sunGlass(vec2 q){
+ vec2 p=q-vec2(-13.65,13.07);
+ float ring=length(p*vec2(.73,1.))+.16*sin(p.x*2.7);
+ float arc=length((p-vec2(-1.73,.67))*vec2(.76,1.));
+ float pane=floor(ring*2.9)+floor(arc*1.78);
+ vec3 tint=mix(vec3(.26,.05,1.),vec3(1.,.092,.27),step(1.,mod(pane,3.)));
+ if(mod(pane,3.)<.5)tint=vec3(1.,.49,.084);
+ if(ring<.7)tint=vec3(1.,.33,.047);
+ float seam=min(abs(fract(ring*2.9)-.5),abs(fract(arc*1.78)-.5));
+ return tint*(.24+.76*smoothstep(.014,.053,seam));
+}
+// Slatted canopy and foliage cast the same pattern into the spray and onto the floor.
+float gardenSun(vec3 q,float t){
+ vec2 p=q.xy+vec2(.51,-.32)*(-.24-q.z);
+ float roof=smoothstep(.0,.32,min(min(p.x-14.28,19.59-p.x),min(p.y+31.88,-25.)));
+ float slat=smoothstep(.055,.155,abs(fract((p.y+31.88)/.344)-.39));
+ float leaves=noise(p*2.9+vec2(.05*sin(t*.71+p.y),.08*cos(t*.62)))+.37*noise(p*10.4);
+ return mix(.28,1.,smoothstep(.46,.79,leaves))*mix(1.,.18+.82*slat,roof);
 }
 float sq(vec2 v){return dot(v,v);}
 float sq(vec3 v){return dot(v,v);}
@@ -350,7 +376,7 @@ for(const [i,[u,v]] of [[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]].entries()){
  face.setUint16(k+10,u*65535,true);face.setUint16(k+12,v*65535,true)
 }
 // Separate the translucent print layer from the opaque venue before upload.
-const transparent=i=>i===36||(i&127)===58
+const transparent=i=>i===36||i===90||(i&127)===58
 const packed=new Uint8Array(bytes.length)
 // Copy contiguous runs instead of allocating two hundred thousand triangle views.
 let boundary=0
@@ -362,6 +388,8 @@ for(let i=0;i<bytes.length;){
  packed.set(bytes.subarray(start,i),offsets[layer])
  offsets[layer]+=i-start
 }
+// The exported turntables, nearfields, mixer and cables form one run.
+const gear=gardenGear(packed)
 const solidCount=boundary/14,printCount=(bytes.length-boundary)/14
 function vertexData(data){
 g.bindBuffer(g.ARRAY_BUFFER,g.createBuffer());g.bufferData(g.ARRAY_BUFFER,data,g.STATIC_DRAW)
@@ -432,6 +460,11 @@ function draw(target,pass){
  let {fb,t,w,h}=target;g.bindFramebuffer(F,fb);g.viewport(0,0,w,h);g.enable(g.DEPTH_TEST)
  g.uniform1i(U('pass'),pass);g.uniform2f(U('size'),w,h)
  g.clear(g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT);g.drawArrays(g.TRIANGLES,0,solidCount)
+ if(pass===2&&x>7&&y< -14&&z<0&&gear.count){
+   g.uniform1i(U('gardenRig'),1)
+   g.drawArrays(g.TRIANGLES,gear.first,gear.count)
+   g.uniform1i(U('gardenRig'),0)
+ }
  g.bindVertexArray(propVAO)
  for(const {model,first,count,instances,n} of batches){
    g.bindBuffer(g.ARRAY_BUFFER,instances)

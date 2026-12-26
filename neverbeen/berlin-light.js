@@ -22,7 +22,18 @@ const BerlinLight=`
   bool wing=P.y< -9.85&&P.y>=-17.2&&((P.z>=-.05&&P.z<3.75&&P.x> -6.75&&P.x<2.74)||(P.z>7.7&&abs(P.x-1.85)<3.8));
   bool cafe=P.x>11.4&&P.y>=-9.&&P.y<=1.2&&(P.z>4.44||P.y< -6.55);
   bool tower=P.y>12.15||(P.y>10.23&&P.z>7.72);
-  if(cafe){
+  bool sunroom=P.y< -9.83&&P.y> -17.48&&((P.x>=5.59&&P.x<=7.42&&P.z>=7.82)||(P.x>=-2.1&&P.x<=7.42&&P.z>=11.63));
+  bool yard=P.x>11.5&&P.y< -14.9&&P.y> -33.2&&!outFront;
+  if(sunroom){
+   vec3 tint=sunGlass(P.yz+vec2(.24,.33)*(P.x+1.7));
+   float spill=exp(-.28*max(0.,P.x+1.7));
+   lit=vec3(.22,.122,.16)+tint*spill*(1.9+show.z*3.4);
+   lit+=vec3(1.,.46,.21)*2.1/(.61+sq(vec2(P.x-4.1,abs(P.y+13.61)-2.87)));
+   if(P.x>5.5)lit=vec3(.19,.16,.29)+amber*3.4/(.7+sq(vec2(P.x-7.12,P.z-9.83+(11.+P.y)*.68)));
+   c=m.rgb*lit*k;
+   if(I==2)c+=tint*spill*(.08+.27*show.z)*grainy;
+   haze=vec3(.26,.08,.23)*.05*min(1.,dist*.24);
+  }else if(cafe){
    vec3 cream=vec3(1.,.59,.31);
    vec3 lamp=vec3(min(abs(P.x-13.25),abs(P.x-17.92)),mod(P.y+5.32,2.)-1.,P.z-6.73);
    float pool=1./(.47+sq(lamp));
@@ -65,12 +76,19 @@ const BerlinLight=`
    if(I==2)c+=tint*grainy*.122*exp(-abs(d+ray.y*2.7-3.73));
    if(I==9||I==10)c+=tint*.027*grainy;
    haze=tint*.027*min(1.,dist*.21);
-  }else if(P.x>11.5&&P.y< -14.9&&P.y> -33.2&&!outFront){
-   float dy=abs(mod(P.y+33.,6.)-3.);
-   float dx=abs(P.x-17.5);
-   lit=moon*(.28+.28*max(0.,n.z))+vec3(1.,.51,.22)*8./(.62+sq(vec3(dx*.29,dy,P.z+1.25)));
+  }else if(yard){
+   vec3 sun=normalize(vec3(.51,-.32,1.));
+   float sunlit=gardenSun(P,t);
+   lit=vec3(.68,.75,.93)*(.92+.4*n.z)+vec3(2.8,1.91,.96)*(.22+.89*max(0.,dot(n,sun)))*sunlit;
    c=m.rgb*k*lit;
-   haze=moon*.062*min(1.,dist*.063);
+   float shade=1.;
+   for(int j=0;j<2;j++){
+    vec2 tree=j==0?vec2(13.8,-25.41):vec2(21.2,-21.21);
+    shade*=.47+.53*smoothstep(1.19,2.38,length(P.xy-tree));
+   }
+   if(P.z< -4.92)c*=shade;
+   if(I==35||I==33)c=m.rgb*lit*grainy;
+   haze=vec3(.46,.61,.72)*.16*min(1.,dist*.053);
   }else if(outFront){
    vec3 street=vec3(P.x,P.y+20.,P.z);
    vec2 localRay=ray.xy;
@@ -204,6 +222,39 @@ const BerlinLight=`
   if(I==29)c=vec3(4.5,5.,6.);
   if(I==30)c=vec3(.044,.52,3.35);
   if(I==60||I==63)c+=vec3(2.,.42,.09)*bulbPower;
+  if(accent==85||accent==86){
+   vec3 grain=texture(leather,p*1.27).rgb;
+   float edge=pow(1.-clamp(-dot(D,n),0.,1.),3.);
+   float gloss=pow(max(0.,ray.z),6.);
+   c=lit*((accent==86?vec3(.135,.072,.036):vec3(.032,.023,.023))*(.37+grain.r*2.4)+.065*edge+.043*gloss);
+  }
+  if(accent==87)c=sunGlass(P.yz)*(.77+show.z*1.4)*(.57+.86*f);
+  if(accent==88)c=vec3(1.,.37,.056)*(.61+1.91*pow(abs(P.z-2.02),3.))*(.84+.27*f);
+  if(accent==89){
+   float edge=pow(1.-abs(dot(n,D)),2.);
+   c=mix(vec3(.22,.025,.002),vec3(2.7,.74,.061),edge*.91+.23*f);
+   c+=vec3(1.,.61,.14)*pow(abs(ray.z),9.)*1.55;
+  }
+  if(accent==90){
+   float glint=pow(.5+.5*cos((P.y+P.z*.41+ray.y*.57)*7.1),18.);
+   c=vec3(.62,.54,.39)+glint*.7;opacity=.045+.16*glint+.29*pow(1.-abs(n.x*D.x),3.);
+  }
+  if(accent==91){
+   vec2 seam=abs(fract(P.xy*vec2(4.5,.51)+vec2(0.,floor(P.x*4.5)*.37))-.5);
+   c=vec3(.285,.167,.089)*lit*(.64+.47*f+.12*noise(P.xy*vec2(82.,4.)))*(.4+.6*smoothstep(.0,.026,.5-seam.x));
+  }
+  if(accent==92)c=vec3(.81,.52,.245)*(.84+.56*f+.052*sin(310.*P.y));
+  if(accent==93){
+   float glow=pow(max(0.,dot(D,normalize(vec3(.51,-.32,1.)))),11.);
+   c=mix(vec3(1.09,1.03,.86),vec3(.15,.55,1.24),smoothstep(-.04,.74,D.z));
+   c+=vec3(4.,2.8,1.42)*glow+.25*noise(D.xy*vec2(10.,19.)+t*.004);
+  }
+  if(accent>=94&&accent<=97){
+   float k=float(accent-94)/3.;
+   float glow=pow(max(0.,dot(D,normalize(vec3(.51,-.32,1.)))),8.);
+   c=mix(vec3(.026,.054,.019),vec3(.195,.288,.052),k)*(.5+1.6*max(n.z,0.)+.47*f);
+   c+=glow*vec3(.47,.35,.049)*(.29+k);
+  }
   if(accent==84)c=vec3(4.,.12,.25);
   if(accent==74)c=city(E,D,t)*(.72+.38*f)+.018*lit;
   if(accent==75)c=leaded(P,f);
@@ -227,6 +278,19 @@ const BerlinLight=`
   if(pass==2){
    c=smoke(c,E,P,t,show.z);
    c+=haze;
+   if(E.x>11.34&&E.z<0.&&E.y< -15.&&E.y> -33.){
+    float len=min(dist,11.),mist=0.,shaft=0.;
+    for(int j=0;j<7;j++){
+     vec3 q=E+D*(len*(float(j)+.5)/7.);
+     vec2 nozzle=vec2(abs(q.x-16.94)-2.34,min(abs(q.y+29.36),abs(q.y+26.44)));
+     float plume=max(0.,-q.z-.54);
+     float sun=gardenSun(q,t);
+     float v=textureLod(vapor,(q+vec3(t*.19,0.,t*.38))*.46,0.).x;
+     mist+=exp(-dot(nozzle,nozzle)/(.03+.122*plume*plume))*smoothstep(.01,.21,plume)*(1.-smoothstep(2.6,4.27,plume))*(.4+sun)*v;
+     shaft+=sun*v;
+    }
+    c+=(vec3(1.,.94,.83)*mist*.11+vec3(1.,.72,.38)*shaft*.008)*len*.49;
+   }
    if(P.y< -6.&&P.z>2.&&P.z<7.6&&abs(P.x)<9.&&E.y> -8.){
     float washThrough=glassCue.y*exp(-.51*sq(P.yz-vec2(-9.8,5.46)))*min(1.,dist*.085);
     c+=washThrough*mix(ice,fire,.5+.5*cos(.38*P.x-.19635*mainBeat))*.13;

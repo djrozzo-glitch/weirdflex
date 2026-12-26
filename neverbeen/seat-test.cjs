@@ -11,8 +11,8 @@ const move=(id,x,y,z)=>venue.recv(id,{t:'move',x,y,z,yaw:0})
 sit(a,0);assert.equal(person(a).seat,undefined)
 move(a,12.6,-2.14,0);venue.recv(a,{t:'order',kind:1})
 assert.equal(person(a).cup.left,3)
-assert.equal(B.seats.length,79)
-for(const [name,count] of [['Main Floor',15],['Garderobe',9],['Swing',3]]){
+assert.equal(B.seats.length,88)
+for(const [name,count] of [['Main Floor',15],['Garderobe',9],['Swing',3],['Sunroom',9]]){
  const added=B.seats.filter(s=>s.name===name)
  assert.equal(added.length,count)
  for(const {x,y,X,Y,z,yaw} of added){
@@ -37,7 +37,7 @@ for(const s of B.seats){
  sit(a,null);assert.equal(person(a).seat,undefined)
 }
 // The three friends share the ride but reserve and release places independently.
-const swing=B.seats.slice(70),c=join()
+const swing=B.seats.slice(70,73),c=join()
 const props=require('node:zlib').gunzipSync(require('node:fs').readFileSync(__dirname+'/berlin-props.bin'))
 const sofa=require('./haven').find(p=>p.model==='sofa_02')
 const mesh=Buffer.from(require('./swing')(props,sofa,B.swing))
@@ -94,4 +94,4 @@ for(let n=0;n<1200;n++){
  }
 }
 assert.equal(seen.size,4)
-console.log('PASS 79 seats, shared swing, bar access, sitting with drinks and four NPC breaks')
+console.log('PASS 88 seats, shared swing, bar access, sitting with drinks and four NPC breaks')

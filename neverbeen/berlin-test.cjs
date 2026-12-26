@@ -44,7 +44,7 @@ assert.ok(b.walk(-8.65,2,4,5,0)[0]<-8.25)
 assert.ok(b.walk(-8.65,-3,4,-3,0)[0]>-9.14)
 for(const x of [6.5,6.6,6.93])route([[0,7.2,0],[x,7.2,0],[x,10.14,.68],[0,10.14,.68],[-x,10.14,.68],[-x,7.2,0],[0,7.2,0]])
 route([[0,4.35,0],[12.25,4.35,0],[12.25,-2,0],[8.46,-2,0]])
-route([[0,-50,-5],[0,-30,-5],[17.1,-30,-5],[17.1,-17.35,-5]])
+route([[0,-50,-5],[0,-30,-5],[13.3,-30,-5],[13.3,-28,-5],[17.1,-28,-5],[17.1,-17.35,-5]])
 for(const [name,,x,y,z] of b.stops)assert.equal(b.ground(x,y,z),z,name)
 assert.equal(b.ground(0,2,0),0)
 assert.equal(b.ground(0,2,8),8)
@@ -62,7 +62,7 @@ for(const p of state.people){
  route([[p.x,p.y,p.z],[p.x,-30,-5],[-9.2,-30,-5],[-9.2,-8.4,0],[0,-8.4,0]])
 }
 for(const [i,[name,,x,y,z]] of b.stops.entries()){
- const hall=i===3?0:i===5?1:-1
+ const hall=i===3?0:i===5?1:i===6?2:-1
  assert.equal(b.deckHall({x,y,z}),hall,name)
  if(hall===-1){
   hub.recv(1,{t:'move',x,y,z,yaw:0})
@@ -130,12 +130,26 @@ for(const c of columns){
 }
 console.log('PASS posters in front of and below the strips on all 8 columns')
 
-// A sit target must land on a real seat surface in the deployed instanced mesh.
+// A sit target must land on a real seat surface in the instanced or procedurally built mesh.
 const furniture=b.props(Haven).filter(p=>['painted_wooden_bench','wooden_picnic_table','sofa_02'].includes(p.model))
-const sitting=b.seats.filter(s=>['Klobar','Upstairs','Picnic','Garderobe','Main Floor'].includes(s.name))
-assert.equal(sitting.length,40)
+const sitting=b.seats.filter(s=>['Klobar','Upstairs','Picnic','Garderobe','Main Floor','Sunroom'].includes(s.name))
+assert.equal(sitting.length,49)
+const expanded=Buffer.from(require('./annex.js')(mesh,b.annex)),cushions=[]
+for(let i=0;i<expanded.length;i+=42){
+ if(expanded[i+9]!==85||Math.abs(expanded.readInt8(i+8))<124)continue
+ cushions.push([i,i+14,i+28].map(j=>[0,2,4].map(k=>expanded.readInt16LE(j+k)/480)))
+}
+let precast=0
 for(const seat of sitting){
- let supported=false
+ let supported=cushions.some(tri=>{
+  if(tri.some(v=>Math.abs(v[2]-seat.z-seat.height)>.005))return false
+  const cross=tri.map(([x,y],j)=>{
+   const [u,v]=tri[(j+1)%3]
+   return (x-seat.x)*(v-seat.y)-(y-seat.y)*(u-seat.x)
+  })
+  return cross.every(v=>v>=-1e-6)||cross.every(v=>v<=1e-6)
+ })
+ if(supported)precast++
  for(const {first,count,places} of furniture)for(const [x,y,z,u,v] of places){
   if(seat.z!==z||Math.hypot(seat.x-x,seat.y-y)>2)continue
   const scale=Math.hypot(u,v)
@@ -152,7 +166,8 @@ for(const seat of sitting){
  }
  assert.ok(supported,'No seat surface at '+seat.name+' '+seat.id)
 }
-console.log('PASS 40 seat anchors on benches, picnic tables and added sofas')
+assert.equal(precast,27)
+console.log('PASS 49 seat anchors on benches, picnic tables and added sofas')
 
 for(const [i,[name,,x,y,z]] of b.stops.entries())assert.equal(b.zone(x,y,z),i,name)
 
