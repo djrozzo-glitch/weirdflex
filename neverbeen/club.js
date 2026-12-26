@@ -82,6 +82,18 @@ const Berlin=(()=>{
   [-1.05,-9.34,0,-1,0],[2,-9.34,0,-1,0],[5.1,-9.34,0,-1,0],
   [-10.45,3.55,0,0,1],[-10.45,6.7,0,0,1]
  ]
+ // The four parallel chains keep the cushions level. All clients use room time.
+ const swing={
+  x:10,y:.68,lift:.16,ceiling:3.8,amplitude:.27,
+  get top(){return this.ceiling-.12},
+  get bottom(){return this.lift+.17},
+  motion(seconds){
+   const length=this.top-this.bottom
+   const angle=Math.asin(this.amplitude/length)*Math.sin(seconds*Math.sqrt(9.81/length))
+   const s=Math.sin(angle),c=Math.cos(angle)
+   return {x:length*s,z:length*(1-c),s,c}
+  }
+ }
  function ground(x,y,level=0,open=travel){
   if(level>8.25)level=0
   const u=Math.abs(x)
@@ -142,6 +154,8 @@ const Berlin=(()=>{
    return Math.min(24,1+Math.floor((-10-y)/.3))/6
   }
   if(x< -10.76||x>15.5||y< -9.6||y>11.05)return NaN
+  // Reserve the entire sweep so a moving seat never pushes a passer-by.
+  if(inside(x,y,swing.x,swing.y,1.08+2*swing.amplitude,3.04))return NaN
   if(x>10.77){
    if(x<11.68)return (y> -3.09&&y< -1.31)||(y>3.74&&y<5.43)?0:NaN
    if(y< -6.13||y>7.12||inside(x,y,14.73,.54,2.92,9.92))return NaN
@@ -340,13 +354,15 @@ const Berlin=(()=>{
  seat('Lounge',9.07,-24.8,4,-Math.PI/2,.53,.88)
  for(const [x,y,z,u,v] of couches)for(const d of [-.76,0,.76])
   seat(z<0?'Garderobe':'Main Floor',x+d*u+.18*v,y+d*v-.18*u,z,Math.atan2(v,-u),.53,.85)
+ for(const d of [-.76,0,.76])
+  seat('Swing',swing.x-.18,swing.y+d,0,-Math.PI/2,.53+swing.lift,1.1)
  function seatDistance(p,b){
   if(!b||Math.abs(p.z-b.z)>.1)return Infinity
   const d=Math.hypot(p.x-b.X,p.y-b.Y)
   return d<1.04&&Math.hypot(p.x-b.x,p.y-b.y)<1.72&&walkable(p.x,p.y,b.X,b.Y,b.z)?d:Infinity
  }
  Object.assign(ground,{deckHall,seats,seatDistance,spawn,wall,hallAt,wc,barAt,drinks})
- return {deckHall,seats,seatDistance,door,wc,blend,hallAt,spawn,ground,walk,walkable,zone,stops,wall,acoustics,barAt,drinks,barStaff,guests,walkers,walkGuest,props,lobby}
+ return {deckHall,seats,swing,seatDistance,door,wc,blend,hallAt,spawn,ground,walk,walkable,zone,stops,wall,acoustics,barAt,drinks,barStaff,guests,walkers,walkGuest,props,lobby}
 })()
 if(typeof module!=='undefined')module.exports=Berlin
 
@@ -2864,6 +2880,9 @@ function ClubLive({canvas,frame}){
      self.seat=p.seat;sitPending=false
      if(p.seat!=null){
       Object.assign(self,{x:p.x,y:p.y,yaw:p.yaw,pitch:0,dance:0,walk:false})
+      // Start looking between the two pillars, even from the end cushion.
+      const seat=Berlin.seats[p.seat]
+      if(seat?.name==='Swing')self.yaw=Math.atan2(-seat.x,-3.4-seat.y)
       resetInput()
      }
      actions()
@@ -3251,7 +3270,7 @@ function ClubLive({canvas,frame}){
   }
   if(t>nextSend){pose();nextSend=t+65}
  }
- function remotePose(p,dt,beat,cam){
+ function remotePose(p,dt,beat,cam,swing){
   const b=Berlin.seats[p.seat]
   const a=remotes.get(p.id),distance=Math.hypot(p.x-a.x,p.y-a.y)
   const f=distance>1.3?1:1-Math.exp(-dt*13)
@@ -3263,7 +3282,13 @@ function ClubLive({canvas,frame}){
   if(b){a.cushion=b;a.height=b.height;a.yaw=b.yaw;a.walk=false}
   if(!Number.isFinite(a.z))a.z=p.z
   const actor=a.sit?{...a,x:a.x+(a.cushion.x-a.x)*a.sit,y:a.y+(a.cushion.y-a.y)*a.sit}:a
-  const [x,y,z,yaw,pitch]=cam,dx=actor.x-x,dy=actor.y-y,dz=a.z+1.91-z-.31*a.sit,u=dx*sin(yaw)+dy*cos(yaw)
+  if(a.sit&&a.cushion.name==='Swing'){
+   // Lift the whole rig, including the feet, instead of stretching the legs.
+   actor.height-=Berlin.swing.lift
+   actor.x+=swing.x*a.sit
+   actor.z+=(Berlin.swing.lift+swing.z)*a.sit
+  }
+  const [x,y,z,yaw,pitch]=cam,dx=actor.x-x,dy=actor.y-y,dz=actor.z+1.91-z-.31*a.sit,u=dx*sin(yaw)+dy*cos(yaw)
   const depth=u*cos(pitch)+dz*sin(pitch),zoom=Math.min(1.52,Math.max(1,.685*innerHeight/innerWidth)),focal=.565*innerWidth*zoom
   const sx=innerWidth*.5+(dx*cos(yaw)-dy*sin(yaw))*focal/depth
   const sy=innerHeight*.5-(dz*cos(pitch)-u*sin(pitch))*focal/depth
@@ -3314,7 +3339,7 @@ function ClubLive({canvas,frame}){
   }
   button.hidden=!sitting&&!nearest
   button.disabled=sitPending
-  const caption=sitting?'Stand up':'Sit'
+  const caption=sitting?'Stand up':nearest?.name==='Swing'?'Swing':'Sit'
   if(button.querySelector('span').textContent!==caption)button.querySelector('span').textContent=caption
   const booth=$('booth')
   booth.disabled=sitting||sitPending||Berlin.deckHall(self)!==hall
@@ -3332,7 +3357,7 @@ function ClubLive({canvas,frame}){
   if(document.hidden||t-lastFrame<(active?16:33))return
   const dt=Math.max(.001,Math.min(.08,(t-lastFrame)/1000))
   lastFrame=t
-  const time=now(),s=time*.001
+  const time=now(),s=time*.001,swing=Berlin.swing.motion(s)
   let beats=null,pulse=null,panoPower=0
   let cam,beat=(preview?(time-previewStart)*.001:s)*Tracks[0].bpm/60,power=.62,figures=[]
   if(active){
@@ -3356,6 +3381,7 @@ function ClubLive({canvas,frame}){
     const f=lowering*lowering*(3-2*lowering)
     cam[0]+=(seatView.x-cam[0])*f;cam[1]+=(seatView.y-cam[1])*f
     cam[2]+=(seatView.z+seatView.height+.78-cam[2])*f
+    if(seatView.name==='Swing'){cam[0]+=swing.x*f;cam[2]+=swing.z*f}
    }
    if(dj===myID&&!$('mixer').hidden){
     const focal=.565*innerWidth*Math.min(1.52,Math.max(1,.685*innerHeight/innerWidth))
@@ -3371,7 +3397,7 @@ function ClubLive({canvas,frame}){
    }
    sound.listen(self.x,self.y,self.z,cam[3],self.walk)
    barHUD(figures.length>0)
-   for(const p of people)if(p.id!==myID)figures.push(remotePose(p,dt,beats[Berlin.hallAt(p)],cam))
+   for(const p of people)if(p.id!==myID)figures.push(remotePose(p,dt,beats[Berlin.hallAt(p)],cam,swing))
   }else if(mode==='setup'){
    const narrow=innerWidth<=720
    cam=[0,-7.2,narrow?1.16:1.11,0,narrow?-.34:-.05]
@@ -3447,7 +3473,7 @@ function ClubLive({canvas,frame}){
   else targetLight.set([.06,.15,.46,0,.76,0,0,.42])
   // Ease deck changes, including cue jumps and stops.
   for(let i=0;i<8;i++)lighting[i]+=(targetLight[i]-lighting[i])*(1-Math.exp(-dt*(i===4||i===5?4:14)))
-  frame(cam,figures,s,pulse??(power*Math.pow(.5+.5*cos(beat*2*PI),4)),consoleData,shutters,lighting,beats?.[1]??0,panoPower)
+  frame(cam,figures,s,pulse??(power*Math.pow(.5+.5*cos(beat*2*PI),4)),consoleData,shutters,lighting,beats?.[1]??0,panoPower,swing)
  }
  requestAnimationFrame(scene)
 }
@@ -3473,6 +3499,99 @@ function unpackClub(bytes,stride){
 if(typeof module!=='undefined')module.exports=unpackClub
 
 ;
+// Build once in the venue's 14-byte vertex format. 128 marks the moving frame,
+// 192 marks a chain with its fixed pivot encoded in the two unused UV fields.
+function buildSwing(props,sofa,swing){
+ const {x,y,lift,top,bottom,ceiling}=swing
+ const body=128,chain=192,links=29,steps=10,sides=5
+ const data=new Uint8Array(14*(sofa.count+4*links*steps*sides*6+64*36))
+ const out=new DataView(data.buffer)
+ let k=0
+ function vertex(p,n,mat,u=0,v=0){
+  for(let i=0;i<3;i++){
+   out.setInt16(k+2*i,Math.round(p[i]*480),true)
+   out.setInt8(k+6+i,Math.round(n[i]*126))
+  }
+  out.setUint8(k+9,mat)
+  out.setUint16(k+10,Math.round(u*65535),true)
+  out.setUint16(k+12,Math.round(v*65535),true)
+  k+=14
+ }
+ const quad=[0,1,2,0,2,3]
+ function box(cx,cy,cz,w,d,h,mat){
+  const size=[w,d,h]
+  for(let axis=0;axis<3;axis++)for(const sign of [-1,1]){
+   const n=[0,0,0];n[axis]=sign
+   for(const j of quad){
+    const p=[cx,cy,cz],a=(axis+1)%3,b=(axis+2)%3
+    p[axis]+=sign*size[axis]/2
+    p[a]+=(j===1||j===2?.5:-.5)*size[a]
+    p[b]+=(j<2?-.5:.5)*size[b]*sign
+    vertex(p,n,mat)
+   }
+  }
+ }
+ // Reuse the leather sofa's UVs and normals. Tuck its feet into the steel tray.
+ const src=new DataView(props.buffer,props.byteOffset,props.byteLength)
+ for(let i=sofa.first*14;i<(sofa.first+sofa.count)*14;i+=14){
+  const local=j=>src.getInt16(i+j,true)/4096
+  const normal=j=>src.getInt8(i+j)/126
+  vertex([x+local(2),y-local(0),lift+Math.max(.09,local(4))],
+   [normal(7),-normal(6),normal(8)],body+src.getUint8(i+9),
+   src.getUint16(i+10,true)/65535,src.getUint16(i+12,true)/65535)
+ }
+ box(x,y,lift+.086,1.05,2.81,.088,body+4)
+ box(x-.528,y,lift+.102,.016,2.81,.018,body+6)
+ const pitch=(top-bottom)/links
+ // One oval tube, repeated in perpendicular planes so the links interlock.
+ const ring=[]
+ for(let i=0;i<steps;i++){
+  const a=i*2*Math.PI/steps,r=.038,h=pitch/2+.013
+  const u=Math.cos(a),v=Math.sin(a),len=Math.hypot(u*h,v*r)
+  for(let j=0;j<sides;j++){
+   const b=j*2*Math.PI/sides,nx=u*h/len*Math.cos(b),ny=Math.sin(b),nz=v*r/len*Math.cos(b)
+   ring.push([r*u+.012*nx,.012*ny,h*v+.012*nz,nx,ny,nz])
+  }
+ }
+ for(const side of [-1,1]){
+  const cy=y+side*1.436
+  box(x,cy,lift+.084,1.06,.124,.116,body+5)
+  for(const end of [-1,1]){
+   const cx=x+.396*end
+   box(cx,cy,ceiling-.024,.27,.25,.05,5)
+   box(cx,cy,top+.036,.074,.112,.12,4)
+   box(cx,cy,bottom-.04,.074,.112,.128,body+5)
+   for(const height of [top,bottom])
+    box(cx,cy,height,.114,.034,.034,height===top?6:body+6)
+   for(const dx of [-.094,.094])for(const dy of [-.084,.084])
+    box(cx+dx,cy+dy,ceiling-.058,.026,.026,.019,6)
+   for(let link=0;link<links;link++){
+    const angle=Math.PI*(.21+.5*(link%2)),c=Math.cos(angle),s=Math.sin(angle)
+    const z=top-(link+.5)*pitch
+    const tube=ring.map(([a,b,h,u,v,w])=>[
+     [cx+c*a-s*b,cy+s*a+c*b,z+h],[c*u-s*v,s*u+c*v,w]
+    ])
+    for(let i=0;i<steps;i++)for(let j=0;j<sides;j++){
+     const next=(i+1)%steps,m=(j+1)%sides
+     const corners=[i*sides+j,i*sides+m,next*sides+m,next*sides+j]
+     for(const corner of quad){
+      const [p,n]=tube[corners[corner]]
+      vertex(p,n,chain+6,cx/16,top/16)
+     }
+    }
+   }
+  }
+ }
+ // Soft shadow underneath, included in the existing translucent decal pass.
+ for(const j of quad){
+  const u=+(j===1||j===2),v=+(j>=2)
+  vertex([x+(u-.5)*1.87,y+(v-.5)*3.76,.006],[0,0,1],body+58,u,v)
+ }
+ return data.subarray(0,k)
+}
+if(typeof module!=='undefined')module.exports=buildSwing
+
+;
 
 const $=i=>document.getElementById(i), c=$('view'),g=c.getContext('webgl2',{alpha:false,antialias:false});
 async function boot(){
@@ -3481,17 +3600,18 @@ const vs=`#version 300 es
 layout(location=0) in vec3 position;
 layout(location=1) in vec3 normal;
 layout(location=2) in float index;
-layout(location=3) in vec2 uv0;out vec2 st;out vec3 P,N; flat out highp int I;
+layout(location=3) in vec2 uv0;out vec2 st;out vec3 P,N;flat out highp int material;
 layout(location=4) in vec3 offset;
 layout(location=5) in vec2 turn;
 uniform vec3 eye,rightV,upV,front;
 
 uniform highp vec3 show;uniform highp float slide[12];
 uniform vec4 consoleData[2];
+uniform vec4 swingMotion;
 uniform vec2 size;
 uniform highp int pass;uniform highp float mirrorZ;
 void main(){
- st=uv0;P=position/480.;N=normal/126.;I=int(index);
+ st=uv0;P=position/480.;N=normal/126.;int I=int(index);
  // Opaque panels carry door number and travel instead of texture coordinates.
  if(I<36&&st.x>0.02){
   int doorId=clamp(int(round(st.x*32.))-1,0,11);
@@ -3515,7 +3635,17 @@ void main(){
    float openAmount=show.z;
    P.z=mix(P.z,12.56,.86*openAmount);
  }
- if(I>=40 && I!=58 && I!=100){
+ if(I>=192){
+   // Each chain pivots at a ceiling pin. Its lower end follows the frame.
+   I-=192;
+   vec2 pivot=16.*st;
+   mat2 rot=mat2(swingMotion.w,swingMotion.z,-swingMotion.z,swingMotion.w);
+   P.xz=pivot+rot*(P.xz-pivot);
+   N.xz=rot*N.xz;
+ }else if(I>=128){
+   P.x+=swingMotion.x;
+   if(I!=128+58)P.z+=swingMotion.y; // Keep the shadow on the floor.
+ }else if(I>=40 && I!=58 && I!=100){
    mat2 rotation=mat2(turn.x,turn.y,-turn.y,turn.x);
    float scale=length(turn);
    vec3 local=position/4096.;
@@ -3528,6 +3658,7 @@ void main(){
    P=offset+vec3(rotation*local.xy,local.z*scale);
    N=vec3(rotation*N.xy/scale,N.z);
  }
+ material=I;
  vec3 v=P;if(pass==1)v.z=2.*mirrorZ-v.z;
  vec3 q=v-eye;float zoom=clamp(.685*size.y/size.x,1.,1.52);float w=dot(q,front);
  gl_Position=vec4(dot(q,rightV)*zoom*1.13,dot(q,upV)*zoom*1.13*size.x/size.y,1.0008*w-.076,w);
@@ -3535,7 +3666,8 @@ void main(){
 }`;
 const fs=`#version 300 es
 precision highp float;
-in vec2 st;in vec3 P,N;flat in highp int I;
+in vec2 st;in vec3 P,N;flat in highp int material;
+uniform vec4 swingMotion;
 out vec4 frag;
 uniform vec4 pal[40];uniform highp int pass;uniform highp float mirrorZ;
 uniform vec2 size;uniform vec3 eye,front;
@@ -3601,6 +3733,7 @@ vec3 fogLight(vec3 E,vec3 D,float len){
 float sq(vec2 v){return dot(v,v);}
 float sq(vec3 v){return dot(v,v);}
 void main(){
+ int I=material&127;
  if(I==100){frag=texture(marquee,st);return;}
  if(I==64)discard;
  if(pass==1 && (P.z<mirrorZ+.006||P.y< -10.||(mirrorZ==0.&&P.z>7.66))) discard;
@@ -3613,7 +3746,10 @@ void main(){
  vec3 D=normalize(P-E),n=normalize(N);if(dot(n,D)>0.)n=-n;
  vec3 L=normalize(vec3(-1.,.68,.382)),S=vec3(1.,.59,.27),red=vec3(1.,.037,.013);
  vec2 uv=gl_FragCoord.xy/size;
- vec2 p=abs(n.z)>.65?P.xy:(abs(n.y)>.65?P.xz:P.yz);
+ // World lighting, but keep the leather grain locked to the moving cushions.
+ vec3 rest=P;
+ if(material>=128)rest.xz-=swingMotion.xy;
+ vec2 p=abs(n.z)>.65?rest.xy:(abs(n.y)>.65?rest.xz:rest.yz);
  float f=noise(p*2.)*.34+noise(p*6.)*.3+noise(p*25.)*.2+noise(p*100.)*.16;
  float det=noise(p*222.);
  vec4 m=pal[min(I,39)];
@@ -3743,9 +3879,11 @@ async function unpack(name,unit=42,stride=0){
 }
 const [venue,props,cast,atlas,surface,detail,leather,furniture,finishMap]=await assets
 // Enamel sign on the front lip of the canopy. Use the existing static draw call.
-const bytes=new Uint8Array(venue.length+6*14)
+const swingMesh=buildSwing(props,Haven.find(p=>p.model==='sofa_02'),Berlin.swing)
+const bytes=new Uint8Array(venue.length+swingMesh.length+6*14)
 bytes.set(venue)
-const face=new DataView(bytes.buffer,venue.length)
+bytes.set(swingMesh,venue.length)
+const face=new DataView(bytes.buffer,venue.length+swingMesh.length)
 for(const [i,[u,v]] of [[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]].entries()){
  const k=i*14
  face.setInt16(k,Math.round((u-.5)*4.16*480),true)
@@ -3755,7 +3893,7 @@ for(const [i,[u,v]] of [[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]].entries()){
  face.setUint16(k+10,u*65535,true);face.setUint16(k+12,v*65535,true)
 }
 // Separate the translucent print layer from the opaque venue before upload.
-const transparent=i=>i===36||i===58
+const transparent=i=>i===36||(i&127)===58
 const packed=new Uint8Array(bytes.length)
 // Copy contiguous runs instead of allocating two hundred thousand triangle views.
 let boundary=0
@@ -3877,10 +4015,11 @@ function render(){
 }
 
 const actors=clubPeople(g,program,cast)
- function frame(cam,figures,t,beat,consoles,lift=0,lighting,panoBeat=0,panoPower=0){
+ function frame(cam,figures,t,beat,consoles,lift=0,lighting,panoBeat=0,panoPower=0,swing){
   ;[x,y,z,yaw,pitch]=cam
   actors.prepare(figures,cam,t,beat,c.width/c.height,lift,lighting)
   g.useProgram(main);g.uniform3f(U('show'),t,beat,lift)
+  g.uniform4f(U('swingMotion'),swing.x,swing.z,swing.s,swing.c)
   g.uniform2f(U('panoRhythm'),panoBeat,panoPower)
   g.uniform4fv(U('wash'),lighting,0,4)
   g.uniform4fv(U('rig'),lighting,4,4)

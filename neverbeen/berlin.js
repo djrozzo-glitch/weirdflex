@@ -82,6 +82,18 @@ const Berlin=(()=>{
   [-1.05,-9.34,0,-1,0],[2,-9.34,0,-1,0],[5.1,-9.34,0,-1,0],
   [-10.45,3.55,0,0,1],[-10.45,6.7,0,0,1]
  ]
+ // The four parallel chains keep the cushions level. All clients use room time.
+ const swing={
+  x:10,y:.68,lift:.16,ceiling:3.8,amplitude:.27,
+  get top(){return this.ceiling-.12},
+  get bottom(){return this.lift+.17},
+  motion(seconds){
+   const length=this.top-this.bottom
+   const angle=Math.asin(this.amplitude/length)*Math.sin(seconds*Math.sqrt(9.81/length))
+   const s=Math.sin(angle),c=Math.cos(angle)
+   return {x:length*s,z:length*(1-c),s,c}
+  }
+ }
  function ground(x,y,level=0,open=travel){
   if(level>8.25)level=0
   const u=Math.abs(x)
@@ -142,6 +154,8 @@ const Berlin=(()=>{
    return Math.min(24,1+Math.floor((-10-y)/.3))/6
   }
   if(x< -10.76||x>15.5||y< -9.6||y>11.05)return NaN
+  // Reserve the entire sweep so a moving seat never pushes a passer-by.
+  if(inside(x,y,swing.x,swing.y,1.08+2*swing.amplitude,3.04))return NaN
   if(x>10.77){
    if(x<11.68)return (y> -3.09&&y< -1.31)||(y>3.74&&y<5.43)?0:NaN
    if(y< -6.13||y>7.12||inside(x,y,14.73,.54,2.92,9.92))return NaN
@@ -340,12 +354,14 @@ const Berlin=(()=>{
  seat('Lounge',9.07,-24.8,4,-Math.PI/2,.53,.88)
  for(const [x,y,z,u,v] of couches)for(const d of [-.76,0,.76])
   seat(z<0?'Garderobe':'Main Floor',x+d*u+.18*v,y+d*v-.18*u,z,Math.atan2(v,-u),.53,.85)
+ for(const d of [-.76,0,.76])
+  seat('Swing',swing.x-.18,swing.y+d,0,-Math.PI/2,.53+swing.lift,1.1)
  function seatDistance(p,b){
   if(!b||Math.abs(p.z-b.z)>.1)return Infinity
   const d=Math.hypot(p.x-b.X,p.y-b.Y)
   return d<1.04&&Math.hypot(p.x-b.x,p.y-b.y)<1.72&&walkable(p.x,p.y,b.X,b.Y,b.z)?d:Infinity
  }
  Object.assign(ground,{deckHall,seats,seatDistance,spawn,wall,hallAt,wc,barAt,drinks})
- return {deckHall,seats,seatDistance,door,wc,blend,hallAt,spawn,ground,walk,walkable,zone,stops,wall,acoustics,barAt,drinks,barStaff,guests,walkers,walkGuest,props,lobby}
+ return {deckHall,seats,swing,seatDistance,door,wc,blend,hallAt,spawn,ground,walk,walkable,zone,stops,wall,acoustics,barAt,drinks,barStaff,guests,walkers,walkGuest,props,lobby}
 })()
 if(typeof module!=='undefined')module.exports=Berlin

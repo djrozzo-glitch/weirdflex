@@ -11,8 +11,8 @@ const move=(id,x,y,z)=>venue.recv(id,{t:'move',x,y,z,yaw:0})
 sit(a,0);assert.equal(person(a).seat,undefined)
 move(a,12.6,-2.14,0);venue.recv(a,{t:'order',kind:1})
 assert.equal(person(a).cup.left,3)
-assert.equal(B.seats.length,70)
-for(const [name,count] of [['Main Floor',15],['Garderobe',9]]){
+assert.equal(B.seats.length,73)
+for(const [name,count] of [['Main Floor',15],['Garderobe',9],['Swing',3]]){
  const added=B.seats.filter(s=>s.name===name)
  assert.equal(added.length,count)
  for(const {x,y,X,Y,z,yaw} of added){
@@ -36,6 +36,50 @@ for(const s of B.seats){
  assert.ok(bones.every(Number.isFinite))
  sit(a,null);assert.equal(person(a).seat,undefined)
 }
+// The three friends share the ride but reserve and release places independently.
+const swing=B.seats.slice(70),c=join()
+const props=require('node:zlib').gunzipSync(require('node:fs').readFileSync(__dirname+'/berlin-props.bin'))
+const sofa=require('./haven').find(p=>p.model==='sofa_02')
+const mesh=Buffer.from(require('./swing')(props,sofa,B.swing))
+// Verify the actual transformed cushion triangles under all three riders.
+function onCushion(seat){
+ for(let i=0;i<mesh.length;i+=42){
+  if(mesh[i+9]!==128+40||mesh.readInt8(i+8)<110)continue
+  const pts=[i,i+14,i+28].map(j=>[mesh.readInt16LE(j)/480-seat.x,
+   mesh.readInt16LE(j+2)/480-seat.y,mesh.readInt16LE(j+4)/480-seat.height])
+  if(pts.some(p=>Math.abs(p[2])>.025))continue
+  const cross=pts.map(([a,d],k)=>a*pts[(k+1)%3][1]-d*pts[(k+1)%3][0])
+  if(cross.every(t=>t>=-1e-8)&&cross.some(t=>t>1e-8))return true
+ }
+ return false
+}
+for(const [i,id] of [a,b,c].entries()){
+ const s=swing[i]
+ assert.equal(s.name,'Swing')
+ assert.ok(onCushion(s))
+ move(id,s.X,s.Y,0);sit(id,s.id)
+}
+const guest=join()
+assert.deepEqual([a,b,c].map(id=>person(id).seat),[70,71,72])
+move(guest,swing[1].X,swing[1].Y,0);sit(guest,71)
+assert.equal(person(guest).seat,undefined)
+venue.leave(b);sit(guest,71)
+assert.deepEqual([a,guest,c].map(id=>person(id).seat),[70,71,72])
+for(const id of [a,guest,c])sit(id,null)
+const {x,y,top,bottom,amplitude}=B.swing
+const peak=B.swing.motion(Math.PI/2*Math.sqrt((top-bottom)/9.81))
+assert.ok(Math.abs(peak.x-amplitude)<1e-8&&peak.z>0)
+for(let i=0;i<240;i++){
+ const motion=B.swing.motion(i/60)
+ assert.ok(Math.abs(motion.x)<=amplitude+1e-8)
+ assert.ok(Math.abs(Math.hypot(motion.x,top-bottom-motion.z)-(top-bottom))<1e-8)
+ for(const end of [-1,1]){
+  assert.ok(Number.isNaN(B.ground(x+motion.x+end*.53,y+end*1.48,0)))
+  assert.equal(B.ground(x+motion.x,y,4),4)
+ }
+}
+assert.ok(B.walkable(8.35,-2.14,8.35,4.5))
+for(const row of [-2.14,4.5])assert.ok(B.walkable(8.35,row,12.5,row))
 const seen=new Set()
 for(let n=0;n<1200;n++){
  t=n*100
@@ -50,4 +94,4 @@ for(let n=0;n<1200;n++){
  }
 }
 assert.equal(seen.size,3)
-console.log('PASS 70 seats, exclusive occupancy, sitting with drinks and three NPC breaks')
+console.log('PASS 73 seats, shared swing, bar access, sitting with drinks and three NPC breaks')

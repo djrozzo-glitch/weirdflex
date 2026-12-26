@@ -6,17 +6,18 @@ const vs=`#version 300 es
 layout(location=0) in vec3 position;
 layout(location=1) in vec3 normal;
 layout(location=2) in float index;
-layout(location=3) in vec2 uv0;out vec2 st;out vec3 P,N; flat out highp int I;
+layout(location=3) in vec2 uv0;out vec2 st;out vec3 P,N;flat out highp int material;
 layout(location=4) in vec3 offset;
 layout(location=5) in vec2 turn;
 uniform vec3 eye,rightV,upV,front;
 
 uniform highp vec3 show;uniform highp float slide[12];
 uniform vec4 consoleData[2];
+uniform vec4 swingMotion;
 uniform vec2 size;
 uniform highp int pass;uniform highp float mirrorZ;
 void main(){
- st=uv0;P=position/480.;N=normal/126.;I=int(index);
+ st=uv0;P=position/480.;N=normal/126.;int I=int(index);
  // Opaque panels carry door number and travel instead of texture coordinates.
  if(I<36&&st.x>0.02){
   int doorId=clamp(int(round(st.x*32.))-1,0,11);
@@ -40,7 +41,17 @@ void main(){
    float openAmount=show.z;
    P.z=mix(P.z,12.56,.86*openAmount);
  }
- if(I>=40 && I!=58 && I!=100){
+ if(I>=192){
+   // Each chain pivots at a ceiling pin. Its lower end follows the frame.
+   I-=192;
+   vec2 pivot=16.*st;
+   mat2 rot=mat2(swingMotion.w,swingMotion.z,-swingMotion.z,swingMotion.w);
+   P.xz=pivot+rot*(P.xz-pivot);
+   N.xz=rot*N.xz;
+ }else if(I>=128){
+   P.x+=swingMotion.x;
+   if(I!=128+58)P.z+=swingMotion.y; // Keep the shadow on the floor.
+ }else if(I>=40 && I!=58 && I!=100){
    mat2 rotation=mat2(turn.x,turn.y,-turn.y,turn.x);
    float scale=length(turn);
    vec3 local=position/4096.;
@@ -53,6 +64,7 @@ void main(){
    P=offset+vec3(rotation*local.xy,local.z*scale);
    N=vec3(rotation*N.xy/scale,N.z);
  }
+ material=I;
  vec3 v=P;if(pass==1)v.z=2.*mirrorZ-v.z;
  vec3 q=v-eye;float zoom=clamp(.685*size.y/size.x,1.,1.52);float w=dot(q,front);
  gl_Position=vec4(dot(q,rightV)*zoom*1.13,dot(q,upV)*zoom*1.13*size.x/size.y,1.0008*w-.076,w);
@@ -60,7 +72,8 @@ void main(){
 }`;
 const fs=`#version 300 es
 precision highp float;
-in vec2 st;in vec3 P,N;flat in highp int I;
+in vec2 st;in vec3 P,N;flat in highp int material;
+uniform vec4 swingMotion;
 out vec4 frag;
 uniform vec4 pal[40];uniform highp int pass;uniform highp float mirrorZ;
 uniform vec2 size;uniform vec3 eye,front;
@@ -126,6 +139,7 @@ vec3 fogLight(vec3 E,vec3 D,float len){
 float sq(vec2 v){return dot(v,v);}
 float sq(vec3 v){return dot(v,v);}
 void main(){
+ int I=material&127;
  if(I==100){frag=texture(marquee,st);return;}
  if(I==64)discard;
  if(pass==1 && (P.z<mirrorZ+.006||P.y< -10.||(mirrorZ==0.&&P.z>7.66))) discard;
@@ -138,7 +152,10 @@ void main(){
  vec3 D=normalize(P-E),n=normalize(N);if(dot(n,D)>0.)n=-n;
  vec3 L=normalize(vec3(-1.,.68,.382)),S=vec3(1.,.59,.27),red=vec3(1.,.037,.013);
  vec2 uv=gl_FragCoord.xy/size;
- vec2 p=abs(n.z)>.65?P.xy:(abs(n.y)>.65?P.xz:P.yz);
+ // World lighting, but keep the leather grain locked to the moving cushions.
+ vec3 rest=P;
+ if(material>=128)rest.xz-=swingMotion.xy;
+ vec2 p=abs(n.z)>.65?rest.xy:(abs(n.y)>.65?rest.xz:rest.yz);
  float f=noise(p*2.)*.34+noise(p*6.)*.3+noise(p*25.)*.2+noise(p*100.)*.16;
  float det=noise(p*222.);
  vec4 m=pal[min(I,39)];
@@ -268,9 +285,11 @@ async function unpack(name,unit=42,stride=0){
 }
 const [venue,props,cast,atlas,surface,detail,leather,furniture,finishMap]=await assets
 // Enamel sign on the front lip of the canopy. Use the existing static draw call.
-const bytes=new Uint8Array(venue.length+6*14)
+const swingMesh=buildSwing(props,Haven.find(p=>p.model==='sofa_02'),Berlin.swing)
+const bytes=new Uint8Array(venue.length+swingMesh.length+6*14)
 bytes.set(venue)
-const face=new DataView(bytes.buffer,venue.length)
+bytes.set(swingMesh,venue.length)
+const face=new DataView(bytes.buffer,venue.length+swingMesh.length)
 for(const [i,[u,v]] of [[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]].entries()){
  const k=i*14
  face.setInt16(k,Math.round((u-.5)*4.16*480),true)
@@ -280,7 +299,7 @@ for(const [i,[u,v]] of [[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]].entries()){
  face.setUint16(k+10,u*65535,true);face.setUint16(k+12,v*65535,true)
 }
 // Separate the translucent print layer from the opaque venue before upload.
-const transparent=i=>i===36||i===58
+const transparent=i=>i===36||(i&127)===58
 const packed=new Uint8Array(bytes.length)
 // Copy contiguous runs instead of allocating two hundred thousand triangle views.
 let boundary=0
@@ -402,10 +421,11 @@ function render(){
 }
 
 const actors=clubPeople(g,program,cast)
- function frame(cam,figures,t,beat,consoles,lift=0,lighting,panoBeat=0,panoPower=0){
+ function frame(cam,figures,t,beat,consoles,lift=0,lighting,panoBeat=0,panoPower=0,swing){
   ;[x,y,z,yaw,pitch]=cam
   actors.prepare(figures,cam,t,beat,c.width/c.height,lift,lighting)
   g.useProgram(main);g.uniform3f(U('show'),t,beat,lift)
+  g.uniform4f(U('swingMotion'),swing.x,swing.z,swing.s,swing.c)
   g.uniform2f(U('panoRhythm'),panoBeat,panoPower)
   g.uniform4fv(U('wash'),lighting,0,4)
   g.uniform4fv(U('rig'),lighting,4,4)

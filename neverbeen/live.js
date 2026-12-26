@@ -380,6 +380,9 @@ function ClubLive({canvas,frame}){
      self.seat=p.seat;sitPending=false
      if(p.seat!=null){
       Object.assign(self,{x:p.x,y:p.y,yaw:p.yaw,pitch:0,dance:0,walk:false})
+      // Start looking between the two pillars, even from the end cushion.
+      const seat=Berlin.seats[p.seat]
+      if(seat?.name==='Swing')self.yaw=Math.atan2(-seat.x,-3.4-seat.y)
       resetInput()
      }
      actions()
@@ -767,7 +770,7 @@ function ClubLive({canvas,frame}){
   }
   if(t>nextSend){pose();nextSend=t+65}
  }
- function remotePose(p,dt,beat,cam){
+ function remotePose(p,dt,beat,cam,swing){
   const b=Berlin.seats[p.seat]
   const a=remotes.get(p.id),distance=Math.hypot(p.x-a.x,p.y-a.y)
   const f=distance>1.3?1:1-Math.exp(-dt*13)
@@ -779,7 +782,13 @@ function ClubLive({canvas,frame}){
   if(b){a.cushion=b;a.height=b.height;a.yaw=b.yaw;a.walk=false}
   if(!Number.isFinite(a.z))a.z=p.z
   const actor=a.sit?{...a,x:a.x+(a.cushion.x-a.x)*a.sit,y:a.y+(a.cushion.y-a.y)*a.sit}:a
-  const [x,y,z,yaw,pitch]=cam,dx=actor.x-x,dy=actor.y-y,dz=a.z+1.91-z-.31*a.sit,u=dx*sin(yaw)+dy*cos(yaw)
+  if(a.sit&&a.cushion.name==='Swing'){
+   // Lift the whole rig, including the feet, instead of stretching the legs.
+   actor.height-=Berlin.swing.lift
+   actor.x+=swing.x*a.sit
+   actor.z+=(Berlin.swing.lift+swing.z)*a.sit
+  }
+  const [x,y,z,yaw,pitch]=cam,dx=actor.x-x,dy=actor.y-y,dz=actor.z+1.91-z-.31*a.sit,u=dx*sin(yaw)+dy*cos(yaw)
   const depth=u*cos(pitch)+dz*sin(pitch),zoom=Math.min(1.52,Math.max(1,.685*innerHeight/innerWidth)),focal=.565*innerWidth*zoom
   const sx=innerWidth*.5+(dx*cos(yaw)-dy*sin(yaw))*focal/depth
   const sy=innerHeight*.5-(dz*cos(pitch)-u*sin(pitch))*focal/depth
@@ -830,7 +839,7 @@ function ClubLive({canvas,frame}){
   }
   button.hidden=!sitting&&!nearest
   button.disabled=sitPending
-  const caption=sitting?'Stand up':'Sit'
+  const caption=sitting?'Stand up':nearest?.name==='Swing'?'Swing':'Sit'
   if(button.querySelector('span').textContent!==caption)button.querySelector('span').textContent=caption
   const booth=$('booth')
   booth.disabled=sitting||sitPending||Berlin.deckHall(self)!==hall
@@ -848,7 +857,7 @@ function ClubLive({canvas,frame}){
   if(document.hidden||t-lastFrame<(active?16:33))return
   const dt=Math.max(.001,Math.min(.08,(t-lastFrame)/1000))
   lastFrame=t
-  const time=now(),s=time*.001
+  const time=now(),s=time*.001,swing=Berlin.swing.motion(s)
   let beats=null,pulse=null,panoPower=0
   let cam,beat=(preview?(time-previewStart)*.001:s)*Tracks[0].bpm/60,power=.62,figures=[]
   if(active){
@@ -872,6 +881,7 @@ function ClubLive({canvas,frame}){
     const f=lowering*lowering*(3-2*lowering)
     cam[0]+=(seatView.x-cam[0])*f;cam[1]+=(seatView.y-cam[1])*f
     cam[2]+=(seatView.z+seatView.height+.78-cam[2])*f
+    if(seatView.name==='Swing'){cam[0]+=swing.x*f;cam[2]+=swing.z*f}
    }
    if(dj===myID&&!$('mixer').hidden){
     const focal=.565*innerWidth*Math.min(1.52,Math.max(1,.685*innerHeight/innerWidth))
@@ -887,7 +897,7 @@ function ClubLive({canvas,frame}){
    }
    sound.listen(self.x,self.y,self.z,cam[3],self.walk)
    barHUD(figures.length>0)
-   for(const p of people)if(p.id!==myID)figures.push(remotePose(p,dt,beats[Berlin.hallAt(p)],cam))
+   for(const p of people)if(p.id!==myID)figures.push(remotePose(p,dt,beats[Berlin.hallAt(p)],cam,swing))
   }else if(mode==='setup'){
    const narrow=innerWidth<=720
    cam=[0,-7.2,narrow?1.16:1.11,0,narrow?-.34:-.05]
@@ -963,7 +973,7 @@ function ClubLive({canvas,frame}){
   else targetLight.set([.06,.15,.46,0,.76,0,0,.42])
   // Ease deck changes, including cue jumps and stops.
   for(let i=0;i<8;i++)lighting[i]+=(targetLight[i]-lighting[i])*(1-Math.exp(-dt*(i===4||i===5?4:14)))
-  frame(cam,figures,s,pulse??(power*Math.pow(.5+.5*cos(beat*2*PI),4)),consoleData,shutters,lighting,beats?.[1]??0,panoPower)
+  frame(cam,figures,s,pulse??(power*Math.pow(.5+.5*cos(beat*2*PI),4)),consoleData,shutters,lighting,beats?.[1]??0,panoPower,swing)
  }
  requestAnimationFrame(scene)
 }
