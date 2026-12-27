@@ -162,7 +162,7 @@ const ClubRoom=(()=>{
    const nick=clean(profile?.name,18)||'Guest'
    const same=roster().some(p=>p.name===nick)
    const spot=Array.from({length:15},(_,j)=>j).find(s=>!roster().some(p=>p.spot===s))
-   const p={id,name:same?nick+' · '+id:nick,style:Number.isInteger(profile?.style)?clamp(profile.style,0,5):0,spot,
+   const p={id,name:same?nick+' · '+id:nick,style:Number.isInteger(profile?.style)?clamp(profile.style,0,6):0,spot,
     x:[0,-1.38,1.38,-2.74,2.74][spot%5],y:-9.75+Math.floor(spot/5)*1.12,z:0,yaw:0,dance:0,mic:false}
    if(ground.spawn)Object.assign(p,ground.spawn(spot))
    const t=clock()
@@ -336,7 +336,7 @@ const ClubRoom=(()=>{
   function publishHost(address,profile){
    const host=people.get(1)
    host.name=clean(profile.name,18)||'Host'
-   if(Number.isInteger(profile.style))host.style=clamp(profile.style,0,5)
+   if(Number.isInteger(profile.style))host.style=clamp(profile.style,0,6)
    links.get(1).address=address
    snapshot()
   }

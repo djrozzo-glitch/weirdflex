@@ -31,7 +31,7 @@ function crowdCue(mix,time,tracks,position){
 }
 function ClubLive({canvas,frame}){
  const {sin,cos,PI}=Math,wall=()=>performance.now()
- const colors=['#ff552d','#4c7bff','#b774ff','#36cda4','#f1e7ce','#ff579a'],styles=['Bomber','Denim','Ultraviolet','Mint','Sand','Fuchsia']
+ const colors=['#ff552d','#4c7bff','#b774ff','#36cda4','#f1e7ce','#ff579a','#c3ee56'],styles=['Night Shift DJ','Night Shift DJ II','Raver','Raver II','Baggy','Fashion','Jungle']
  const guest=()=>({x:0,y:-9.75,z:0,yaw:0,pitch:.055,dance:0,walk:false,stride:0})
  let cameraFloor=0,seatView=null,lowering=0
  let session=null,active=false,solo=false,isHost=false,self=guest(),myID,style=0,people=[],dj=null,queue=[],mix=null,mode='home',muted=false,preview=false
@@ -70,7 +70,7 @@ function ClubLive({canvas,frame}){
  document.querySelectorAll('.bars').forEach(el=>{
   for(let i=0;i<11;i++){const bar=document.createElement('i');bar.style.setProperty('--n',i);el.append(bar)}
  })
- try{$('nick').value=localStorage.getItem('phase-nick')||'';style=+localStorage.getItem('phase-fit')||0;if(!colors[style])style=0}catch{}
+ try{$('nick').value=localStorage.getItem('phase-nick')||'';style=+localStorage.getItem('neverbeen-nightshift-fit')||0;if(!colors[style])style=0}catch{}
  function look(n){
   style=n;$('styleName').textContent=styles[n]
   Array.from($('looks').children).forEach((el,i)=>el.setAttribute('aria-pressed',String(i===style)))
@@ -121,7 +121,7 @@ function ClubLive({canvas,frame}){
  invited();window.addEventListener('hashchange',invited)
  function profile(fallback){
   const name=$('nick').value.trim()
-  try{localStorage.setItem('phase-nick',name);localStorage.setItem('phase-fit',style)}catch{}
+  try{localStorage.setItem('phase-nick',name);localStorage.setItem('neverbeen-nightshift-fit',style)}catch{}
   return {name:name||fallback,style}
  }
  $('setup').onsubmit=e=>{
@@ -961,9 +961,9 @@ function ClubLive({canvas,frame}){
    for(const p of people)if(p.id!==myID)figures.push(remotePose(p,dt,beats[Berlin.hallAt(p)],cam,swing))
   }else if(mode==='setup'){
    const narrow=innerWidth<=720
-   cam=[0,-7.2,narrow?1.16:1.11,0,narrow?-.34:-.05]
-   figures.push({id:0,preview:true,x:narrow?0:.89,y:narrow?-5.72:-4.8,z:0,yaw:(narrow?PI:3.48)+.18*sin(s),style,dance:1,beat})
-   {cam[0]=3.56;cam[1]=-2.81;figures[0].x+=3.56;figures[0].y+=4.39}
+   const x=Berlin.annex.podiums[1],y=-.86,z=Berlin.ground(x,y,0)
+   cam=narrow?[x,y-1.6,z+1.12,0,-.39]:[x-1.04,y-2.85,z+.99,0,-.035]
+   figures.push({id:0,preview:true,x,y,z,yaw:(narrow?PI:3.48)+.18*sin(s),style,dance:1,beat})
   }else cam=Berlin.lobby(s,innerWidth/innerHeight)
   const minute=Math.floor(Date.now()/60000)
   if(minute!==lastMinute){
@@ -1012,13 +1012,13 @@ function ClubLive({canvas,frame}){
    const room=z===-5&&x>11.5?2:z>=8?1:0
    const cheer=still||walker?.walk||walker?.cup||walker?.rest!=null?0:cheers[room]
    figures.push({id:-(i+1),homeFloor:startZ,x,y,z:floorZ,
-    style:(i*5+2+(still?0:Math.floor(i/6)))%6,npc:true,watching,cheer,
+    style:2+(i+Math.floor(i/7))%5,npc:true,watching,cheer,
     social:still&&!walker?.walk,dance:still?0:1+(i+Math.floor(i/4)*2)%5,yaw,...walker,
     beat:(beats?.[room]??beat)*(turn%4===0?.5:1)+(turn%3)*2})
   }
   // The door host uses the same rig and lighting as the guests.
   const entrance=Berlin.door
-  figures.push({id:-401,x:entrance.x,y:entrance.y,z:entrance.z,style:3,npc:true,
+  figures.push({id:-401,x:entrance.x,y:entrance.y,z:entrance.z,style:2,npc:true,
    yaw:PI-.72+.14*sin(s*.65),dance:0,beat})
   figures.push({id:-410,x:3.24,y:-21.22,z:-5,staff:true,npc:true,style:4,yaw:PI,beat})
   for(const [i,[bar,x,y,z,style]] of Berlin.barStaff.entries()){
@@ -1026,11 +1026,11 @@ function ClubLive({canvas,frame}){
    figures.push({id:-300-i,x,y,z,style,yaw,npc:true,staff:true,handoff:service[i],beat:beats?.[z===-5?2:z===8?1:0]??beat})
   }
   if(!active||(!stages[0]?.dj))
-   figures.push({...ClubRoom.booth,id:-207,dj:true,npc:true,style:1,beat:beats?.[0]??beat})
+   figures.push({...ClubRoom.booth,id:-207,dj:true,npc:true,style:0,beat:beats?.[0]??beat})
   if(!stages[1]?.dj)
-   figures.push({...ClubRoom.consoles[1].booth,id:-208,dj:true,npc:true,style:3,beat:beats?.[1]??beat})
+   figures.push({...ClubRoom.consoles[1].booth,id:-208,dj:true,npc:true,style:1,beat:beats?.[1]??beat})
   if(!stages[2]?.dj)
-   figures.push({...ClubRoom.consoles[2].booth,id:-209,dj:true,npc:true,style:4,beat:beats?.[2]??beat})
+   figures.push({...ClubRoom.consoles[2].booth,id:-209,dj:true,npc:true,style:0,beat:beats?.[2]??beat})
   const target=active&&stages[1]?panoramaCue(stages[1].mix,time,Tracks,ClubRoom.position):0
   shutters+=(target-shutters)*(1-Math.exp(-dt*3.8))
   if(active&&stages[0])mainLight(targetLight,stages[0].mix,time,Tracks,ClubRoom.position)

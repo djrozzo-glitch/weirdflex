@@ -1325,7 +1325,7 @@ const ClubRoom=(()=>{
    const nick=clean(profile?.name,18)||'Guest'
    const same=roster().some(p=>p.name===nick)
    const spot=Array.from({length:15},(_,j)=>j).find(s=>!roster().some(p=>p.spot===s))
-   const p={id,name:same?nick+' · '+id:nick,style:Number.isInteger(profile?.style)?clamp(profile.style,0,5):0,spot,
+   const p={id,name:same?nick+' · '+id:nick,style:Number.isInteger(profile?.style)?clamp(profile.style,0,6):0,spot,
     x:[0,-1.38,1.38,-2.74,2.74][spot%5],y:-9.75+Math.floor(spot/5)*1.12,z:0,yaw:0,dance:0,mic:false}
    if(ground.spawn)Object.assign(p,ground.spawn(spot))
    const t=clock()
@@ -1499,7 +1499,7 @@ const ClubRoom=(()=>{
   function publishHost(address,profile){
    const host=people.get(1)
    host.name=clean(profile.name,18)||'Host'
-   if(Number.isInteger(profile.style))host.style=clamp(profile.style,0,5)
+   if(Number.isInteger(profile.style))host.style=clamp(profile.style,0,6)
    links.get(1).address=address
    snapshot()
   }
@@ -2135,7 +2135,9 @@ function clubPeople(g,program,bytes){
  uniform int pass;
  uniform float tint;
  uniform highp int outfit;
- out vec3 P,N,base,rest;
+ out vec3 P,N,vertexColor,rest;
+ uniform highp int look;
+ out vec2 texcoord;
  flat out int kind;
  `+project+`
  void main(){
@@ -2151,18 +2153,22 @@ function clubPeople(g,program,bytes){
   P=(tr*vec4(rest,1.)).xyz;
   N=mat3(tr)*norm;
   kind=int(skinInfo.x);
-  base=dye*dye;
-  // Negative tint selects a neutral black fabric without changing skin or hardware.
-  if(tint<0. && (kind==5||kind==0||kind==3)){
-   float value=dot(base,vec3(.21,.72,.07));
-   base=vec3(.92,.95,1.)*(-tint)*(.006+.04*value);
-  }else if(kind==5)base*=tint;
+  // Near meshes store two 12-bit UVs in the three colour bytes.
+  // Distant models and their reflections use baked RGB instead.
+  vertexColor=dye;
+  ivec3 packedUV=ivec3(round(dye*255.));
+  vec2 uv=vec2(packedUV.xy+256*ivec2(packedUV.z&15,packedUV.z>>4))/4095.;
+  texcoord=(vec2(look%4,look/4)+clamp(uv,.001,.999))/vec2(4.,2.);
   vec3 v=P;if(pass==1)v.z=2.*mirrorZ-v.z;
   gl_Position=project(v);
  }`
  const fs=`#version 300 es
  precision highp float;
- in vec3 P,N,base,rest;
+ in vec3 P,N,vertexColor,rest;
+ in vec2 texcoord;
+ uniform sampler2D wardrobe;
+ uniform highp int look;
+ uniform highp float tint;
  flat in highp int kind;
  uniform highp int outfit;
  uniform vec3 eye;
@@ -2218,9 +2224,18 @@ function clubPeople(g,program,bytes){
   vec3 edge=blue*cold*.74+hot*stage*.96;
   float gloss=kind==2?.91:kind==3?.39:kind==4?.12:kind==1?.064:.031;
   vec3 shine=hot*pow(max(0.,r.y),17.)+blue*pow(max(0.,-r.x),14.)+vec3(.86,.64,.51)*pow(max(0.,r.z),20.);
+  vec3 dye=look<0?vertexColor:texture(wardrobe,texcoord).rgb;
+  vec3 base=dye*dye;
+  // Preserve faces, exposed skin, hair and the highlights on accessories.
+  bool skin=dye.r>dye.g*1.055&&dye.g>dye.b*.97&&dye.r-dye.b>.047;
+  bool fabric=kind==5&&!skin&&rest.z<1.50;
+  if(fabric&&tint<0.){
+   float value=dot(base,vec3(.21,.72,.07));
+   base=vec3(.92,.95,1.)*(-tint)*(.004+.073*value);
+  }else if(fabric)base*=.54+.46*tint;
   float fold=kind==5||kind==0?.97+.03*sin(31.*rest.x+4.*sin(16.*rest.z+13.*rest.y)):1.;
   vec3 a=base*light*fold*(.58+.42*smoothstep(.04,1.02,rest.z));
-  if(outfit>0&&(kind==0||kind==5||kind==3)){
+  if(outfit>0&&fabric){
    float leather=.075+.12*pow(1.-abs(dot(v,n)),2.);
    if(rest.z<.23){
     float sole=1.-smoothstep(.035,.05,rest.z);
@@ -2271,9 +2286,9 @@ function clubPeople(g,program,bytes){
  void main(){color=vec4(.012,.006,.02,.69*max(0.,1.-dot(uv,uv)));}
  `)
  const meshes=[],view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength)
- if(view.getUint32(0)!==0x50483036)throw Error('Character models are damaged')
+ if(view.getUint32(0)!==0x50483037)throw Error('Character models are damaged')
  let offset=4
- for(let k=0;k<12;k++){
+ for(let k=0;k<14;k++){
   const n=view.getUint32(offset,true),count=view.getUint32(offset+4,true);offset+=8
   const vao=g.createVertexArray()
   g.bindVertexArray(vao)
@@ -2344,7 +2359,7 @@ function clubPeople(g,program,bytes){
   }
  }
  const cam=uniforms(p),shadowCam=uniforms(shadow)
- const outfitLoc=loc(p,'outfit')
+ const outfitLoc=loc(p,'outfit'),lookLoc=loc(p,'look'),wardrobeLoc=loc(p,'wardrobe')
  const poseLoc=loc(p,'bones[0]'),footLoc=loc(shadow,'foot[0]'),passLoc=loc(p,'pass'),tintLoc=loc(p,'tint'),timeLoc=loc(p,'clock'),beatLoc=loc(p,'pulse')
  const {sin,cos,hypot}=Math
  let camera,time,beat,lift,lighting
@@ -2417,12 +2432,14 @@ function clubPeople(g,program,bytes){
    g.depthMask(true);g.disable(g.BLEND)
   }
   g.useProgram(p);perspective(cam,w,h)
-  g.uniform1i(vaporLoc,10)
+  g.uniform1i(vaporLoc,10);g.uniform1i(wardrobeLoc,12)
   g.uniform4fv(washLoc,lighting,0,4);g.uniform4fv(rigLoc,lighting,4,4)
   g.uniform1f(liftLoc,lift);g.uniform1f(timeLoc,time);g.uniform1f(beatLoc,beat);g.uniform1i(passLoc,pass)
   for(const a of visible){
    if(!(a.passes&pass))continue
-   const mesh=meshes[a.style+((pass===2&&a.detail)?0:1)]
+   const near=pass===2&&a.detail
+   const mesh=meshes[a.style+(near?0:1)]
+   g.uniform1i(lookLoc,near?a.style/2:-1)
    g.uniform1i(outfitLoc,a.outfit)
    g.bindVertexArray(mesh.vao);g.uniformMatrix4fv(poseLoc,false,a.bones);g.uniform1f(tintLoc,a.tint)
    g.drawElements(g.TRIANGLES,mesh.count,g.UNSIGNED_SHORT,0)
@@ -2936,7 +2953,7 @@ function crowdCue(mix,time,tracks,position){
 }
 function ClubLive({canvas,frame}){
  const {sin,cos,PI}=Math,wall=()=>performance.now()
- const colors=['#ff552d','#4c7bff','#b774ff','#36cda4','#f1e7ce','#ff579a'],styles=['Bomber','Denim','Ultraviolet','Mint','Sand','Fuchsia']
+ const colors=['#ff552d','#4c7bff','#b774ff','#36cda4','#f1e7ce','#ff579a','#c3ee56'],styles=['Night Shift DJ','Night Shift DJ II','Raver','Raver II','Baggy','Fashion','Jungle']
  const guest=()=>({x:0,y:-9.75,z:0,yaw:0,pitch:.055,dance:0,walk:false,stride:0})
  let cameraFloor=0,seatView=null,lowering=0
  let session=null,active=false,solo=false,isHost=false,self=guest(),myID,style=0,people=[],dj=null,queue=[],mix=null,mode='home',muted=false,preview=false
@@ -2975,7 +2992,7 @@ function ClubLive({canvas,frame}){
  document.querySelectorAll('.bars').forEach(el=>{
   for(let i=0;i<11;i++){const bar=document.createElement('i');bar.style.setProperty('--n',i);el.append(bar)}
  })
- try{$('nick').value=localStorage.getItem('phase-nick')||'';style=+localStorage.getItem('phase-fit')||0;if(!colors[style])style=0}catch{}
+ try{$('nick').value=localStorage.getItem('phase-nick')||'';style=+localStorage.getItem('neverbeen-nightshift-fit')||0;if(!colors[style])style=0}catch{}
  function look(n){
   style=n;$('styleName').textContent=styles[n]
   Array.from($('looks').children).forEach((el,i)=>el.setAttribute('aria-pressed',String(i===style)))
@@ -3026,7 +3043,7 @@ function ClubLive({canvas,frame}){
  invited();window.addEventListener('hashchange',invited)
  function profile(fallback){
   const name=$('nick').value.trim()
-  try{localStorage.setItem('phase-nick',name);localStorage.setItem('phase-fit',style)}catch{}
+  try{localStorage.setItem('phase-nick',name);localStorage.setItem('neverbeen-nightshift-fit',style)}catch{}
   return {name:name||fallback,style}
  }
  $('setup').onsubmit=e=>{
@@ -3866,9 +3883,9 @@ function ClubLive({canvas,frame}){
    for(const p of people)if(p.id!==myID)figures.push(remotePose(p,dt,beats[Berlin.hallAt(p)],cam,swing))
   }else if(mode==='setup'){
    const narrow=innerWidth<=720
-   cam=[0,-7.2,narrow?1.16:1.11,0,narrow?-.34:-.05]
-   figures.push({id:0,preview:true,x:narrow?0:.89,y:narrow?-5.72:-4.8,z:0,yaw:(narrow?PI:3.48)+.18*sin(s),style,dance:1,beat})
-   {cam[0]=3.56;cam[1]=-2.81;figures[0].x+=3.56;figures[0].y+=4.39}
+   const x=Berlin.annex.podiums[1],y=-.86,z=Berlin.ground(x,y,0)
+   cam=narrow?[x,y-1.6,z+1.12,0,-.39]:[x-1.04,y-2.85,z+.99,0,-.035]
+   figures.push({id:0,preview:true,x,y,z,yaw:(narrow?PI:3.48)+.18*sin(s),style,dance:1,beat})
   }else cam=Berlin.lobby(s,innerWidth/innerHeight)
   const minute=Math.floor(Date.now()/60000)
   if(minute!==lastMinute){
@@ -3917,13 +3934,13 @@ function ClubLive({canvas,frame}){
    const room=z===-5&&x>11.5?2:z>=8?1:0
    const cheer=still||walker?.walk||walker?.cup||walker?.rest!=null?0:cheers[room]
    figures.push({id:-(i+1),homeFloor:startZ,x,y,z:floorZ,
-    style:(i*5+2+(still?0:Math.floor(i/6)))%6,npc:true,watching,cheer,
+    style:2+(i+Math.floor(i/7))%5,npc:true,watching,cheer,
     social:still&&!walker?.walk,dance:still?0:1+(i+Math.floor(i/4)*2)%5,yaw,...walker,
     beat:(beats?.[room]??beat)*(turn%4===0?.5:1)+(turn%3)*2})
   }
   // The door host uses the same rig and lighting as the guests.
   const entrance=Berlin.door
-  figures.push({id:-401,x:entrance.x,y:entrance.y,z:entrance.z,style:3,npc:true,
+  figures.push({id:-401,x:entrance.x,y:entrance.y,z:entrance.z,style:2,npc:true,
    yaw:PI-.72+.14*sin(s*.65),dance:0,beat})
   figures.push({id:-410,x:3.24,y:-21.22,z:-5,staff:true,npc:true,style:4,yaw:PI,beat})
   for(const [i,[bar,x,y,z,style]] of Berlin.barStaff.entries()){
@@ -3931,11 +3948,11 @@ function ClubLive({canvas,frame}){
    figures.push({id:-300-i,x,y,z,style,yaw,npc:true,staff:true,handoff:service[i],beat:beats?.[z===-5?2:z===8?1:0]??beat})
   }
   if(!active||(!stages[0]?.dj))
-   figures.push({...ClubRoom.booth,id:-207,dj:true,npc:true,style:1,beat:beats?.[0]??beat})
+   figures.push({...ClubRoom.booth,id:-207,dj:true,npc:true,style:0,beat:beats?.[0]??beat})
   if(!stages[1]?.dj)
-   figures.push({...ClubRoom.consoles[1].booth,id:-208,dj:true,npc:true,style:3,beat:beats?.[1]??beat})
+   figures.push({...ClubRoom.consoles[1].booth,id:-208,dj:true,npc:true,style:1,beat:beats?.[1]??beat})
   if(!stages[2]?.dj)
-   figures.push({...ClubRoom.consoles[2].booth,id:-209,dj:true,npc:true,style:4,beat:beats?.[2]??beat})
+   figures.push({...ClubRoom.consoles[2].booth,id:-209,dj:true,npc:true,style:0,beat:beats?.[2]??beat})
   const target=active&&stages[1]?panoramaCue(stages[1].mix,time,Tracks,ClubRoom.position):0
   shutters+=(target-shutters)*(1-Math.exp(-dt*3.8))
   if(active&&stages[0])mainLight(targetLight,stages[0].mix,time,Tracks,ClubRoom.position)
@@ -5119,8 +5136,8 @@ function program(v,f){
 const assets= Promise.all([
  retryFile('berlin.bin?v=a464e5e1a373',path=>unpack(path,42,14)),
  retryFile('berlin-props.bin?v=7040ccd45eb5',unpack),
- retryFile('cast.bin?v=b503f225bde5',path=>unpack(path,1,16)),
- picture('ink.webp?v=5e429fa56e38'),picture('surface.jpg?v=dbb2032ead0e'),picture('detail.jpg?v=177f06603e80'),picture('leather.jpg?v=f2fe24e015f7'),picture('furniture.jpg?v=ca958fd46508'),picture('finish.jpg?v=ed8c2a6fb6b5')
+ retryFile('cast.bin?v=03b70f69eca4',path=>unpack(path,1,16)),
+ picture('ink.webp?v=5e429fa56e38'),picture('surface.jpg?v=dbb2032ead0e'),picture('detail.jpg?v=177f06603e80'),picture('leather.jpg?v=f2fe24e015f7'),picture('furniture.jpg?v=ca958fd46508'),picture('finish.jpg?v=ed8c2a6fb6b5'),picture('nightshift.webp?v=eba9c85a4557')
 ])
 const main=program(vs,fs),post=program(vs2,fs2),U=name=>g.getUniformLocation(main,name)
 g.useProgram(main)
@@ -5147,7 +5164,7 @@ async function unpack(name,unit=42,stride=0){
  if(!bytes.length||bytes.length%unit)throw Error('Damaged model '+name)
  return bytes
 }
-const [shell,props,cast,atlas,surface,detail,leather,furniture,finishMap]=await assets
+const [shell,props,cast,atlas,surface,detail,leather,furniture,finishMap,wardrobe]=await assets
 // Enamel sign on the front lip of the canopy. Use the existing static draw call.
 const venue=extendVenue(shell,Berlin.annex)
 const swingMesh=buildSwing(props,Haven.find(p=>p.model==='sofa_02'),Berlin.swing)
@@ -5222,6 +5239,10 @@ for(const [unit,name,picture] of [[4,'surface',surface],[7,'leather',leather],[8
 }
 g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL,false)
 g.pixelStorei(g.UNPACK_COLORSPACE_CONVERSION_WEBGL,g.BROWSER_DEFAULT_WEBGL)
+// Night Shift UVs use the original glTF top-left origin.
+bind(12,g.createTexture())
+g.texImage2D(T,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,wardrobe)
+g.generateMipmap(T)
 let tex=g.createTexture();bind(2,tex)
 g.texImage2D(T,0,g.R8,256,256,0,g.RED,g.UNSIGNED_BYTE,Uint8Array.from({length:65536},()=>Math.random()*256))
 g.generateMipmap(T);g.uniform1i(U('grain'),2);g.uniform1i(U('mirrorMap'),0)

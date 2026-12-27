@@ -42,7 +42,9 @@ function clubPeople(g,program,bytes){
  uniform int pass;
  uniform float tint;
  uniform highp int outfit;
- out vec3 P,N,base,rest;
+ out vec3 P,N,vertexColor,rest;
+ uniform highp int look;
+ out vec2 texcoord;
  flat out int kind;
  `+project+`
  void main(){
@@ -58,18 +60,22 @@ function clubPeople(g,program,bytes){
   P=(tr*vec4(rest,1.)).xyz;
   N=mat3(tr)*norm;
   kind=int(skinInfo.x);
-  base=dye*dye;
-  // Negative tint selects a neutral black fabric without changing skin or hardware.
-  if(tint<0. && (kind==5||kind==0||kind==3)){
-   float value=dot(base,vec3(.21,.72,.07));
-   base=vec3(.92,.95,1.)*(-tint)*(.006+.04*value);
-  }else if(kind==5)base*=tint;
+  // Near meshes store two 12-bit UVs in the three colour bytes.
+  // Distant models and their reflections use baked RGB instead.
+  vertexColor=dye;
+  ivec3 packedUV=ivec3(round(dye*255.));
+  vec2 uv=vec2(packedUV.xy+256*ivec2(packedUV.z&15,packedUV.z>>4))/4095.;
+  texcoord=(vec2(look%4,look/4)+clamp(uv,.001,.999))/vec2(4.,2.);
   vec3 v=P;if(pass==1)v.z=2.*mirrorZ-v.z;
   gl_Position=project(v);
  }`
  const fs=`#version 300 es
  precision highp float;
- in vec3 P,N,base,rest;
+ in vec3 P,N,vertexColor,rest;
+ in vec2 texcoord;
+ uniform sampler2D wardrobe;
+ uniform highp int look;
+ uniform highp float tint;
  flat in highp int kind;
  uniform highp int outfit;
  uniform vec3 eye;
@@ -125,9 +131,18 @@ function clubPeople(g,program,bytes){
   vec3 edge=blue*cold*.74+hot*stage*.96;
   float gloss=kind==2?.91:kind==3?.39:kind==4?.12:kind==1?.064:.031;
   vec3 shine=hot*pow(max(0.,r.y),17.)+blue*pow(max(0.,-r.x),14.)+vec3(.86,.64,.51)*pow(max(0.,r.z),20.);
+  vec3 dye=look<0?vertexColor:texture(wardrobe,texcoord).rgb;
+  vec3 base=dye*dye;
+  // Preserve faces, exposed skin, hair and the highlights on accessories.
+  bool skin=dye.r>dye.g*1.055&&dye.g>dye.b*.97&&dye.r-dye.b>.047;
+  bool fabric=kind==5&&!skin&&rest.z<1.50;
+  if(fabric&&tint<0.){
+   float value=dot(base,vec3(.21,.72,.07));
+   base=vec3(.92,.95,1.)*(-tint)*(.004+.073*value);
+  }else if(fabric)base*=.54+.46*tint;
   float fold=kind==5||kind==0?.97+.03*sin(31.*rest.x+4.*sin(16.*rest.z+13.*rest.y)):1.;
   vec3 a=base*light*fold*(.58+.42*smoothstep(.04,1.02,rest.z));
-  if(outfit>0&&(kind==0||kind==5||kind==3)){
+  if(outfit>0&&fabric){
    float leather=.075+.12*pow(1.-abs(dot(v,n)),2.);
    if(rest.z<.23){
     float sole=1.-smoothstep(.035,.05,rest.z);
@@ -178,9 +193,9 @@ function clubPeople(g,program,bytes){
  void main(){color=vec4(.012,.006,.02,.69*max(0.,1.-dot(uv,uv)));}
  `)
  const meshes=[],view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength)
- if(view.getUint32(0)!==0x50483036)throw Error('Character models are damaged')
+ if(view.getUint32(0)!==0x50483037)throw Error('Character models are damaged')
  let offset=4
- for(let k=0;k<12;k++){
+ for(let k=0;k<14;k++){
   const n=view.getUint32(offset,true),count=view.getUint32(offset+4,true);offset+=8
   const vao=g.createVertexArray()
   g.bindVertexArray(vao)
@@ -251,7 +266,7 @@ function clubPeople(g,program,bytes){
   }
  }
  const cam=uniforms(p),shadowCam=uniforms(shadow)
- const outfitLoc=loc(p,'outfit')
+ const outfitLoc=loc(p,'outfit'),lookLoc=loc(p,'look'),wardrobeLoc=loc(p,'wardrobe')
  const poseLoc=loc(p,'bones[0]'),footLoc=loc(shadow,'foot[0]'),passLoc=loc(p,'pass'),tintLoc=loc(p,'tint'),timeLoc=loc(p,'clock'),beatLoc=loc(p,'pulse')
  const {sin,cos,hypot}=Math
  let camera,time,beat,lift,lighting
@@ -324,12 +339,14 @@ function clubPeople(g,program,bytes){
    g.depthMask(true);g.disable(g.BLEND)
   }
   g.useProgram(p);perspective(cam,w,h)
-  g.uniform1i(vaporLoc,10)
+  g.uniform1i(vaporLoc,10);g.uniform1i(wardrobeLoc,12)
   g.uniform4fv(washLoc,lighting,0,4);g.uniform4fv(rigLoc,lighting,4,4)
   g.uniform1f(liftLoc,lift);g.uniform1f(timeLoc,time);g.uniform1f(beatLoc,beat);g.uniform1i(passLoc,pass)
   for(const a of visible){
    if(!(a.passes&pass))continue
-   const mesh=meshes[a.style+((pass===2&&a.detail)?0:1)]
+   const near=pass===2&&a.detail
+   const mesh=meshes[a.style+(near?0:1)]
+   g.uniform1i(lookLoc,near?a.style/2:-1)
    g.uniform1i(outfitLoc,a.outfit)
    g.bindVertexArray(mesh.vao);g.uniformMatrix4fv(poseLoc,false,a.bones);g.uniform1f(tintLoc,a.tint)
    g.drawElements(g.TRIANGLES,mesh.count,g.UNSIGNED_SHORT,0)

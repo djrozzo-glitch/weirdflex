@@ -15,7 +15,7 @@ const hub=Room.authority(Tracks,Berlin.ground,()=>at)
 const received=[],clients=[]
 function join(i){
  const feed=[];received.push(feed)
- const id=hub.join({name:'Guest'+i,style:i%6},packet=>feed.push(structuredClone(packet)))
+ const id=hub.join({name:'Guest'+i,style:i%7},packet=>feed.push(structuredClone(packet)))
  clients.push(id);return id
 }
 for(let i=0;i<15;i++)join(i)
@@ -23,6 +23,7 @@ assert.equal(hub.size(),15)
 assert.equal(join(15),null)
 assert.equal(received[15][0].t,'error')
 const latest=t=>received[0].findLast(m=>m.t===t)
+assert.deepEqual(latest('state').people.slice(0,7).map(p=>p.style),[0,1,2,3,4,5,6])
 assert.equal(new Set(latest('state').people.map(p=>[p.x,p.y].join())).size,15)
 for(const p of latest('state').people)assert(Number.isFinite(Berlin.ground(p.x,p.y,p.z)),JSON.stringify(p))
 assert(Room.valid(Room.code()))
@@ -139,12 +140,13 @@ console.log('PASS all MP3 chunks byte-for-byte, late join, library size and clea
 const Voice=require('./voice.js'),Rig=require('./rig.js')
 const {gunzipSync}=require('node:zlib')
 const cast=Buffer.from(require('./geometry.js')(gunzipSync(fs.readFileSync(root+'cast.bin')),16))
-assert.equal(cast.toString('ascii',0,4),'PH06')
+assert.equal(cast.toString('ascii',0,4),'PH07')
 let offset=4,count
-for(let m=0;m<12;m++){
+for(let m=0;m<14;m++){
  const n=cast.readUInt32LE(offset),ix=cast.readUInt32LE(offset+4)
  assert(n>0&&n<65536&&ix%3===0)
- if(m%2)assert(ix<count/2)
+ if(m%2)assert(ix<count/2&&ix<=1380*3)
+ else assert(ix<=6400*3)
  count=ix;offset+=8
  for(let v=0;v<n;v++,offset+=16){
   assert(cast[offset+13]<15&&cast[offset+14]<15)
@@ -153,6 +155,10 @@ for(let m=0;m<12;m++){
  for(let k=0;k<ix;k++,offset+=2)assert(cast.readUInt16LE(offset)<n)
 }
 assert.equal(offset,cast.length)
+const atlas=fs.readFileSync(root+'nightshift.webp')
+assert.equal(atlas.toString('ascii',8,12),'WEBP')
+assert.equal(atlas.readUInt16LE(26),2560)
+assert.equal(atlas.readUInt16LE(28),1280)
 const motions=new Set()
 for(let mode=0;mode<8;mode++){
  const h={id:1,x:0,y:0,z:0,yaw:0,walk:mode===6,dance:mode<6?mode:0,dj:mode===7}
@@ -169,7 +175,7 @@ for(let mode=0;mode<8;mode++){
  }
 }
 assert.equal(motions.size,8)
-console.log('PASS 6 outfits, two levels of detail, valid joint and mesh indices, 8 distinct poses')
+console.log('PASS 7 Night Shift models, two levels of detail, valid joint and mesh indices, 8 distinct poses')
 
 const listener={x:0,y:0,yaw:0}
 const field=(x,y)=>Voice.spatial(listener,{x,y},Berlin.ground)

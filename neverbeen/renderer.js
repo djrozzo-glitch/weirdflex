@@ -345,7 +345,7 @@ const assets= Promise.all([
  retryFile('berlin.bin',path=>unpack(path,42,14)),
  retryFile('berlin-props.bin',unpack),
  retryFile('cast.bin',path=>unpack(path,1,16)),
- picture('ink.webp'),picture('surface.jpg'),picture('detail.jpg'),picture('leather.jpg'),picture('furniture.jpg'),picture('finish.jpg')
+ picture('ink.webp'),picture('surface.jpg'),picture('detail.jpg'),picture('leather.jpg'),picture('furniture.jpg'),picture('finish.jpg'),picture('nightshift.webp')
 ])
 const main=program(vs,fs),post=program(vs2,fs2),U=name=>g.getUniformLocation(main,name)
 g.useProgram(main)
@@ -372,7 +372,7 @@ async function unpack(name,unit=42,stride=0){
  if(!bytes.length||bytes.length%unit)throw Error('Damaged model '+name)
  return bytes
 }
-const [shell,props,cast,atlas,surface,detail,leather,furniture,finishMap]=await assets
+const [shell,props,cast,atlas,surface,detail,leather,furniture,finishMap,wardrobe]=await assets
 // Enamel sign on the front lip of the canopy. Use the existing static draw call.
 const venue=extendVenue(shell,Berlin.annex)
 const swingMesh=buildSwing(props,Haven.find(p=>p.model==='sofa_02'),Berlin.swing)
@@ -447,6 +447,10 @@ for(const [unit,name,picture] of [[4,'surface',surface],[7,'leather',leather],[8
 }
 g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL,false)
 g.pixelStorei(g.UNPACK_COLORSPACE_CONVERSION_WEBGL,g.BROWSER_DEFAULT_WEBGL)
+// Night Shift UVs use the original glTF top-left origin.
+bind(12,g.createTexture())
+g.texImage2D(T,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,wardrobe)
+g.generateMipmap(T)
 let tex=g.createTexture();bind(2,tex)
 g.texImage2D(T,0,g.R8,256,256,0,g.RED,g.UNSIGNED_BYTE,Uint8Array.from({length:65536},()=>Math.random()*256))
 g.generateMipmap(T);g.uniform1i(U('grain'),2);g.uniform1i(U('mirrorMap'),0)

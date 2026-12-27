@@ -10,7 +10,7 @@ global.Peer=class extends EventEmitter{
  constructor(id){super();this.id=id;peers.push(this)}
  destroy(){this.destroyed=true}
 }
-const feed=[],profile={name:'Host',style:3}
+const feed=[],profile={name:'Host',style:6}
 const last=t=>feed.findLast(m=>m.t===t)
 const next=()=>new Promise(resolve=>setImmediate(resolve))
 async function test(){
