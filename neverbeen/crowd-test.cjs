@@ -36,7 +36,7 @@ for(const [i,[bar,x,y,z,style]] of B.barStaff.entries()){
  assert.ok(!Number.isFinite(B.ground(x,y,z)),bar)
  const h={id:-300-i,x,y,z,style,staff:true,npc:true,beat:0,yaw:0}
  const poses=[0,1].map(t=>{
-  const bones=new Float32Array(240)
+  const bones=new Float32Array(Rig.count*16)
   Rig.pose(h,t,Rig.weights(h),bones)
   assert.ok(bones.every(Number.isFinite))
   return bones
@@ -134,7 +134,7 @@ for(const [track,song] of tracks.entries()){
 }
 for(let dance=0;dance<=5;dance++){
  const h={id:-40,x:1,y:2,z:0,yaw:0,style:2,dance,beat:13,npc:true}
- const pose=extra=>Rig.pose({...h,...extra},4,Rig.weights(h),new Float32Array(240))
+ const pose=extra=>Rig.pose({...h,...extra},4,Rig.weights(h),new Float32Array(Rig.count*16))
  const a=pose({}),b=pose(dance?{cheer:1}:{watching:true})
  assert.ok(b.every(Number.isFinite))
  assert.notDeepEqual(a,b)

@@ -148,6 +148,14 @@ for(let m=0;m<14;m++){
  if(m%2)assert(ix<count/2&&ix<=1380*3)
  else assert(ix<=6400*3)
  count=ix;offset+=8
+ const [points,faces]=Rig.prepareMesh(m,cast.subarray(offset,offset+n*16),
+  new Uint16Array(cast.buffer,cast.byteOffset+offset+n*16,ix))
+ assert(faces.length%3===0&&faces.every(v=>v<points.length/16))
+ const joints=new Set()
+ for(let p=13;p<points.length;p+=16){
+  joints.add(points[p]);joints.add(points[p+1])
+ }
+ assert(joints.has(15)&&joints.has(16)&&Math.max(...joints)<Rig.count)
  for(let v=0;v<n;v++,offset+=16){
   assert(cast[offset+13]<15&&cast[offset+14]<15)
   assert(cast[offset+12]<=5)
@@ -165,9 +173,9 @@ for(let mode=0;mode<8;mode++){
  const w=Rig.weights(h);assert.equal(w[mode],1)
  for(let tick=0;tick<96;tick++){
   h.beat=tick/12;h.stride=h.beat*Math.PI
-  const pose=Rig.pose(h,h.beat/2,w,new Float32Array(240))
+  const pose=Rig.pose(h,h.beat/2,w,new Float32Array(Rig.count*16))
   assert(pose.every(Number.isFinite))
-  for(let i=0;i<240;i+=16){
+  for(let i=0;i<pose.length;i+=16){
    assert.equal(pose[i+15],1)
    assert(Math.abs(Math.hypot(...pose.slice(i,i+3))-1)<.03)
   }

@@ -32,7 +32,7 @@ for(const s of B.seats){
  assert.equal(person(a).x,X);assert.equal(person(a).dance,0)
  if(s.id===0){venue.recv(a,{t:'sip'});assert.equal(person(a).cup.left,2)}
  const h={...person(a),x:s.x,y:s.y,beat:1,sit:1,height:s.height}
- const bones=rig.pose(h,0,rig.weights(h),new Float32Array(240))
+ const bones=rig.pose(h,0,rig.weights(h),new Float32Array(rig.count*16))
  assert.ok(bones.every(Number.isFinite))
  sit(a,null);assert.equal(person(a).seat,undefined)
 }

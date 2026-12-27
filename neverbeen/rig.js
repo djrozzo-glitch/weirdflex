@@ -1,4 +1,4 @@
-// Pose in metres, +Y forward and +Z up. 15 bind-relative transforms drive the wardrobe.
+// Pose in metres, +Y forward and +Z up. 15 baked joints and two runtime clavicles drive the wardrobe.
 const ClubRig=(()=>{
  const {sin,cos,hypot,sqrt,max,min,PI}=Math
  const plus=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]]
@@ -74,9 +74,15 @@ const ClubRig=(()=>{
    const carry=h.cup&&s===1&&!h.dj
    const sip=h.sip||0,reach=h.reach||0
    const R=combine(torso,carry?angles(.32+.07*sw*walk+.26*sip+.8*reach,-.21+.32*sip+.33*reach,.1):angles(upper,-s*spread,turn))
-   const shoulder=top(x,1.415)
-   joint(j,R,shoulder,[x,0,1.415])
-   const elbow=plus(shoulder,rotate(R,[0,0,-.297]))
+   // Lift each socket with abduction. The cloth near the armpit follows
+   // the clavicle before it follows the full rotation of the upper arm.
+   const shrug=carry?0:min(1,max(0,(spread-.4)/1.7))
+   const collar=combine(torso,angles(0,-s*0.2*shrug))
+   const socket=.16*s,level=1.455
+   joint(s<0?15:16,collar,top(s*(.055-.022*shrug),level+.074*shrug),[.055*s,0,level])
+   const shoulder=top(socket,level+.056*shrug)
+   joint(j,R,shoulder,[socket,0,level])
+   const elbow=plus(shoulder,rotate(R,[x-socket,0,1.118-level]))
    const flex=.58*watch+.84*sit+1.58*signal+1.13*talk+(h.staff?1.18-.32*serving:.24)*rest+.423*walk+(1.113+.09*sin(.5*t+s))*dj+groove*(1.15+.41*s*u)+side*(1.47+.4*s*v)+shuffle*(1.04+.39*s*v)+.225*hands+.24*wave
    const lateral=1.16*raise+.46*fan+wave*.51*sin(t+s*.88-.7)
    const lower=combine(R,carry?angles(1.38+1.02*sip-.67*reach,0,.18+.21*sip):angles(flex*(1-.65*cheer),-s*lateral,s*(.42*groove+.36*side+.06*dj+.11*rest+.18*shuffle)))
@@ -104,6 +110,75 @@ const ClubRig=(()=>{
  }
  function mode(h){return h.dj?7:h.walk?6:h.dance||0}
  function weights(h){return Float32Array.from({length:8},(_,i)=>+(i===mode(h)))}
- return {pose,mode,weights}
+ // Remap the torso/arm seam once per mesh, keeping two influences per vertex.
+ function shoulders(vertices){
+  for(let k=13;k<vertices.length;k+=16){
+   const a=vertices[k],b=vertices[k+1]
+   if(a!==1&&b!==1)continue
+   const arm=a===1?b:a
+   if(arm!==3&&arm!==9)continue
+   const clavicle=arm===3?15:16
+   const weight=(a===1?vertices[k+2]:255-vertices[k+2])/255
+   const t=2*min(1,max(0,(weight-.08)/.9))
+   vertices[k]=t<1?1:clavicle
+   vertices[k+1]=t<1?clavicle:arm
+   vertices[k+2]=Math.round(255*(t<1?t:t-1))
+  }
+  return vertices
+ }
+ // Some oversized tops were scanned with the sleeve welded to the side.
+ // Insert a fold along each shared edge so lifting an arm unfolds the cloth
+ // through the armpit instead of stretching a triangle from elbow to waist.
+ function foldSleeves(vertices,indices,near){
+  const view=new DataView(vertices.buffer,vertices.byteOffset,vertices.length)
+  const arm=i=>{const b=vertices[16*i+13];return b>=3&&b<=5||b>=9&&b<=11}
+  const low=i=>view.getInt16(16*i+4,true)<1.29*8192
+  const extra=[],faces=[],edges=new Map()
+  function fold(a,b){
+   const key=min(a,b)*65536+max(a,b)
+   if(edges.has(key))return edges.get(key)
+   const id=(vertices.length+extra.length)/16
+   edges.set(key,id)
+   const row=Uint8Array.from(vertices.subarray(a*16,a*16+16)),v=new DataView(row.buffer)
+   const avg=k=>(view.getInt16(a*16+k,true)+view.getInt16(b*16+k,true))/2
+   v.setInt16(0,Math.sign(avg(0))*.155*8192,true)
+   v.setInt16(2,avg(2),true)
+   v.setInt16(4,1.34*8192,true)
+   if(near){
+    const uv=(i,k)=>vertices[i*16+9+k]+256*((vertices[i*16+11]>>(4*k))&15)
+    const u=(uv(a,0)+uv(b,0))>>1,t=(uv(a,1)+uv(b,1))>>1
+    row.set([u,t,(u>>8)+16*(t>>8)],9)
+   }else for(let k=9;k<=11;k++)row[k]=(row[k]+vertices[b*16+k])/2
+   row.set([1,1,0],13)
+   extra.push(...row)
+   return id
+  }
+  for(let k=0;k<indices.length;k+=3){
+   let a=indices[k],b=indices[k+1],c=indices[k+2]
+   if(arm(a)===arm(b)&&arm(b)===arm(c)){faces.push(a,b,c);continue}
+   if(arm(a)===arm(b))[a,b,c]=[c,a,b]
+   else if(arm(a)===arm(c))[a,b,c]=[b,c,a]
+   const ab=low(a)||low(b),ac=low(a)||low(c)
+   const p=ab?fold(a,b):b,q=ac?fold(a,c):c
+   faces.push(a,p,q)
+   if(ab)faces.push(p,b,c)
+   if(ac)faces.push(p,c,q)
+  }
+  for(let i=0;i<vertices.length/16;i++){
+   const j=vertices[16*i+14]
+   if(low(i)&&arm(i)!==(j>=3&&j<=5||j>=9&&j<=11))vertices[16*i+15]=0
+  }
+  const combined=new Uint8Array(vertices.length+extra.length)
+  combined.set(vertices);combined.set(extra,vertices.length)
+  return [combined,new Uint16Array(faces)]
+ }
+ function prepareMesh(k,source,indices){
+  const vertices=Uint8Array.from(source)
+  // DJ, female DJ, Baggy and Jungle have joined sleeves in both LODs.
+  const [points,faces]=[0,1,4,6].includes(k>>1)
+   ?foldSleeves(vertices,indices,k%2===0):[vertices,indices]
+  return [shoulders(points),faces]
+ }
+ return {pose,mode,weights,prepareMesh,count:17}
 })()
 if(typeof module!=='undefined')module.exports=ClubRig

@@ -38,7 +38,7 @@ function clubPeople(g,program,bytes){
  layout(location=1) in vec3 norm;
  layout(location=2) in vec3 dye;
  layout(location=3) in vec4 skinInfo;
- uniform mat4 bones[15];
+ uniform mat4 bones[${ClubRig.count}];
  uniform int pass;
  uniform float tint;
  uniform highp int outfit;
@@ -200,14 +200,16 @@ function clubPeople(g,program,bytes){
   const vao=g.createVertexArray()
   g.bindVertexArray(vao)
   g.bindBuffer(g.ARRAY_BUFFER,g.createBuffer())
-  g.bufferData(g.ARRAY_BUFFER,bytes.subarray(offset,offset+n*16),g.STATIC_DRAW)
+  const source=bytes.subarray(offset,offset+n*16)
   offset+=n*16
+  const [vertices,indices]=ClubRig.prepareMesh(k,source,new Uint16Array(bytes.buffer,bytes.byteOffset+offset,count))
+  g.bufferData(g.ARRAY_BUFFER,vertices,g.STATIC_DRAW)
   for(const [i,num,type,unit,pos] of [[0,3,g.SHORT,false,0],[1,3,g.BYTE,true,6],[2,3,g.UNSIGNED_BYTE,true,9],[3,4,g.UNSIGNED_BYTE,false,12]]){
    g.enableVertexAttribArray(i);g.vertexAttribPointer(i,num,type,unit,16,pos)
   }
   g.bindBuffer(g.ELEMENT_ARRAY_BUFFER,g.createBuffer())
-  g.bufferData(g.ELEMENT_ARRAY_BUFFER,bytes.subarray(offset,offset+count*2),g.STATIC_DRAW)
-  offset+=count*2;meshes.push({vao,count})
+  g.bufferData(g.ELEMENT_ARRAY_BUFFER,indices,g.STATIC_DRAW)
+  offset+=count*2;meshes.push({vao,count:indices.length})
  }
  if(offset!==bytes.length)throw Error('Character models did not finish loading')
  g.bindVertexArray(null)
@@ -293,7 +295,7 @@ function clubPeople(g,program,bytes){
    if((d<.43&&Math.abs(h.z-z)<2.7)||!Number.isFinite(h.z)||!passes)continue
    let a=actors.get(h.id)
    if(!a){
-    a={bones:new Float32Array(15*16),weights:ClubRig.weights(h)}
+    a={bones:new Float32Array(ClubRig.count*16),weights:ClubRig.weights(h)}
     actors.set(h.id,a)
    }
    const mode=ClubRig.mode(h)
