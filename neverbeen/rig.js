@@ -68,12 +68,17 @@ const ClubRig=(()=>{
    const serving=h.staff ? (s===(h.id%2?1:-1)?serve:1-serve)*.63+.37 : 0
    const signal=s===1?h.signal||0:0
    const talk=s===(h.id%2?1:-1)?gesture:0
-   const upper=.39*watch+.38*sit+.93*signal+.52*talk+1.13*serving+(-.073*rest+.465*walk*sw*s+.18*dance+1.26*dj+.193*groove*s*v+.19*shuffle*s*u-.24*raise)
+   const upper=.39*watch+.38*sit+(h.server!=null?.6:.93)*signal+.52*talk+1.13*serving+(-.073*rest+.465*walk*sw*s+.18*dance+(1.43+1.7*(1-height))*dj+.193*groove*s*v+.19*shuffle*s*u-.24*raise)
    const spread=.145+.042*rest+.031*walk+.11*dj+.26*dance+.162*side*s*u+.32*groove*bounce+1.86*raise+1.89*fan
    const turn=.29*wipe+s*(.17*dance+.125*walk+.01*dj-.41*raise-.26*fan)
    const carry=(h.cup||h.puff!=null)&&s===1&&!h.dj
    const sip=h.puff??(h.sip||0),reach=h.reach||0
-   const R=combine(torso,carry?angles(.32+.07*sw*walk+.26*sip+.8*reach,-.21+.32*sip+.33*reach,.1):angles(upper,-s*spread,turn))
+   // Work in world-height units so staff of different heights can share
+   // the counter. Keep the elbow just above the lip, then aim the wrist.
+   const work=h.worktop
+   const pitch=work?1.09+.26*serving:0
+   const liftCup=carry&&h.server!=null?.24*(1-reach):0
+   const R=work?angles(pitch,-s*.18,turn):combine(torso,carry?angles(.32+liftCup+.07*sw*walk+.26*sip+.8*reach,-.21+.32*sip+.33*reach,.1):angles(upper,-s*spread,turn))
    // Lift each socket with abduction. The cloth near the armpit follows
    // the clavicle before it follows the full rotation of the upper arm.
    const shrug=carry?0:min(1,max(0,(spread-.4)/1.7))
@@ -83,12 +88,14 @@ const ClubRig=(()=>{
    const shoulder=top(socket,level+.056*shrug)
    joint(j,R,shoulder,[socket,0,level])
    const elbow=plus(shoulder,rotate(R,[x-socket,0,1.118-level]))
-   const flex=.58*watch+.84*sit+1.58*signal+1.13*talk+(h.staff?1.18-.32*serving:.24)*rest+.423*walk+(1.113+.09*sin(.5*t+s))*dj+groove*(1.15+.41*s*u)+side*(1.47+.4*s*v)+shuffle*(1.04+.39*s*v)+.225*hands+.24*wave
+   const flex=.58*watch+.84*sit+1.58*signal+(h.server!=null?.99*sin(PI*signal):0)+1.13*talk+(h.staff?1.18-.32*serving:.24)*rest+.423*walk+(1.113+.09*sin(.5*t+s))*dj+groove*(1.15+.41*s*u)+side*(1.47+.4*s*v)+shuffle*(1.04+.39*s*v)+.225*hands+.24*wave
    const lateral=1.16*raise+.46*fan+wave*.51*sin(t+s*.88-.7)
-   const lower=combine(R,carry?angles(1.38+1.02*sip-.67*reach,0,.18+.21*sip):angles(flex*(1-.65*cheer),-s*lateral,s*(.42*groove+.36*side+.06*dj+.11*rest+.18*shuffle)))
+   const wristZ=work?(work+.118+.038*(1-serving))/height:0
+   const fore=work?Math.acos(min(1,max(-1,(elbow[2]-wristZ)/.26))):0
+   const lower=work?angles(fore,0,turn+.11*s):combine(R,carry?angles(1.38+1.02*sip-.67*reach,0,.18+.21*sip):angles(flex*(1-.65*cheer),-s*lateral,s*(.42*groove+.36*side+.06*dj+.11*rest+.18*shuffle)))
    joint(j+1,lower,elbow,[x,0,1.118])
    const wrist=plus(elbow,rotate(lower,[0,0,-.26]))
-   const hand=carry?lower:combine(lower,angles(-.12*rest-.067*walk-.38*dj+.232*dance*sin(t+s*.87),s*(.22*dance*sin(beat)-.056*rest),s*(.16+.58*dj+.36*wave*alt)))
+   const hand=work?angles(1.43+.06*wipe,0,turn+.11*s):carry?lower:combine(lower,angles(-.12*rest-.067*walk-.38*dj+.232*dance*sin(t+s*.87),s*(.22*dance*sin(beat)-.056*rest),s*(.16+.58*dj+.36*wave*alt)))
    joint(j+2,hand,wrist,[x,0,.858])
    // A planted foot and a forward pole determine the knee using the cosine rule.
    const hx=.098*s

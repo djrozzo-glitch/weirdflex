@@ -1020,10 +1020,11 @@ function ClubLive({canvas,frame}){
   const entrance=Berlin.door
   figures.push({id:-401,x:entrance.x,y:entrance.y,z:entrance.z,style:2,npc:true,
    yaw:PI-.72+.14*sin(s*.65),dance:0,beat})
-  figures.push({id:-410,x:3.24,y:-21.22,z:-5,staff:true,npc:true,style:4,yaw:PI,beat})
+  figures.push({id:-410,x:3.24,y:-21.14,z:-5,worktop:1.13,staff:true,npc:true,style:4,yaw:PI,beat})
   for(const [i,[bar,x,y,z,style]] of Berlin.barStaff.entries()){
    const yaw=bar==='Klobar'||bar==='Garten'?PI:-PI/2
-   figures.push({id:-300-i,x,y,z,style,yaw,npc:true,staff:true,handoff:service[i],beat:beats?.[z===-5?2:z===8?1:0]??beat})
+   const worktop=bar==='Eisbar'?1.05:bar==='Garten'?1.165:bar==='Klobar'?1.17:1.184
+   figures.push({worktop,id:-300-i,x,y,z,style,yaw,npc:true,staff:true,handoff:service[i],beat:beats?.[z===-5?2:z===8?1:0]??beat})
   }
   if(!active||(!stages[0]?.dj))
    figures.push({...ClubRoom.booth,id:-207,dj:true,npc:true,style:0,beat:beats?.[0]??beat})

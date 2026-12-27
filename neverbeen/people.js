@@ -42,7 +42,7 @@ function clubPeople(g,program,bytes){
  uniform int pass;
  uniform float tint;
  uniform highp int outfit;
- out vec3 P,N,vertexColor,rest;
+ out vec3 P,N,rest;
  uniform highp int look;
  out vec2 texcoord;
  flat out int kind;
@@ -60,9 +60,7 @@ function clubPeople(g,program,bytes){
   P=(tr*vec4(rest,1.)).xyz;
   N=mat3(tr)*norm;
   kind=int(skinInfo.x);
-  // Near meshes store two 12-bit UVs in the three colour bytes.
-  // Distant models and their reflections use baked RGB instead.
-  vertexColor=dye;
+  // Both detail levels use the same pair of packed 12-bit UVs.
   ivec3 packedUV=ivec3(round(dye*255.));
   vec2 uv=vec2(packedUV.xy+256*ivec2(packedUV.z&15,packedUV.z>>4))/4095.;
   texcoord=(vec2(look%4,look/4)+clamp(uv,.001,.999))/vec2(4.,2.);
@@ -71,7 +69,7 @@ function clubPeople(g,program,bytes){
  }`
  const fs=`#version 300 es
  precision highp float;
- in vec3 P,N,vertexColor,rest;
+ in vec3 P,N,rest;
  in vec2 texcoord;
  uniform sampler2D wardrobe;
  uniform highp int look;
@@ -131,7 +129,17 @@ function clubPeople(g,program,bytes){
   vec3 edge=blue*cold*.74+hot*stage*.96;
   float gloss=kind==2?.91:kind==3?.39:kind==4?.12:kind==1?.064:.031;
   vec3 shine=hot*pow(max(0.,r.y),17.)+blue*pow(max(0.,-r.x),14.)+vec3(.86,.64,.51)*pow(max(0.,r.z),20.);
-  vec3 dye=look<0?vertexColor:texture(wardrobe,texcoord).rgb;
+  vec3 dye=texture(wardrobe,texcoord,-.45).rgb;
+  // Continuous front patch for the smallest UV islands. Fade out at the
+  // temples, hairline and jaw so the profile keeps its original material.
+  if(rest.z>1.55&&rest.z<1.735&&abs(rest.x)<.083){
+   vec2 patchUV=vec2(3072+256*(look%4)+128,1024+512*(look/4))
+    +1000.*vec2(rest.x,1.89-rest.z);
+   float depth=look==0||look==1||look==4?.086:.018;
+   float mask=smoothstep(depth,depth+.045,rest.y)*(1.-smoothstep(.05,.083,abs(rest.x)))
+    *smoothstep(1.55,1.59,rest.z)*(1.-smoothstep(1.708,1.735,rest.z));
+   dye=mix(dye,textureLod(wardrobe,patchUV/vec2(4096.,2048.),clamp(log2(dist*.62),0.,3.)).rgb,mask);
+  }
   vec3 base=dye*dye;
   // Preserve faces, exposed skin, hair and the highlights on accessories.
   bool skin=dye.r>dye.g*1.055&&dye.g>dye.b*.97&&dye.r-dye.b>.047;
@@ -174,7 +182,7 @@ function clubPeople(g,program,bytes){
    a+=vec3(1.,.76,.54)*glow*(base*(.68+3.5*cold)+rim*(.14+.92*cold)+.035*min(dist,9.));
   }
   if(rest.x>.2&&abs(rest.z-.875)<.019&&P.y> -38.)a=vec3(.65,1.,.04);
-  if(kind==1)a+=base*vec3(.165,.102,.056);
+  if(kind==1){a+=base*vec3(.165,.102,.056);a/=1.+.38*max(0.,max(a.r,max(a.g,a.b))-.64);}
   a+=min(dist*.047,1.)*${typeof Berlin!=='undefined'?'(P.y< -38.?vec3(.036,.043,.058):P.z>=8.?vec3(.088,.022,.018):vec3(.053,.018,.048))':'vec3(.064,.013,.081)'};
   if(pass==2)a=smoke(a,eye,P,clock,lift);
   color=vec4(sqrt(a/(.87+a)),1.);
@@ -401,7 +409,7 @@ function clubPeople(g,program,bytes){
    if(!(a.passes&pass))continue
    const near=pass===2&&a.detail
    const mesh=meshes[a.style+(near?0:1)]
-   g.uniform1i(lookLoc,near?a.style/2:-1)
+   g.uniform1i(lookLoc,a.style/2)
    g.uniform1i(outfitLoc,a.outfit)
    g.bindVertexArray(mesh.vao);g.uniformMatrix4fv(poseLoc,false,a.bones);g.uniform1f(tintLoc,a.tint)
    g.drawElements(g.TRIANGLES,mesh.count,g.UNSIGNED_SHORT,0)

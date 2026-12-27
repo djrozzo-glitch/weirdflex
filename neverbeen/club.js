@@ -2112,12 +2112,17 @@ const ClubRig=(()=>{
    const serving=h.staff ? (s===(h.id%2?1:-1)?serve:1-serve)*.63+.37 : 0
    const signal=s===1?h.signal||0:0
    const talk=s===(h.id%2?1:-1)?gesture:0
-   const upper=.39*watch+.38*sit+.93*signal+.52*talk+1.13*serving+(-.073*rest+.465*walk*sw*s+.18*dance+1.26*dj+.193*groove*s*v+.19*shuffle*s*u-.24*raise)
+   const upper=.39*watch+.38*sit+(h.server!=null?.6:.93)*signal+.52*talk+1.13*serving+(-.073*rest+.465*walk*sw*s+.18*dance+(1.43+1.7*(1-height))*dj+.193*groove*s*v+.19*shuffle*s*u-.24*raise)
    const spread=.145+.042*rest+.031*walk+.11*dj+.26*dance+.162*side*s*u+.32*groove*bounce+1.86*raise+1.89*fan
    const turn=.29*wipe+s*(.17*dance+.125*walk+.01*dj-.41*raise-.26*fan)
    const carry=(h.cup||h.puff!=null)&&s===1&&!h.dj
    const sip=h.puff??(h.sip||0),reach=h.reach||0
-   const R=combine(torso,carry?angles(.32+.07*sw*walk+.26*sip+.8*reach,-.21+.32*sip+.33*reach,.1):angles(upper,-s*spread,turn))
+   // Work in world-height units so staff of different heights can share
+   // the counter. Keep the elbow just above the lip, then aim the wrist.
+   const work=h.worktop
+   const pitch=work?1.09+.26*serving:0
+   const liftCup=carry&&h.server!=null?.24*(1-reach):0
+   const R=work?angles(pitch,-s*.18,turn):combine(torso,carry?angles(.32+liftCup+.07*sw*walk+.26*sip+.8*reach,-.21+.32*sip+.33*reach,.1):angles(upper,-s*spread,turn))
    // Lift each socket with abduction. The cloth near the armpit follows
    // the clavicle before it follows the full rotation of the upper arm.
    const shrug=carry?0:min(1,max(0,(spread-.4)/1.7))
@@ -2127,12 +2132,14 @@ const ClubRig=(()=>{
    const shoulder=top(socket,level+.056*shrug)
    joint(j,R,shoulder,[socket,0,level])
    const elbow=plus(shoulder,rotate(R,[x-socket,0,1.118-level]))
-   const flex=.58*watch+.84*sit+1.58*signal+1.13*talk+(h.staff?1.18-.32*serving:.24)*rest+.423*walk+(1.113+.09*sin(.5*t+s))*dj+groove*(1.15+.41*s*u)+side*(1.47+.4*s*v)+shuffle*(1.04+.39*s*v)+.225*hands+.24*wave
+   const flex=.58*watch+.84*sit+1.58*signal+(h.server!=null?.99*sin(PI*signal):0)+1.13*talk+(h.staff?1.18-.32*serving:.24)*rest+.423*walk+(1.113+.09*sin(.5*t+s))*dj+groove*(1.15+.41*s*u)+side*(1.47+.4*s*v)+shuffle*(1.04+.39*s*v)+.225*hands+.24*wave
    const lateral=1.16*raise+.46*fan+wave*.51*sin(t+s*.88-.7)
-   const lower=combine(R,carry?angles(1.38+1.02*sip-.67*reach,0,.18+.21*sip):angles(flex*(1-.65*cheer),-s*lateral,s*(.42*groove+.36*side+.06*dj+.11*rest+.18*shuffle)))
+   const wristZ=work?(work+.118+.038*(1-serving))/height:0
+   const fore=work?Math.acos(min(1,max(-1,(elbow[2]-wristZ)/.26))):0
+   const lower=work?angles(fore,0,turn+.11*s):combine(R,carry?angles(1.38+1.02*sip-.67*reach,0,.18+.21*sip):angles(flex*(1-.65*cheer),-s*lateral,s*(.42*groove+.36*side+.06*dj+.11*rest+.18*shuffle)))
    joint(j+1,lower,elbow,[x,0,1.118])
    const wrist=plus(elbow,rotate(lower,[0,0,-.26]))
-   const hand=carry?lower:combine(lower,angles(-.12*rest-.067*walk-.38*dj+.232*dance*sin(t+s*.87),s*(.22*dance*sin(beat)-.056*rest),s*(.16+.58*dj+.36*wave*alt)))
+   const hand=work?angles(1.43+.06*wipe,0,turn+.11*s):carry?lower:combine(lower,angles(-.12*rest-.067*walk-.38*dj+.232*dance*sin(t+s*.87),s*(.22*dance*sin(beat)-.056*rest),s*(.16+.58*dj+.36*wave*alt)))
    joint(j+2,hand,wrist,[x,0,.858])
    // A planted foot and a forward pole determine the knee using the cosine rule.
    const hx=.098*s
@@ -2272,7 +2279,7 @@ function clubPeople(g,program,bytes){
  uniform int pass;
  uniform float tint;
  uniform highp int outfit;
- out vec3 P,N,vertexColor,rest;
+ out vec3 P,N,rest;
  uniform highp int look;
  out vec2 texcoord;
  flat out int kind;
@@ -2290,9 +2297,7 @@ function clubPeople(g,program,bytes){
   P=(tr*vec4(rest,1.)).xyz;
   N=mat3(tr)*norm;
   kind=int(skinInfo.x);
-  // Near meshes store two 12-bit UVs in the three colour bytes.
-  // Distant models and their reflections use baked RGB instead.
-  vertexColor=dye;
+  // Both detail levels use the same pair of packed 12-bit UVs.
   ivec3 packedUV=ivec3(round(dye*255.));
   vec2 uv=vec2(packedUV.xy+256*ivec2(packedUV.z&15,packedUV.z>>4))/4095.;
   texcoord=(vec2(look%4,look/4)+clamp(uv,.001,.999))/vec2(4.,2.);
@@ -2301,7 +2306,7 @@ function clubPeople(g,program,bytes){
  }`
  const fs=`#version 300 es
  precision highp float;
- in vec3 P,N,vertexColor,rest;
+ in vec3 P,N,rest;
  in vec2 texcoord;
  uniform sampler2D wardrobe;
  uniform highp int look;
@@ -2361,7 +2366,17 @@ function clubPeople(g,program,bytes){
   vec3 edge=blue*cold*.74+hot*stage*.96;
   float gloss=kind==2?.91:kind==3?.39:kind==4?.12:kind==1?.064:.031;
   vec3 shine=hot*pow(max(0.,r.y),17.)+blue*pow(max(0.,-r.x),14.)+vec3(.86,.64,.51)*pow(max(0.,r.z),20.);
-  vec3 dye=look<0?vertexColor:texture(wardrobe,texcoord).rgb;
+  vec3 dye=texture(wardrobe,texcoord,-.45).rgb;
+  // Continuous front patch for the smallest UV islands. Fade out at the
+  // temples, hairline and jaw so the profile keeps its original material.
+  if(rest.z>1.55&&rest.z<1.735&&abs(rest.x)<.083){
+   vec2 patchUV=vec2(3072+256*(look%4)+128,1024+512*(look/4))
+    +1000.*vec2(rest.x,1.89-rest.z);
+   float depth=look==0||look==1||look==4?.086:.018;
+   float mask=smoothstep(depth,depth+.045,rest.y)*(1.-smoothstep(.05,.083,abs(rest.x)))
+    *smoothstep(1.55,1.59,rest.z)*(1.-smoothstep(1.708,1.735,rest.z));
+   dye=mix(dye,textureLod(wardrobe,patchUV/vec2(4096.,2048.),clamp(log2(dist*.62),0.,3.)).rgb,mask);
+  }
   vec3 base=dye*dye;
   // Preserve faces, exposed skin, hair and the highlights on accessories.
   bool skin=dye.r>dye.g*1.055&&dye.g>dye.b*.97&&dye.r-dye.b>.047;
@@ -2404,7 +2419,7 @@ function clubPeople(g,program,bytes){
    a+=vec3(1.,.76,.54)*glow*(base*(.68+3.5*cold)+rim*(.14+.92*cold)+.035*min(dist,9.));
   }
   if(rest.x>.2&&abs(rest.z-.875)<.019&&P.y> -38.)a=vec3(.65,1.,.04);
-  if(kind==1)a+=base*vec3(.165,.102,.056);
+  if(kind==1){a+=base*vec3(.165,.102,.056);a/=1.+.38*max(0.,max(a.r,max(a.g,a.b))-.64);}
   a+=min(dist*.047,1.)*${typeof Berlin!=='undefined'?'(P.y< -38.?vec3(.036,.043,.058):P.z>=8.?vec3(.088,.022,.018):vec3(.053,.018,.048))':'vec3(.064,.013,.081)'};
   if(pass==2)a=smoke(a,eye,P,clock,lift);
   color=vec4(sqrt(a/(.87+a)),1.);
@@ -2631,7 +2646,7 @@ function clubPeople(g,program,bytes){
    if(!(a.passes&pass))continue
    const near=pass===2&&a.detail
    const mesh=meshes[a.style+(near?0:1)]
-   g.uniform1i(lookLoc,near?a.style/2:-1)
+   g.uniform1i(lookLoc,a.style/2)
    g.uniform1i(outfitLoc,a.outfit)
    g.bindVertexArray(mesh.vao);g.uniformMatrix4fv(poseLoc,false,a.bones);g.uniform1f(tintLoc,a.tint)
    g.drawElements(g.TRIANGLES,mesh.count,g.UNSIGNED_SHORT,0)
@@ -4196,10 +4211,11 @@ function ClubLive({canvas,frame}){
   const entrance=Berlin.door
   figures.push({id:-401,x:entrance.x,y:entrance.y,z:entrance.z,style:2,npc:true,
    yaw:PI-.72+.14*sin(s*.65),dance:0,beat})
-  figures.push({id:-410,x:3.24,y:-21.22,z:-5,staff:true,npc:true,style:4,yaw:PI,beat})
+  figures.push({id:-410,x:3.24,y:-21.14,z:-5,worktop:1.13,staff:true,npc:true,style:4,yaw:PI,beat})
   for(const [i,[bar,x,y,z,style]] of Berlin.barStaff.entries()){
    const yaw=bar==='Klobar'||bar==='Garten'?PI:-PI/2
-   figures.push({id:-300-i,x,y,z,style,yaw,npc:true,staff:true,handoff:service[i],beat:beats?.[z===-5?2:z===8?1:0]??beat})
+   const worktop=bar==='Eisbar'?1.05:bar==='Garten'?1.165:bar==='Klobar'?1.17:1.184
+   figures.push({worktop,id:-300-i,x,y,z,style,yaw,npc:true,staff:true,handoff:service[i],beat:beats?.[z===-5?2:z===8?1:0]??beat})
   }
   if(!active||(!stages[0]?.dj))
    figures.push({...ClubRoom.booth,id:-207,dj:true,npc:true,style:0,beat:beats?.[0]??beat})
@@ -5390,8 +5406,8 @@ function program(v,f){
 const assets= Promise.all([
  retryFile('berlin.bin?v=a464e5e1a373',path=>unpack(path,42,14)),
  retryFile('berlin-props.bin?v=7040ccd45eb5',unpack),
- retryFile('cast.bin?v=03b70f69eca4',path=>unpack(path,1,16)),
- picture('ink.webp?v=5e429fa56e38'),picture('surface.jpg?v=dbb2032ead0e'),picture('detail.jpg?v=177f06603e80'),picture('leather.jpg?v=f2fe24e015f7'),picture('furniture.jpg?v=ca958fd46508'),picture('finish.jpg?v=ed8c2a6fb6b5'),picture('nightshift.webp?v=eba9c85a4557')
+ retryFile('cast.bin?v=d28c0c4dfd70',path=>unpack(path,1,16)),
+ picture('ink.webp?v=5e429fa56e38'),picture('surface.jpg?v=dbb2032ead0e'),picture('detail.jpg?v=177f06603e80'),picture('leather.jpg?v=f2fe24e015f7'),picture('furniture.jpg?v=ca958fd46508'),picture('finish.jpg?v=ed8c2a6fb6b5'),picture('nightshift.webp?v=ac0fa9a9cfd0')
 ])
 const main=program(vs,fs),post=program(vs2,fs2),U=name=>g.getUniformLocation(main,name)
 g.useProgram(main)
@@ -5496,6 +5512,7 @@ g.pixelStorei(g.UNPACK_COLORSPACE_CONVERSION_WEBGL,g.BROWSER_DEFAULT_WEBGL)
 // Night Shift UVs use the original glTF top-left origin.
 bind(12,g.createTexture())
 g.texImage2D(T,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,wardrobe)
+par(g.TEXTURE_MIN_FILTER,g.LINEAR_MIPMAP_LINEAR)
 g.generateMipmap(T)
 let tex=g.createTexture();bind(2,tex)
 g.texImage2D(T,0,g.R8,256,256,0,g.RED,g.UNSIGNED_BYTE,Uint8Array.from({length:65536},()=>Math.random()*256))

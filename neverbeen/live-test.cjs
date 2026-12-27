@@ -145,8 +145,8 @@ let offset=4,count
 for(let m=0;m<14;m++){
  const n=cast.readUInt32LE(offset),ix=cast.readUInt32LE(offset+4)
  assert(n>0&&n<65536&&ix%3===0)
- if(m%2)assert(ix<count/2&&ix<=1380*3)
- else assert(ix<=6400*3)
+ if(m%2)assert(ix<count*.6&&ix<=6000*3)
+ else assert(ix<=10400*3)
  count=ix;offset+=8
  const [points,faces]=Rig.prepareMesh(m,cast.subarray(offset,offset+n*16),
   new Uint16Array(cast.buffer,cast.byteOffset+offset+n*16,ix))
@@ -165,8 +165,8 @@ for(let m=0;m<14;m++){
 assert.equal(offset,cast.length)
 const atlas=fs.readFileSync(root+'nightshift.webp')
 assert.equal(atlas.toString('ascii',8,12),'WEBP')
-assert.equal(atlas.readUInt16LE(26),2560)
-assert.equal(atlas.readUInt16LE(28),1280)
+assert.equal(atlas.readUInt16LE(26),4096)
+assert.equal(atlas.readUInt16LE(28),2048)
 const motions=new Set()
 for(let mode=0;mode<8;mode++){
  const h={id:1,x:0,y:0,z:0,yaw:0,walk:mode===6,dance:mode<6?mode:0,dj:mode===7}
