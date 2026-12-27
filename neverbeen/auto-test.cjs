@@ -1,12 +1,12 @@
 const assert=require('node:assert/strict')
 const Room=require('./room.js'),tracks=require('./tracks.js'),B=require('./berlin.js')
 const close=(a,b)=>assert(Math.abs(a-b)<1e-6,a+' != '+b)
-assert.equal(tracks.length,10)
+assert.equal(tracks.length,14)
 let t=0,state
 const hub=Room.authority(tracks,B.ground,()=>t)
 const join=()=>hub.join({},m=>{if(m.t==='state')state=structuredClone(m)})
 const id=join()
-for(const [hall,artist] of ['Sigma Lib','rozzo','rozzo'].entries()){
+for(const [hall,artist] of ['Sigma Lib','rozzo','Velvet 37'].entries()){
  const s=structuredClone(state.stages[hall]),first=structuredClone(s)
  const seen=new Set()
  for(let n=0;n<12;n++){
@@ -37,7 +37,7 @@ for(const [hall,artist] of ['Sigma Lib','rozzo','rozzo'].entries()){
   assert.equal(s.mix.fade,1-side)
   assert.equal(s.mix.decks[1-side].track,next.track)
  }
- assert.equal(seen.size,5)
+ assert.equal(seen.size,hall===2?4:5)
 }
 const down=state.stages[0]
 t=(down.auto.start+down.auto.end)/2

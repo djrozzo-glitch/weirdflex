@@ -16,15 +16,15 @@ const ClubRoom=(()=>{
  const panorama=Object.freeze({x:0,y:8.96,z:8,yaw:Math.PI,dance:0})
  const garden=Object.freeze({x:16.94,y:-31.49,z:-5,yaw:0,dance:0})
  const consoles=[
-  {name:'Main Floor',booth,near,waitingSpots},
-  {name:'Upstairs',booth:panorama,
+  {name:'Main Floor',artist:'Sigma Lib',bpm:140,booth,near,waitingSpots},
+  {name:'Upstairs',artist:'rozzo',bpm:126,booth:panorama,
    near:p=>!!p&&p.z===8&&Math.abs(p.x-panorama.x)<3.05&&p.y>=8.62&&p.y<=9.6,
    waitingSpots:waitingSpots.map((_,i)=>{
     const side=i%2?1:-1
     const dist=i<8?.77+.62*Math.floor(i/2):1.09+.62*Math.floor((i-8)/2)
     return {...panorama,x:panorama.x+side*dist,y:i<8?9.47:8.79,yaw:Math.PI+side*.49}
    })},
-  {name:'Garten',booth:garden,
+  {name:'Garten',artist:'Velvet 37',bpm:132,booth:garden,
    near:p=>!!p&&p.z===-5&&Math.abs(p.x-garden.x)<2.33&&p.y>=-32.32&&p.y<=-31.25,
    waitingSpots:waitingSpots.map((_,i)=>({
     ...garden,x:garden.x+(i%2?1:-1)*(.59+.49*Math.floor((i%8)/2)),y:i<8?-32.1:-31.45
@@ -37,10 +37,9 @@ const ClubRoom=(()=>{
  const deck=(track,on,at)=>({track,on,at,pos:0,rate:1,gain:.85,bass:0,mid:0,high:0,filter:0,loop:null,pads:[null,null,null,null]})
  // Each listener advances the same bar grid using the host clock. No per-frame packets.
  function automate(stage,hall,tracks,time,resume=false){
-  const artist=hall?'rozzo':'Sigma Lib',bpm=hall===2?128:hall?126:140
+  const {artist,bpm}=consoles[hall]
   const list=tracks.flatMap((t,i)=>t.artist===artist&&t.duration?[i]:[])
   if(list.length<2)return
-  if(hall===2)list.push(...list.splice(0,2))
   const {mix}=stage
   const level=mix.decks.map((d,i)=>d.on?d.gain*Math.sin((i?mix.fade:1-mix.fade)*Math.PI/2):0)
   const side=level[1]>level[0]?1:0

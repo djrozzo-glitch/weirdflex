@@ -8,7 +8,7 @@ const sample=t=>mainLight(new Float32Array(8),mix,t,tracks,room.position)
 const readBeat=b=>sample(b*60000/tracks[deck.track].bpm)
 for(const [track,song] of tracks.entries()){
  deck.track=track
- assert.ok(Math.abs(ClubScore[song.file].length-song.duration*song.bpm/60)<2)
+ assert.ok(Math.abs(ClubScore[song.file].length-(song.duration-song.offset)*song.bpm/60)<2)
  for(const cue of song.lightCues){
   assert.ok(readBeat(cue-1)[7]<.06)
   assert.ok(readBeat(cue+.6)[7]>readBeat(cue-1)[7])

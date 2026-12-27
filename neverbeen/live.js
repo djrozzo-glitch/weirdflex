@@ -480,7 +480,7 @@ function ClubLive({canvas,frame}){
  function setInfo(index){
   const s=stages[index],title=playing(s.mix)
   const row=$(['mainSet','panoSet','gardenSet'][index])
-  row.textContent=(s.dj?'DJ '+label(find(s.dj)):'Auto mix')+' · '+(title||'Paused')
+  row.textContent=(s.dj?'DJ '+label(find(s.dj)):ClubRoom.consoles[index].artist)+' · '+(title||'Paused')
   row.classList.toggle('on',!!title)
  }
  function syncDesk(){
@@ -490,7 +490,7 @@ function ClubLive({canvas,frame}){
   const title=playing(mix)
   $('track').textContent=title||'Paused'
   $('now').classList.toggle('paused',!title)
-  const who=dj?'DJ '+label(find(dj)):'Auto mix'
+  const who=dj?'DJ '+label(find(dj)):desk().artist+' · Auto mix'
   $('artist').textContent=who+' · '+desk().name
   {
    $('session').classList.toggle('panorama',hall===1)

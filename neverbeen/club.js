@@ -921,7 +921,11 @@ const ClubScore={
  "music/push_0x.mp3": "444444w4444444w4444w4444444w44wg44w4444444w4444444w4444544w4545555555555555x555x55555555555555x55555555x5555555x555x555xBBBBBBBa8yx5555x676x5558+65x555y8z555551/7+y+y2y/82y+6+1/y2y+6+z/8+y+y+qnbfbnbfcfbfbnbnbebeamaednaeamZmaHDGCGCGGHDGCGCGCHEGCGCGFFCBBACCa7688888088089811877z7z0z76yz77zz800088z08880807088008870808rEEDc99819192+901929299018182/101898199018983/1018981+2018983/1718900910199729+818102/981898191019903/131/131/131/9/3/0/0/73sHEGDHDHa+63z/830/z3z/030/7/z/z3z/63z/73z/y+z/y2y+6+y/y+y+y2y/6+y+y2y/z2y555x555555x5555555x5555555x5555x55x5555x55x5555x55x5555xhhhZhhZZA",
  "music/spooky-feeling.mp3": "BBBBBBBBBBBBBBBBBCBBBCBBBCBBDEFHmkkjnkjiiiiinkjiiiiinkjiiihhnkjimkzzv0r6yy77+0rqqjzzu0r6yz77/2unkizzrzq5xy7760rsqizzqzq6iKLLKMDCmjyyqxq5xx665zrsqixxpxq6yx655zraWGFDHEDCCDDBGEDEWNkrekTzjs073mffuk00v0r6yy77+1ssqjzzu1t0yy77+0sbnl10rzr7zz776yqqqjzzq1sziLLLMNPPHFEDDCCEDDDDCBBBRLhqftV1lu293vffuk00v0r3v188/0rrqj0zv2t0yz77/2tnnl00v1r3v3/+/1srSCCCGGGFDDDDGEEDtkzzq0u/329970strkyyq0s7zz6681unnl00v0s/2087+1ttTECCHEDDCDDEGFHHujz0v2u2s088+0rqqjzzv0r6yz77/2ufnl1zrzq6xy765zrsqizxp1u0yy7660tvmlkjjjjiiihhhjjkihhhhijjihhhhhhhAAAAA",
  "music/go-go-go.mp3": "RJRRRRRRJJJRRRRRJJJRRJJJJJRJRJRRJJRJJRRRRRJJJRRRJJJRRRRRJJJJJJJZ80777y65555555563z55555555555555656y0006650565683z757y756566NMHV210z0777y5056568307565z565656575657zyx6565056560PLLJLKTJKJKJKRTR9077000675z5zzz1v0zyz56zy5657yzy333/332z7505656830767y76MLLMMLMMdcbjjipqZhchggokfjhoiagpphhhhhhq+233332655z6666706z6yyy7MMLMMNOU97767677757565650y667y71056565662333333+75756x660x65656xzz0yZhop90870006zyzyzyzzXccbUTUbUTUUUUMUPOPPPOONOOOOGGGGGGGHHHHHFGGGGGFU110z77756565656565830587zzz6zy6592333326z1z56565+1210z00zz0zzxy59877777566030676767676760rs00z00PPPPPGGNOOOOOOOOPPPPPHPHPHHHHHHW10z70zz66y10z5693z750zz57zzz0z0z23333v320033109330980107zy01ONNT11070z06661565622y658z6565656576555y5z00y5z555560x55555555555554IAAA",
- "music/muralla.mp3": "+79827982798279827982798279827882z982z982z982z982z982z982z982zct20+921+920+921+920+921+920+921992029312920292129323+323+3239329tHPPOFGHFHOHEFGGFGPOOFGHFGOHEFGFMddecddecddebcddbdeecddebddebEGFj3239313931383128312830283z182090XbcdWbccWbccebbl37982798279820cu20+921+920+921+920+921+920+9219920+921+920+921+1UcccUdccWcdcEFDk223931+9313921+9313821+931282798323931+9313931+93239312931282021GOONFGGNGNGEOFNMeeedddecedecWddjvm3mvk2lvl3mvj2lvmvlvk2tvl2lvj2lvm3mvk2tvl3uvj2tvl3lvk2tvl2tvjuEecebebdaWbebeadaVbdbebdaVbdSUJBAAAA"
+ "music/muralla.mp3": "+79827982798279827982798279827882z982z982z982z982z982z982z982zct20+921+920+921+920+921+920+921992029312920292129323+323+3239329tHPPOFGHFHOHEFGGFGPOOFGHFGOHEFGFMddecddecddebcddbdeecddebddebEGFj3239313931383128312830283z182090XbcdWbccWbccebbl37982798279820cu20+921+920+921+920+921+920+9219920+921+920+921+1UcccUdccWcdcEFDk223931+9313921+9313821+931282798323931+9313931+93239312931282021GOONFGGNGNGEOFNMeeedddecedecWddjvm3mvk2lvl3mvj2lvmvlvk2tvl2lvj2lvm3mvk2tvl3uvj2tvl3lvk2tvl2tvjuEecebebdaWbebeadaVbdbebdaVbdSUJBAAAA",
+ "music/velvet-37-send-me-your-love.mp3": "AAIIIAIIIBNOPPOONNMLKCKJJKKJJCJJRKKJRKKKRKSKSLTKaLTLaMTLaMTLaMULaNUMaNUUbNUUjNcU6t00qNUUrNUUrOUUqNUUqNcUqNUUqNcUytskrOVMrOUUrOUMrNUUrOUUzNUUrNUU7m0krOtVrOsUrOsVzl00qNsVrNsUrNsVzu0srOtVrOtVrOsV7u1k7t0krfuere1lTNMMBAKNLNFNLBNNLNNMBANELNNONNOFLNNMKDLNLOFNLDNNMONMKCNNLONONNNO1n2tqt827312z12u7v+9699lz3+21v2uzn1tyt0u031mz1+28++t699973+u1vuvrn91y11usfuuzm22zv+tq2+98/+2tnunsn21z292sn2u022u832+7u2983+3tnv31n2n13+u1n2u1v2mtv2u1v2m132u0nue1v2u1vu21391tn2u93+ut3+u12+2ufff3n3u1nuu1vuu0fu2tfuetn2etfuetfum1v+2tv2u1v2utfu213++tn2+9/+2tnueLNNMBALNLOFNcNWOMNNEBBNELNPPPPPPPPONEDDNENFNEDFFEFFEDDFFEFFFFFFG0u1lse1tsftlse11smtd0m1l0m1l0u1l021lse1d0291zu1l7988790t7919rm1l799srOVVrOdVrOdV7110rOdUrOdVrOdV7t1srOdVrOdUrOdVzu00rOdUrOeXnPfXePVNTOVMTPVMTONMLONMLONNLOFEDGFEBAAAAAAAAAAAAAAA",
+ "music/velvet-37-garden-wall.mp3": "zurOqusOqurOqusOturOqusOqurOqusOqurOqusOqurOqusOqurOqusOqurOqusP6+z+6281y+7l790269z26281q2zm62016271y28u897m79096272y+8ty9zu6201yu62q2yu62q2yu62nGEDFFEDEKSSqEGt7/9t69z25311y271y/9u69y1631vp25v6/1269z9539ty96t5/1261y9p31ly9ze53136271y/9l69z15312y261y31e72z3z391z+7t6/1u7+z1y392y+7ty31uy201r3927+0t6/127281y/9u7+01yv12y28tr31u03s2zv12tv0vfGEDFFEDDKSSsFHs7+725969x27t597u59z16171p2yl69yu61z1x272097l59z15171x261x1ym51y1jurOqusOqurOqusOqurOqusOqurOqusOpurOpurOpurOpurVpurOpurNpurOpuqVAAAAAAAAA",
+ "music/velvet-37-soul-searching.mp3": "8m2m1t108l2m1t108l2l1t108l2l1t108l2l1t108l2l1t108l2m1u1t8m2m2u1t9m2m2u2s9m2l2u209m2m2u219m2m2u209m2m2u109m2m2u108l2m1t108l2l1t108l2m1t108l2m1t108m2m1u118m2m2u218m2m2u218m2m2v218n2m2v218n2m2v21FFFDFFFDFFFDFFEDFFEDFFEDFFEDFEEDEEECEDDCDDDCDDCCCCCCCCCBCCBBBBBBJKJJJKKKKKKKKLKKKLLLKLLLLMMMLMMMLNMMMNNMMNNMMNNNMOOPNOPPPPPPPPPP9m2m2u119m2m2u2t8m2m2u219m2m2u1t9n3m2u2t8m2m2u218m3n2u1t9m2m2v239m2m2u218m3n2u2t9m2m2u119m2m2u2t9m2m2u218n3n2u219m2m2u2u+n3n3v3v/n3n3v3u9m3n2u2t9m2m2u1t8m2m2u1t8m2m1t108l2m1t108l2l1t108l2m1t10BAAAAAAAAAAA",
+ "music/velvet-37-2253.mp3": "AAAAAABJdUKMUKBLPUTXNNLCaSKWWLBDbcdNNMKB9Wzu9Ozt7X2m9ezk+Pzm9Ozs9X1u9X1kVPzs8W1t9X0l8X0k8Wzt8P2l9ezu9O0k9f0s7Wzs/X1t6Xzk9czu9Ozl9X1u9Pzk/P1t8Wzs+X2u9W0l9X1l9ezs+X2m3P1m0O0kzNzk6Wzk6dyk6Nys6Oys6Wys6VzsSWys6V6s7Vzs7Wzk7Vyt8P2l9ezm9W0k9X0s7Wys/f1s6Wzk9Xzt8Ozl9XVX8WzkXMMNNMMLceeWVbUMVVMMOMMceVPWdVVN1Ptt8Ott7W0s8Wzl8Ost7O0s8Wzs7Wsl6Uzs8Ozl7d0l8O0k+Wzm+P2t9X1t9e0l+X0t8O0t+V++2NNP7X1l9Ozt9X2u8W0m+Psu8Wtt9X1t9Xsl2Ott8Ptl+Xun1PumVVNNNLDMNUcULMMCTLKLTKEDSTTKMLKDDBCBBBBAAAAAAAAA"
 }
 
 ;
@@ -1101,7 +1105,11 @@ const Tracks=[
  {"name": "Push_0X", "artist": "Sigma Lib", "bpm": 142, "file": "music/push_0x.mp3", "offset": 0.331, "duration": 243.800816, "lightCues": [132, 256]},
  {"name": "spooky feeling", "artist": "rozzo", "bpm": 128, "file": "music/spooky-feeling.mp3", "offset": 0.103, "duration": 242.051678, "lightCues": [132, 352]},
  {"name": "go go go", "artist": "rozzo", "bpm": 130, "file": "music/go-go-go.mp3", "offset": 0.269, "duration": 327.0, "lightCues": [64, 448]},
- {"name": "Muralla (Original Mix)", "artist": "rozzo", "bpm": 124.99, "file": "music/muralla.mp3", "offset": 0.065, "duration": 246.92483, "lightCues": [192, 320]}
+ {"name": "Muralla (Original Mix)", "artist": "rozzo", "bpm": 124.99, "file": "music/muralla.mp3", "offset": 0.065, "duration": 246.92483, "lightCues": [192, 320]},
+ {"name": "Send Me Your Love", "artist": "Velvet 37", "bpm": 144, "file": "music/velvet-37-send-me-your-love.mp3", "offset": 0, "duration": 320, "lightCues": [272, 592]},
+ {"name": "Garden Wall", "artist": "Velvet 37", "bpm": 138, "file": "music/velvet-37-garden-wall.mp3", "offset": 1.73913, "duration": 213.913125, "lightCues": [160, 352]},
+ {"name": "Soul Searching", "artist": "Velvet 37", "bpm": 128, "file": "music/velvet-37-soul-searching.mp3", "offset": 1.875, "duration": 247.5, "lightCues": [64, 320]},
+ {"name": "2253", "artist": "Velvet 37", "bpm": 124, "file": "music/velvet-37-2253.mp3", "offset": 0, "duration": 228.387125, "lightCues": [40, 296]}
 ]
 if(typeof module!=='undefined')module.exports=Tracks
 
@@ -1184,15 +1192,15 @@ const ClubRoom=(()=>{
  const panorama=Object.freeze({x:0,y:8.96,z:8,yaw:Math.PI,dance:0})
  const garden=Object.freeze({x:16.94,y:-31.49,z:-5,yaw:0,dance:0})
  const consoles=[
-  {name:'Main Floor',booth,near,waitingSpots},
-  {name:'Upstairs',booth:panorama,
+  {name:'Main Floor',artist:'Sigma Lib',bpm:140,booth,near,waitingSpots},
+  {name:'Upstairs',artist:'rozzo',bpm:126,booth:panorama,
    near:p=>!!p&&p.z===8&&Math.abs(p.x-panorama.x)<3.05&&p.y>=8.62&&p.y<=9.6,
    waitingSpots:waitingSpots.map((_,i)=>{
     const side=i%2?1:-1
     const dist=i<8?.77+.62*Math.floor(i/2):1.09+.62*Math.floor((i-8)/2)
     return {...panorama,x:panorama.x+side*dist,y:i<8?9.47:8.79,yaw:Math.PI+side*.49}
    })},
-  {name:'Garten',booth:garden,
+  {name:'Garten',artist:'Velvet 37',bpm:132,booth:garden,
    near:p=>!!p&&p.z===-5&&Math.abs(p.x-garden.x)<2.33&&p.y>=-32.32&&p.y<=-31.25,
    waitingSpots:waitingSpots.map((_,i)=>({
     ...garden,x:garden.x+(i%2?1:-1)*(.59+.49*Math.floor((i%8)/2)),y:i<8?-32.1:-31.45
@@ -1205,10 +1213,9 @@ const ClubRoom=(()=>{
  const deck=(track,on,at)=>({track,on,at,pos:0,rate:1,gain:.85,bass:0,mid:0,high:0,filter:0,loop:null,pads:[null,null,null,null]})
  // Each listener advances the same bar grid using the host clock. No per-frame packets.
  function automate(stage,hall,tracks,time,resume=false){
-  const artist=hall?'rozzo':'Sigma Lib',bpm=hall===2?128:hall?126:140
+  const {artist,bpm}=consoles[hall]
   const list=tracks.flatMap((t,i)=>t.artist===artist&&t.duration?[i]:[])
   if(list.length<2)return
-  if(hall===2)list.push(...list.splice(0,2))
   const {mix}=stage
   const level=mix.decks.map((d,i)=>d.on?d.gain*Math.sin((i?mix.fade:1-mix.fade)*Math.PI/2):0)
   const side=level[1]>level[0]?1:0
@@ -3676,7 +3683,7 @@ function ClubLive({canvas,frame}){
  function setInfo(index){
   const s=stages[index],title=playing(s.mix)
   const row=$(['mainSet','panoSet','gardenSet'][index])
-  row.textContent=(s.dj?'DJ '+label(find(s.dj)):'Auto mix')+' · '+(title||'Paused')
+  row.textContent=(s.dj?'DJ '+label(find(s.dj)):ClubRoom.consoles[index].artist)+' · '+(title||'Paused')
   row.classList.toggle('on',!!title)
  }
  function syncDesk(){
@@ -3686,7 +3693,7 @@ function ClubLive({canvas,frame}){
   const title=playing(mix)
   $('track').textContent=title||'Paused'
   $('now').classList.toggle('paused',!title)
-  const who=dj?'DJ '+label(find(dj)):'Auto mix'
+  const who=dj?'DJ '+label(find(dj)):desk().artist+' · Auto mix'
   $('artist').textContent=who+' · '+desk().name
   {
    $('session').classList.toggle('panorama',hall===1)
