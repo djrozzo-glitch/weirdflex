@@ -23,7 +23,7 @@ async function test(){
  const {people,stages}=last('state')
  assert.equal(people.length,1)
  assert.equal(people[0].y,Berlin.spawn(0).y)
- assert.deepEqual(stages.map(s=>s.mix.decks[0].track),[0,2,10])
+ assert.deepEqual(stages.map(s=>Tracks[s.mix.decks[0].track].artist),['Sigma Lib','rozzo','Velvet 37'])
  assert.ok(stages.every(s=>s.mix.decks[0].on))
  const move=(x,y,z)=>game.send({t:'move',x,y,z,yaw:0})
  const c=Berlin.wc.cubicles[1]

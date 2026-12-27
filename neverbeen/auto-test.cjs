@@ -5,12 +5,28 @@ assert.equal(tracks.length,14)
 let t=0,state
 const hub=Room.authority(tracks,B.ground,()=>t)
 const join=()=>hub.join({},m=>{if(m.t==='state')state=structuredClone(m)})
+// Force two distinct Fisher-Yates permutations without probabilistic assertions.
+const random=Math.random
+try{
+ for(const value of [0,.99999]){
+  Math.random=()=>value
+  Room.authority(tracks,B.ground,()=>0).join({},m=>{
+   if(m.t!=='state')return
+   for(const [i,s] of m.stages.entries()){
+    const expected=tracks.flatMap((t,j)=>t.artist===Room.consoles[i].artist?[j]:[])
+    if(!value)expected.push(expected.shift())
+    assert.deepEqual(s.auto.list,expected)
+    assert.equal(s.mix.decks[0].track,expected[0])
+   }
+  })
+ }
+}finally{Math.random=random}
 const id=join()
 for(const [hall,artist] of ['Sigma Lib','rozzo','Velvet 37'].entries()){
  const s=structuredClone(state.stages[hall]),first=structuredClone(s)
  const seen=new Set()
  for(let n=0;n<12;n++){
-  const {start,end,bpm,side}=s.auto
+  const {start,end,side}=s.auto
   const d=s.mix.decks[side],next=s.mix.decks[1-side]
   assert.equal(tracks[d.track].artist,artist)
   assert.equal(tracks[next.track].artist,artist)
@@ -19,17 +35,17 @@ for(const [hall,artist] of ['Sigma Lib','rozzo','Velvet 37'].entries()){
   assert(next.lazy)
   Room.advance(s,tracks,start-24000)
   assert(!next.lazy&&!next.on)
-  close((end-start)*bpm/240000,16)
+  close(end-start,4000)
   const mid=(start+end)/2
   Room.advance(s,tracks,mid)
   assert(d.on&&next.on)
   close(s.mix.fade,.5)
-  close(tracks[d.track].bpm*d.rate,bpm)
-  close(tracks[next.track].bpm*next.rate,bpm)
-  const beat=x=>Room.position(x,mid)*tracks[x.track].bpm/60
-  const bars=(beat(d)-beat(next))/4
-  close(bars,Math.round(bars))
-  assert(Room.position(d,end)<tracks[d.track].duration-tracks[d.track].offset)
+  for(const deck of [d,next]){
+   assert.equal(deck.rate,1)
+   assert.equal(deck.bass,0)
+  }
+  close(Room.position(next,mid),2)
+  close(Room.position(d,end),tracks[d.track].duration-tracks[d.track].offset-.25)
   const late=structuredClone(first)
   Room.advance(late,tracks,mid)
   assert.deepEqual(late.mix,s.mix)
@@ -64,4 +80,4 @@ send('booth')
 for(const side of [0,1])send('mix',{key:'play',side,value:0})
 send('release')
 assert(state.stages[0].mix.decks[0].on)
-console.log('PASS three playlists, 36 blends, beat alignment, late join, takeover, off-genre return and silence recovery')
+console.log('PASS three playlists, 36 blends, native tempo, shuffle, late join, takeover, off-genre return and silence recovery')

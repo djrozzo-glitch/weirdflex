@@ -1192,15 +1192,15 @@ const ClubRoom=(()=>{
  const panorama=Object.freeze({x:0,y:8.96,z:8,yaw:Math.PI,dance:0})
  const garden=Object.freeze({x:16.94,y:-31.49,z:-5,yaw:0,dance:0})
  const consoles=[
-  {name:'Main Floor',artist:'Sigma Lib',bpm:140,booth,near,waitingSpots},
-  {name:'Upstairs',artist:'rozzo',bpm:126,booth:panorama,
+  {name:'Main Floor',artist:'Sigma Lib',booth,near,waitingSpots},
+  {name:'Upstairs',artist:'rozzo',booth:panorama,
    near:p=>!!p&&p.z===8&&Math.abs(p.x-panorama.x)<3.05&&p.y>=8.62&&p.y<=9.6,
    waitingSpots:waitingSpots.map((_,i)=>{
     const side=i%2?1:-1
     const dist=i<8?.77+.62*Math.floor(i/2):1.09+.62*Math.floor((i-8)/2)
     return {...panorama,x:panorama.x+side*dist,y:i<8?9.47:8.79,yaw:Math.PI+side*.49}
    })},
-  {name:'Garten',artist:'Velvet 37',bpm:132,booth:garden,
+  {name:'Garten',artist:'Velvet 37',booth:garden,
    near:p=>!!p&&p.z===-5&&Math.abs(p.x-garden.x)<2.33&&p.y>=-32.32&&p.y<=-31.25,
    waitingSpots:waitingSpots.map((_,i)=>({
     ...garden,x:garden.x+(i%2?1:-1)*(.59+.49*Math.floor((i%8)/2)),y:i<8?-32.1:-31.45
@@ -1211,40 +1211,39 @@ const ClubRoom=(()=>{
   return d.loop&&p>=d.loop.end?d.loop.start+(p-d.loop.start)%(d.loop.end-d.loop.start):p
  }
  const deck=(track,on,at)=>({track,on,at,pos:0,rate:1,gain:.85,bass:0,mid:0,high:0,filter:0,loop:null,pads:[null,null,null,null]})
- // Each listener advances the same bar grid using the host clock. No per-frame packets.
+ // Only the host shuffles. Listeners receive the order and follow the host clock.
+ const fadeMs=4000
  function automate(stage,hall,tracks,time,resume=false){
-  const {artist,bpm}=consoles[hall]
+  const {artist}=consoles[hall]
   const list=tracks.flatMap((t,i)=>t.artist===artist&&t.duration?[i]:[])
   if(list.length<2)return
+  for(let i=list.length-1;i>0;i--){
+   const j=Math.floor(Math.random()*(i+1))
+   const swap=list[i];list[i]=list[j];list[j]=swap
+  }
   const {mix}=stage
   const level=mix.decks.map((d,i)=>d.on?d.gain*Math.sin((i?mix.fade:1-mix.fade)*Math.PI/2):0)
   const side=level[1]>level[0]?1:0
-  const auto=stage.auto={list,bpm,side}
+  const auto=stage.auto={list,side}
   if(resume&&level[side]>.001){
    // Fade out the quieter deck before reusing it, including after a manual blend.
    auto.release={time,fade:mix.fade,deck:{...mix.decks[side]}}
   }else{
    mix.decks[0]=deck(list[0],true,time)
-   mix.decks[0].rate=bpm/tracks[list[0]].bpm
    plan(stage,tracks,time)
   }
  }
  function plan({auto,mix},tracks,time){
-  const {list,bpm,side}=auto,d=mix.decks[side],song=tracks[d.track]
-  const bar=240000/bpm,idx=list.indexOf(d.track)
-  const bars=idx<0?0:Math.floor((song.duration-(song.offset||0))*song.bpm/240)
-  const next=list[(idx+1)%list.length]
-  const incoming=deck(next,false,time)
-  incoming.rate=bpm/tracks[next].bpm
+  const {list,side}=auto,d=mix.decks[side],song=tracks[d.track]
+  const idx=list.indexOf(d.track)
+  const incoming=deck(list[(idx+1)%list.length],false,time)
   mix.decks[1-side]=incoming
   mix.fade=side
-  // Leave the outro tail outside the blend. Align both decks to a whole bar.
-  const cursor=position(d,time)*song.bpm/240
-  const remaining=bars-Math.ceil(cursor)
-  const length=idx<0?8:remaining>=20?16:Math.max(2,Math.min(8,remaining-2))
-  const start=remaining>=20?Math.floor((bars-length-1)/4)*4:Math.ceil(cursor)+1
-  auto.start=time+(Math.max(start,Math.ceil(cursor))-cursor)*bar
-  auto.end=auto.start+length*bar
+  // Leave a small margin before the audio source loops. A guest track hands
+  // back to the resident immediately, even when its duration is unknown.
+  const remaining=idx<0?fadeMs:(song.duration-(song.offset||0)-position(d,time))*1000-250
+  auto.end=time+Math.max(100,remaining)
+  auto.start=Math.max(time,auto.end-fadeMs)
   if(auto.start-time>25000)incoming.lazy=true
  }
  function advance(stage,tracks,time){
@@ -1257,7 +1256,7 @@ const ClubRoom=(()=>{
    mix.fade=fade+(auto.side-fade)*f
    for(const k of ['bass','mid','high','filter','gain'])d[k]=old[k]*(1-f)+(k==='gain' ? .85 : 0)*f
    if(f<1)return true
-   const t=tracks[d.track],rate=auto.bpm/t.bpm
+   const t=tracks[d.track],rate=1
    if(d.loop||d.rate!==rate||position(d,at+2000)>=t.duration-(t.offset||0)){
     d.pos=position(d,at+2000)
     if(t.duration)d.pos%=t.duration-(t.offset||0)
@@ -1270,19 +1269,15 @@ const ClubRoom=(()=>{
   // Catch up after a suspended tab, always anchoring to the scheduled transition.
   for(;;){
    const {side,start,end}=auto
-   const out=mix.decks[side],incoming=mix.decks[1-side]
+   const incoming=mix.decks[1-side]
    if(incoming.lazy&&time>=start-25000){delete incoming.lazy;changed=true}
    if(time<start)return changed
    incoming.on=true;incoming.at=start
    if(time<end){
     const x=(time-start)/(end-start)
     mix.fade=side?1-x:x
-    // Exchange bass around the middle so the kicks don't stack.
-    incoming.bass=-18*clamp(1.5-3*x,0,1)
-    out.bass=-18*clamp(3*x-1.5,0,1)
     return true
    }
-   incoming.bass=0
    auto.side=1-side
    plan(stage,tracks,end)
    changed=true
