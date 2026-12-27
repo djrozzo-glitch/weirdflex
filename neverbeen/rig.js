@@ -71,8 +71,8 @@ const ClubRig=(()=>{
    const upper=.39*watch+.38*sit+.93*signal+.52*talk+1.13*serving+(-.073*rest+.465*walk*sw*s+.18*dance+1.26*dj+.193*groove*s*v+.19*shuffle*s*u-.24*raise)
    const spread=.145+.042*rest+.031*walk+.11*dj+.26*dance+.162*side*s*u+.32*groove*bounce+1.86*raise+1.89*fan
    const turn=.29*wipe+s*(.17*dance+.125*walk+.01*dj-.41*raise-.26*fan)
-   const carry=h.cup&&s===1&&!h.dj
-   const sip=h.sip||0,reach=h.reach||0
+   const carry=(h.cup||h.puff!=null)&&s===1&&!h.dj
+   const sip=h.puff??(h.sip||0),reach=h.reach||0
    const R=combine(torso,carry?angles(.32+.07*sw*walk+.26*sip+.8*reach,-.21+.32*sip+.33*reach,.1):angles(upper,-s*spread,turn))
    // Lift each socket with abduction. The cloth near the armpit follows
    // the clavicle before it follows the full rotation of the upper arm.

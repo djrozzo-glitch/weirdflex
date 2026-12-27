@@ -245,6 +245,59 @@ function clubPeople(g,program,bytes){
  const cupCam=cup&&uniforms(cup)
  const cupLoc=cup&&['palm','pass','drink','fillLevel'].map(name=>loc(cup,name))
  const palette=cup&&Berlin.drinks.map(([,,hex])=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255))
+ // A small ember at the fingers and soft puffs in the open air.
+ const smoke=program(`#version 300 es
+ `+project+`
+ uniform vec3 palm,mouth;
+ uniform vec4 phase;
+ out vec4 tint;
+ void main(){
+  float i=float(gl_VertexID);
+  vec3 p;
+  float diameter;
+  if(i<14.){
+   p=palm+vec3(vec2(sin(phase.w),cos(phase.w))*.006*i,.002*i);
+   diameter=i<12.?.011:.019;
+   tint=i<12.?vec4(.8,.73,.61,1.):vec4(1.,.28,.036,.68+.32*phase.y);
+  }else{
+   float age=fract(phase.x*.44+i*.618);
+   bool breath=i>=25.;
+   p=breath?mouth:palm;
+   p+=vec3(.16*age+.055*sin(i+age*7.),.06*cos(i+age*5.),age*.65);
+   diameter=.065+age*.26;
+   tint=vec4(.82,.86,.96,(breath?.23*phase.z:.11)*(1.-age));
+  }
+  gl_Position=project(p);
+  gl_PointSize=clamp(.565*size.x*diameter/max(.1,gl_Position.w),1.,96.);
+ }`,`#version 300 es
+ precision highp float;
+ in vec4 tint;out vec4 color;
+ void main(){
+  float d=length(gl_PointCoord-.5);
+  color=vec4(tint.rgb,tint.a*(1.-smoothstep(.04,.5,d)));
+ }`)
+ const smokeCam=uniforms(smoke),smokeLoc=['palm','mouth','phase'].map(n=>loc(smoke,n))
+ function drawSmoke(w,h){
+  let ready=false
+  for(const a of visible){
+   const actor=a.person
+   if(actor.puff==null||!(a.passes&2))continue
+   if(!ready){
+    ready=true
+    g.useProgram(smoke);perspective(smokeCam,w,h)
+    g.enable(g.BLEND);g.depthMask(false);g.blendFunc(g.SRC_ALPHA,g.ONE_MINUS_SRC_ALPHA)
+   }
+   const point=(j,x,y,z)=>[0,1,2].map(k=>{
+    const i=16*j+k,b=a.bones
+    return b[i+12]+x*b[i]+y*b[i+4]+z*b[i+8]
+   })
+   g.uniform3f(smokeLoc[0],...point(11,.16,0,.747))
+   g.uniform3f(smokeLoc[1],...point(2,0,.17,1.57))
+   g.uniform4f(smokeLoc[2],actor.cycle%100,actor.puff,actor.exhale,actor.yaw)
+   g.drawArrays(g.POINTS,0,42)
+  }
+  if(ready){g.depthMask(true);g.disable(g.BLEND)}
+ }
  function drawCups(pass,w,h){
   let ready=false
   for(const a of visible){
@@ -354,6 +407,7 @@ function clubPeople(g,program,bytes){
    g.drawElements(g.TRIANGLES,mesh.count,g.UNSIGNED_SHORT,0)
   }
   g.bindVertexArray(null)
+  if(pass===2)drawSmoke(w,h)
   if(cup)drawCups(pass,w,h)
  }
  return {prepare,draw}

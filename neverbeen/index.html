@@ -7,7 +7,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2313101c'/%3E%3Cpath d='M4 23 10 9M12 23 18 9M20 23 26 9' stroke='%23d4ff39' stroke-width='5'/%3E%3C/svg%3E">
 <title>NEVER BEEN · An imaginary Berlin nightclub</title>
 <link rel="canonical" href="https://weirdflex.online/neverbeen/">
-<link rel="preload" as="script" href="club.js?v=e42286a3ef6f" fetchpriority="high">
+<link rel="preload" as="script" href="club.js?v=5408b7ad2ecd" fetchpriority="high">
 <link rel="preload" as="fetch" crossorigin href="berlin.bin?v=a464e5e1a373">
 <link rel="preload" as="fetch" crossorigin href="cast.bin?v=03b70f69eca4">
 <link rel="preload" as="image" href="nightshift.webp?v=eba9c85a4557">
@@ -18,6 +18,7 @@
 <link rel="preload" as="image" href="leather.jpg?v=f2fe24e015f7">
 <link rel="preload" as="image" href="furniture.jpg?v=ca958fd46508">
 <link rel="preload" as="image" href="finish.jpg?v=ed8c2a6fb6b5">
+
 
 <style>
 :root{color-scheme:dark;--hot:#ff5835;--paper:#fff8ef;--g:clamp(24px,5.25vw,100px);--edge:max(24px,4.7vh,env(safe-area-inset-top));--pad:clamp(14px,2.4vw,48px);--line:#ffffff39;--blur:#0e0c19e6;--mono:'SFMono-Regular',Consolas,monospace}
@@ -936,7 +937,7 @@ input[type=range]::-moz-range-thumb{background:var(--color,#fff);border:none;bor
    if(!optional.has(path))optional.set(path,load(path).catch(error=>{optional.delete(path);throw error}))
    return optional.get(path)
   }))
-  await load('club.js?v=e42286a3ef6f')
+  await load('club.js?v=5408b7ad2ecd')
  })().catch(error=>{
   const status=document.getElementById('load')
   status.textContent='Could not load '+error.message

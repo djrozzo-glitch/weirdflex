@@ -1751,11 +1751,73 @@ function clubSpace(ac,bus,filter,outputs){
    play(b,voices,.75,.73,1.023,true,9.2)
   })
  }
- function update(x,y,z,yaw,walking){
+ // Two dry voices per exchange, in three-second slots. Only one conversation
+ // can surface above the room bed. Walking away fades both halves together.
+ let bank,loading=false,nextTry=0,current=null,quietUntil=0,enabled=false
+ const history=new Map(),recent=[]
+ function silence(){
+  if(!current)return
+  for(const {src,volume} of current.parts){
+   target(volume.gain,0,.035)
+   src.stop(ac.currentTime+.17)
+  }
+  current=null
+ }
+ function overhear(t,x,y,z,yaw,circles){
+  if(!enabled||!circles)return
+  const area=Berlin.zone(x,y,z),listener={x,y,z}
+  const distance=p=>Math.hypot(p.x-x,p.y-y)
+  const audible=p=>Math.abs(p.z-z)<.55&&!Berlin.wall(listener,p)
+  if(current){
+   const {group,parts,end}=current
+   if(t>=end)current=null
+   else if(group.zone!==area||distance(group)>4.4||!audible(group))silence()
+   else for(const {volume,pan,actor} of parts){
+    const d=distance(actor)
+    target(volume.gain,audible(actor)?.62*Math.min(1,Math.max(0,(4.1-d)/2.9))**1.5:0,.07)
+    target(pan.pan,.85*bearing(x,y,yaw,actor.x,actor.y))
+   }
+   return
+  }
+  if(t<quietUntil)return
+  let group,range=3.65
+  for(const c of circles){
+   if(area!==c.zone||distance(c)>range||!audible(c))continue
+   const last=history.get(c)
+   if(last&&t-last.time<65)continue
+   group=c;range=distance(c)
+  }
+  if(!group)return
+  if(!bank){
+   if(!loading&&t>=nextTry){
+    loading=true
+    fetch('asides.mp3?v=269f12f3f0a4',{priority:'low'}).then(r=>r.arrayBuffer()).then(b=>ac.decodeAudioData(b))
+     .then(b=>{bank=b}).catch(()=>{nextTry=ac.currentTime+60}).finally(()=>{loading=false})
+   }
+   return
+  }
+  if(range>2.65)return
+  const last=history.get(group)
+  const line=[group.line,1,3,7,0,2,6].find(id=>id!==last?.line&&!recent.includes(id))
+  recent.push(line);if(recent.length>3)recent.shift()
+  history.set(group,{time:t,line})
+  const reply=[2.6,2.8,2.55,2.4,2.55,1.52,2.6,2.6][line]
+  const parts=group.people.slice(0,2).map((actor,k)=>{
+   const src=ac.createBufferSource(),pan=ac.createStereoPanner(),volume=gain()
+   src.buffer=bank
+   src.connect(pan).connect(volume).connect(ambience)
+   src.start(t+.08+k*reply,line*6+k*3,2.95)
+   return {src,pan,volume,actor}
+  })
+  current={parts,group,end:t+reply+3.1}
+  quietUntil=t+10
+ }
+ function update(x,y,z,yaw,walking,circles){
   start()
   const t=ac.currentTime
   if(t-last<.03)return
   last=t
+  overhear(t,x,y,z,yaw,circles)
   if(previous&&previous[0]===x&&previous[1]===y&&previous[2]===z&&previous[3]===yaw&&t<nextGlass){if(!walking)steps=0;return}
   rigs.forEach(({balance,level,send},i)=>{
    const field=speakerField(i,x,y,z,yaw)
@@ -1795,10 +1857,10 @@ function clubSpace(ac,bus,filter,outputs){
   }
  }
  function stop(){
-  playing=false
+  silence();playing=false
   for(const src of loops.splice(0))src.stop(ac.currentTime+.25)
  }
- return {update,stop,volume(value){target(ambience.gain,value,.055)},reset(){previous=null;steps=0;nextGlass=ac.currentTime+1}}
+ return {update,stop,volume(value){enabled=value>0;if(!enabled)silence();target(ambience.gain,value,.055)},reset(){silence();quietUntil=0;previous=null;steps=0;nextGlass=ac.currentTime+1}}
 }
 
 ;
@@ -1949,7 +2011,7 @@ function clubAudio(report){
    if(resync)apply(mix,hall)
   })
  }
- return {open,listen(x,y,z,yaw,walk){if(active&&visiting)space?.update(x,y,z,yaw,walk)},
+ return {open,listen(x,y,z,yaw,walk,circles){if(active&&visiting)space?.update(x,y,z,yaw,walk,circles)},
   start(clock,inside=false){visiting=inside;space?.reset();when=clock;active=true;lastCheck=0;distance(...where)},
   set(state,hall=0){
    mixes[hall]=state
@@ -2053,8 +2115,8 @@ const ClubRig=(()=>{
    const upper=.39*watch+.38*sit+.93*signal+.52*talk+1.13*serving+(-.073*rest+.465*walk*sw*s+.18*dance+1.26*dj+.193*groove*s*v+.19*shuffle*s*u-.24*raise)
    const spread=.145+.042*rest+.031*walk+.11*dj+.26*dance+.162*side*s*u+.32*groove*bounce+1.86*raise+1.89*fan
    const turn=.29*wipe+s*(.17*dance+.125*walk+.01*dj-.41*raise-.26*fan)
-   const carry=h.cup&&s===1&&!h.dj
-   const sip=h.sip||0,reach=h.reach||0
+   const carry=(h.cup||h.puff!=null)&&s===1&&!h.dj
+   const sip=h.puff??(h.sip||0),reach=h.reach||0
    const R=combine(torso,carry?angles(.32+.07*sw*walk+.26*sip+.8*reach,-.21+.32*sip+.33*reach,.1):angles(upper,-s*spread,turn))
    // Lift each socket with abduction. The cloth near the armpit follows
    // the clavicle before it follows the full rotation of the upper arm.
@@ -2413,6 +2475,59 @@ function clubPeople(g,program,bytes){
  const cupCam=cup&&uniforms(cup)
  const cupLoc=cup&&['palm','pass','drink','fillLevel'].map(name=>loc(cup,name))
  const palette=cup&&Berlin.drinks.map(([,,hex])=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255))
+ // A small ember at the fingers and soft puffs in the open air.
+ const smoke=program(`#version 300 es
+ `+project+`
+ uniform vec3 palm,mouth;
+ uniform vec4 phase;
+ out vec4 tint;
+ void main(){
+  float i=float(gl_VertexID);
+  vec3 p;
+  float diameter;
+  if(i<14.){
+   p=palm+vec3(vec2(sin(phase.w),cos(phase.w))*.006*i,.002*i);
+   diameter=i<12.?.011:.019;
+   tint=i<12.?vec4(.8,.73,.61,1.):vec4(1.,.28,.036,.68+.32*phase.y);
+  }else{
+   float age=fract(phase.x*.44+i*.618);
+   bool breath=i>=25.;
+   p=breath?mouth:palm;
+   p+=vec3(.16*age+.055*sin(i+age*7.),.06*cos(i+age*5.),age*.65);
+   diameter=.065+age*.26;
+   tint=vec4(.82,.86,.96,(breath?.23*phase.z:.11)*(1.-age));
+  }
+  gl_Position=project(p);
+  gl_PointSize=clamp(.565*size.x*diameter/max(.1,gl_Position.w),1.,96.);
+ }`,`#version 300 es
+ precision highp float;
+ in vec4 tint;out vec4 color;
+ void main(){
+  float d=length(gl_PointCoord-.5);
+  color=vec4(tint.rgb,tint.a*(1.-smoothstep(.04,.5,d)));
+ }`)
+ const smokeCam=uniforms(smoke),smokeLoc=['palm','mouth','phase'].map(n=>loc(smoke,n))
+ function drawSmoke(w,h){
+  let ready=false
+  for(const a of visible){
+   const actor=a.person
+   if(actor.puff==null||!(a.passes&2))continue
+   if(!ready){
+    ready=true
+    g.useProgram(smoke);perspective(smokeCam,w,h)
+    g.enable(g.BLEND);g.depthMask(false);g.blendFunc(g.SRC_ALPHA,g.ONE_MINUS_SRC_ALPHA)
+   }
+   const point=(j,x,y,z)=>[0,1,2].map(k=>{
+    const i=16*j+k,b=a.bones
+    return b[i+12]+x*b[i]+y*b[i+4]+z*b[i+8]
+   })
+   g.uniform3f(smokeLoc[0],...point(11,.16,0,.747))
+   g.uniform3f(smokeLoc[1],...point(2,0,.17,1.57))
+   g.uniform4f(smokeLoc[2],actor.cycle%100,actor.puff,actor.exhale,actor.yaw)
+   g.drawArrays(g.POINTS,0,42)
+  }
+  if(ready){g.depthMask(true);g.disable(g.BLEND)}
+ }
  function drawCups(pass,w,h){
   let ready=false
   for(const a of visible){
@@ -2522,6 +2637,7 @@ function clubPeople(g,program,bytes){
    g.drawElements(g.TRIANGLES,mesh.count,g.UNSIGNED_SHORT,0)
   }
   g.bindVertexArray(null)
+  if(pass===2)drawSmoke(w,h)
   if(cup)drawCups(pass,w,h)
  }
  return {prepare,draw}
@@ -2945,6 +3061,67 @@ function clubOutings(venue){
   if(ground(x,y,-5)===-5&&!crowd.some(([a,b,h])=>h===-5&&hypot(x-a,y-b)<.73))
    crowd.push([x,y,-5,PI+(x-17.1)*.19,false])
  }
+ // Small groups off the traffic lanes. Keep their IDs independent of the
+ // attendance curve, bar trips and the people leaning on the gallery rail.
+ const circles=[],company=new Map()
+ const locations=[
+  [-2.242,-43.221,-5,3,3],[3,-32,-5,4,0],[-3.985,-26.672,-5,3,1],[7,-27,-5,3,7],
+  [15.575,-22.771,-5,2,5],[18.548,-19.402,-5,3,7],[20.398,-23.805,-5,3,0],
+  [5.588,-6.344,0,4,2],[-6.169,3.015,0,3,6],[12.139,2.61,0,2,1],
+  [3,-6,8,4,3],[-3.919,3.912,8,3,2],[6.104,-8.851,4,2,6],
+  [15.69,-.144,4.45,3,0],[1.43,-14.071,11.65,3,7],
+  [-2,-12,0,2,4],[2.178,-12.175,8,2,4]
+ ]
+ const detours={0:[-2.889,-46.028],1:[1.09,-35.263],2:[-4.008,-30.453],
+  3:[2.682,-27.912],5:[16.354,-21.783],6:[18.118,-21.128],7:[1.851,-8.268],
+  8:[-10.338,1.547],10:[1.09,-9.263],11:[-3.942,.131],13:[11.758,.564]}
+ for(const [x,y,z,n,line] of locations){
+  const zone=venue.zone(x,y,z),group={x,y,z,zone,line,people:[],away:detours[circles.length]}
+  circles.push(group)
+  for(let seat=0;seat<n;seat++){
+   const angle=seat*2*PI/n+.2,r=n===2?.55:.82
+   const X=x+r*sin(angle),Y=y+r*cos(angle),i=crowd.length
+   const smoker=zone===6&&seat===0
+   group.people.push({x:X,y:Y,z})
+   company.set(i,{group,seat,smoker,drink:!smoker&&zone!==0&&seat===1})
+   crowd.push([X,Y,z,angle+PI,true])
+  }
+ }
+ function converse(i,t){
+  const {group,seat,smoker,drink}=company.get(i)
+  const n=group.people.length,turn=t*.32+group.x,phase=t+i*3.71
+  // A third or fourth friend occasionally leaves and comes back. Keep the
+  // two speakers in place and use the shared clock for the round trip.
+  if(seat>=2&&seat===n-1&&group.away){
+   const [x,y,z,heading]=crowd[i],dx=group.away[0]-x,dy=group.away[1]-y
+   const duration=hypot(dx,dy)/.89,cycle=duration+4
+   const u=phase%(35+i%13)
+   if(u<2*cycle){
+    const back=u>=cycle,v=u%cycle,f=Math.min(1,v/duration)
+    const angle=atan2(dx,dy)+(back?PI:0)
+    const from=back?angle-PI:heading,to=back?heading:angle+PI
+    const yaw=angle+atan2(sin(from-angle),cos(from-angle))*(1-ease(v/.45))
+      +atan2(sin(to-angle),cos(to-angle))*ease((v-duration)/.64)
+    return {x:x+dx*(back?1-f:f),y:y+dy*(back?1-f:f),z,yaw,walk:f<1,
+     stride:v*5.7,social:back&&f===1,signal:0}
+   }
+  }
+  // Take turns facing neighbours, then lean back into the circle.
+  const facing=.43*sin(turn+seat)*Math.min(1,n-2)+.08*sin(phase)
+  const h={yaw:crowd[i][3]+facing,social:true,
+   signal:ease(1.3*cos(2*PI*(turn-seat)/n))*(.55+.25*sin(phase*4))}
+  if(smoker){
+   const cycle=phase%10
+   h.cycle=phase
+   h.puff=ease(cycle/.86)*ease((2.8-cycle)/.88)
+   h.exhale=ease((cycle-2)/.6)*ease((5.4-cycle)/1.8)
+   h.signal=0
+  }else if(drink){
+   h.cup={kind:i%venue.drinks.length,left:2}
+   h.sip=ease(12*(cos(phase*.47)-.91))
+  }
+  return h
+ }
  const gallery=[]
  for(const [x,y] of [[-4,-8.55],[-3,-8.55],[2.5,-8.55],[3.6,-8.55],
    [9.28,-2],[9.28,-.85],[9.28,5],[-8.56,4.2],[-8.56,5.25],[-8.56,7.8]]){
@@ -2957,7 +3134,7 @@ function clubOutings(venue){
   const busy=.5+.5*Math.cos((hour-(upper?9:3))*Math.PI/12)
   return ((i-guests.length)*.61803398875)%1<.52+.48*busy
  }
- return {trips,sample,local,resting,crowd,gallery,friends,present}
+ return {trips,sample,local,resting,crowd,gallery,friends,present,circles,company,converse}
 }
 if(typeof module!=='undefined')module.exports=clubOutings
 
@@ -3955,7 +4132,7 @@ function ClubLive({canvas,frame}){
      figures.push({...self,z,beat})
     }
    }
-   sound.listen(self.x,self.y,self.z,cam[3],self.walk)
+   sound.listen(self.x,self.y,self.z,cam[3],self.walk,outings.circles)
    barHUD(figures.length>0)
    for(const p of people)if(p.id!==myID)figures.push(remotePose(p,dt,beats[Berlin.hallAt(p)],cam,swing))
   }else if(mode==='setup'){
@@ -3977,7 +4154,7 @@ function ClubLive({canvas,frame}){
   for(let i=0;i<crowd.length;i++){
    if(!outings.present(i,clubHour))continue
    const [startX,startY,startZ,heading,still]=crowd[i]
-   const walker=outings.trips.has(i)?outings.sample(i,s):
+   const walker=outings.company.has(i)?outings.converse(i,s):outings.trips.has(i)?outings.sample(i,s):
     Berlin.walkers[i]?outings.local(i,s,active?self:null):null
    if(walker?.rest!=null){
     const b=Berlin.seats[walker.rest]
@@ -4010,7 +4187,7 @@ function ClubLive({canvas,frame}){
     heading+(watching?.23*sin(.46*s+i):0)
    const room=z===-5&&x>11.5?2:z>=8?1:0
    const cheer=still||walker?.walk||walker?.cup||walker?.rest!=null?0:cheers[room]
-   figures.push({id:-(i+1),homeFloor:startZ,x,y,z:floorZ,
+   figures.push({id:outings.company.has(i)?-500-i:-(i+1),homeFloor:startZ,x,y,z:floorZ,
     style:2+(i+Math.floor(i/7))%5,npc:true,watching,cheer,
     social:still&&!walker?.walk,dance:still?0:1+(i+Math.floor(i/4)*2)%5,yaw,...walker,
     beat:(beats?.[room]??beat)*(turn%4===0?.5:1)+(turn%3)*2})

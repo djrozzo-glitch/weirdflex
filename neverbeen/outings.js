@@ -182,6 +182,67 @@ function clubOutings(venue){
   if(ground(x,y,-5)===-5&&!crowd.some(([a,b,h])=>h===-5&&hypot(x-a,y-b)<.73))
    crowd.push([x,y,-5,PI+(x-17.1)*.19,false])
  }
+ // Small groups off the traffic lanes. Keep their IDs independent of the
+ // attendance curve, bar trips and the people leaning on the gallery rail.
+ const circles=[],company=new Map()
+ const locations=[
+  [-2.242,-43.221,-5,3,3],[3,-32,-5,4,0],[-3.985,-26.672,-5,3,1],[7,-27,-5,3,7],
+  [15.575,-22.771,-5,2,5],[18.548,-19.402,-5,3,7],[20.398,-23.805,-5,3,0],
+  [5.588,-6.344,0,4,2],[-6.169,3.015,0,3,6],[12.139,2.61,0,2,1],
+  [3,-6,8,4,3],[-3.919,3.912,8,3,2],[6.104,-8.851,4,2,6],
+  [15.69,-.144,4.45,3,0],[1.43,-14.071,11.65,3,7],
+  [-2,-12,0,2,4],[2.178,-12.175,8,2,4]
+ ]
+ const detours={0:[-2.889,-46.028],1:[1.09,-35.263],2:[-4.008,-30.453],
+  3:[2.682,-27.912],5:[16.354,-21.783],6:[18.118,-21.128],7:[1.851,-8.268],
+  8:[-10.338,1.547],10:[1.09,-9.263],11:[-3.942,.131],13:[11.758,.564]}
+ for(const [x,y,z,n,line] of locations){
+  const zone=venue.zone(x,y,z),group={x,y,z,zone,line,people:[],away:detours[circles.length]}
+  circles.push(group)
+  for(let seat=0;seat<n;seat++){
+   const angle=seat*2*PI/n+.2,r=n===2?.55:.82
+   const X=x+r*sin(angle),Y=y+r*cos(angle),i=crowd.length
+   const smoker=zone===6&&seat===0
+   group.people.push({x:X,y:Y,z})
+   company.set(i,{group,seat,smoker,drink:!smoker&&zone!==0&&seat===1})
+   crowd.push([X,Y,z,angle+PI,true])
+  }
+ }
+ function converse(i,t){
+  const {group,seat,smoker,drink}=company.get(i)
+  const n=group.people.length,turn=t*.32+group.x,phase=t+i*3.71
+  // A third or fourth friend occasionally leaves and comes back. Keep the
+  // two speakers in place and use the shared clock for the round trip.
+  if(seat>=2&&seat===n-1&&group.away){
+   const [x,y,z,heading]=crowd[i],dx=group.away[0]-x,dy=group.away[1]-y
+   const duration=hypot(dx,dy)/.89,cycle=duration+4
+   const u=phase%(35+i%13)
+   if(u<2*cycle){
+    const back=u>=cycle,v=u%cycle,f=Math.min(1,v/duration)
+    const angle=atan2(dx,dy)+(back?PI:0)
+    const from=back?angle-PI:heading,to=back?heading:angle+PI
+    const yaw=angle+atan2(sin(from-angle),cos(from-angle))*(1-ease(v/.45))
+      +atan2(sin(to-angle),cos(to-angle))*ease((v-duration)/.64)
+    return {x:x+dx*(back?1-f:f),y:y+dy*(back?1-f:f),z,yaw,walk:f<1,
+     stride:v*5.7,social:back&&f===1,signal:0}
+   }
+  }
+  // Take turns facing neighbours, then lean back into the circle.
+  const facing=.43*sin(turn+seat)*Math.min(1,n-2)+.08*sin(phase)
+  const h={yaw:crowd[i][3]+facing,social:true,
+   signal:ease(1.3*cos(2*PI*(turn-seat)/n))*(.55+.25*sin(phase*4))}
+  if(smoker){
+   const cycle=phase%10
+   h.cycle=phase
+   h.puff=ease(cycle/.86)*ease((2.8-cycle)/.88)
+   h.exhale=ease((cycle-2)/.6)*ease((5.4-cycle)/1.8)
+   h.signal=0
+  }else if(drink){
+   h.cup={kind:i%venue.drinks.length,left:2}
+   h.sip=ease(12*(cos(phase*.47)-.91))
+  }
+  return h
+ }
  const gallery=[]
  for(const [x,y] of [[-4,-8.55],[-3,-8.55],[2.5,-8.55],[3.6,-8.55],
    [9.28,-2],[9.28,-.85],[9.28,5],[-8.56,4.2],[-8.56,5.25],[-8.56,7.8]]){
@@ -194,6 +255,6 @@ function clubOutings(venue){
   const busy=.5+.5*Math.cos((hour-(upper?9:3))*Math.PI/12)
   return ((i-guests.length)*.61803398875)%1<.52+.48*busy
  }
- return {trips,sample,local,resting,crowd,gallery,friends,present}
+ return {trips,sample,local,resting,crowd,gallery,friends,present,circles,company,converse}
 }
 if(typeof module!=='undefined')module.exports=clubOutings

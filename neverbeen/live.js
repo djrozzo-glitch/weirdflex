@@ -956,7 +956,7 @@ function ClubLive({canvas,frame}){
      figures.push({...self,z,beat})
     }
    }
-   sound.listen(self.x,self.y,self.z,cam[3],self.walk)
+   sound.listen(self.x,self.y,self.z,cam[3],self.walk,outings.circles)
    barHUD(figures.length>0)
    for(const p of people)if(p.id!==myID)figures.push(remotePose(p,dt,beats[Berlin.hallAt(p)],cam,swing))
   }else if(mode==='setup'){
@@ -978,7 +978,7 @@ function ClubLive({canvas,frame}){
   for(let i=0;i<crowd.length;i++){
    if(!outings.present(i,clubHour))continue
    const [startX,startY,startZ,heading,still]=crowd[i]
-   const walker=outings.trips.has(i)?outings.sample(i,s):
+   const walker=outings.company.has(i)?outings.converse(i,s):outings.trips.has(i)?outings.sample(i,s):
     Berlin.walkers[i]?outings.local(i,s,active?self:null):null
    if(walker?.rest!=null){
     const b=Berlin.seats[walker.rest]
@@ -1011,7 +1011,7 @@ function ClubLive({canvas,frame}){
     heading+(watching?.23*sin(.46*s+i):0)
    const room=z===-5&&x>11.5?2:z>=8?1:0
    const cheer=still||walker?.walk||walker?.cup||walker?.rest!=null?0:cheers[room]
-   figures.push({id:-(i+1),homeFloor:startZ,x,y,z:floorZ,
+   figures.push({id:outings.company.has(i)?-500-i:-(i+1),homeFloor:startZ,x,y,z:floorZ,
     style:2+(i+Math.floor(i/7))%5,npc:true,watching,cheer,
     social:still&&!walker?.walk,dance:still?0:1+(i+Math.floor(i/4)*2)%5,yaw,...walker,
     beat:(beats?.[room]??beat)*(turn%4===0?.5:1)+(turn%3)*2})

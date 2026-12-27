@@ -145,7 +145,7 @@ function clubAudio(report){
    if(resync)apply(mix,hall)
   })
  }
- return {open,listen(x,y,z,yaw,walk){if(active&&visiting)space?.update(x,y,z,yaw,walk)},
+ return {open,listen(x,y,z,yaw,walk,circles){if(active&&visiting)space?.update(x,y,z,yaw,walk,circles)},
   start(clock,inside=false){visiting=inside;space?.reset();when=clock;active=true;lastCheck=0;distance(...where)},
   set(state,hall=0){
    mixes[hall]=state

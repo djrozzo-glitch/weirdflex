@@ -83,11 +83,73 @@ function clubSpace(ac,bus,filter,outputs){
    play(b,voices,.75,.73,1.023,true,9.2)
   })
  }
- function update(x,y,z,yaw,walking){
+ // Two dry voices per exchange, in three-second slots. Only one conversation
+ // can surface above the room bed. Walking away fades both halves together.
+ let bank,loading=false,nextTry=0,current=null,quietUntil=0,enabled=false
+ const history=new Map(),recent=[]
+ function silence(){
+  if(!current)return
+  for(const {src,volume} of current.parts){
+   target(volume.gain,0,.035)
+   src.stop(ac.currentTime+.17)
+  }
+  current=null
+ }
+ function overhear(t,x,y,z,yaw,circles){
+  if(!enabled||!circles)return
+  const area=Berlin.zone(x,y,z),listener={x,y,z}
+  const distance=p=>Math.hypot(p.x-x,p.y-y)
+  const audible=p=>Math.abs(p.z-z)<.55&&!Berlin.wall(listener,p)
+  if(current){
+   const {group,parts,end}=current
+   if(t>=end)current=null
+   else if(group.zone!==area||distance(group)>4.4||!audible(group))silence()
+   else for(const {volume,pan,actor} of parts){
+    const d=distance(actor)
+    target(volume.gain,audible(actor)?.62*Math.min(1,Math.max(0,(4.1-d)/2.9))**1.5:0,.07)
+    target(pan.pan,.85*bearing(x,y,yaw,actor.x,actor.y))
+   }
+   return
+  }
+  if(t<quietUntil)return
+  let group,range=3.65
+  for(const c of circles){
+   if(area!==c.zone||distance(c)>range||!audible(c))continue
+   const last=history.get(c)
+   if(last&&t-last.time<65)continue
+   group=c;range=distance(c)
+  }
+  if(!group)return
+  if(!bank){
+   if(!loading&&t>=nextTry){
+    loading=true
+    fetch('asides.mp3',{priority:'low'}).then(r=>r.arrayBuffer()).then(b=>ac.decodeAudioData(b))
+     .then(b=>{bank=b}).catch(()=>{nextTry=ac.currentTime+60}).finally(()=>{loading=false})
+   }
+   return
+  }
+  if(range>2.65)return
+  const last=history.get(group)
+  const line=[group.line,1,3,7,0,2,6].find(id=>id!==last?.line&&!recent.includes(id))
+  recent.push(line);if(recent.length>3)recent.shift()
+  history.set(group,{time:t,line})
+  const reply=[2.6,2.8,2.55,2.4,2.55,1.52,2.6,2.6][line]
+  const parts=group.people.slice(0,2).map((actor,k)=>{
+   const src=ac.createBufferSource(),pan=ac.createStereoPanner(),volume=gain()
+   src.buffer=bank
+   src.connect(pan).connect(volume).connect(ambience)
+   src.start(t+.08+k*reply,line*6+k*3,2.95)
+   return {src,pan,volume,actor}
+  })
+  current={parts,group,end:t+reply+3.1}
+  quietUntil=t+10
+ }
+ function update(x,y,z,yaw,walking,circles){
   start()
   const t=ac.currentTime
   if(t-last<.03)return
   last=t
+  overhear(t,x,y,z,yaw,circles)
   if(previous&&previous[0]===x&&previous[1]===y&&previous[2]===z&&previous[3]===yaw&&t<nextGlass){if(!walking)steps=0;return}
   rigs.forEach(({balance,level,send},i)=>{
    const field=speakerField(i,x,y,z,yaw)
@@ -127,8 +189,8 @@ function clubSpace(ac,bus,filter,outputs){
   }
  }
  function stop(){
-  playing=false
+  silence();playing=false
   for(const src of loops.splice(0))src.stop(ac.currentTime+.25)
  }
- return {update,stop,volume(value){target(ambience.gain,value,.055)},reset(){previous=null;steps=0;nextGlass=ac.currentTime+1}}
+ return {update,stop,volume(value){enabled=value>0;if(!enabled)silence();target(ambience.gain,value,.055)},reset(){silence();quietUntil=0;previous=null;steps=0;nextGlass=ac.currentTime+1}}
 }
