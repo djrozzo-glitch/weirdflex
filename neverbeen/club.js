@@ -865,7 +865,10 @@ const BerlinLight=`
   if(pass==2){
    c=smoke(c,E,P,t,show.z);
    c+=haze;
-   if(E.x>11.34&&E.z<0.&&E.y< -15.&&E.y> -33.){
+   // Fade across the doorway in either direction, independently of the HUD zone.
+   float gardenFade=smoothstep(8.5,14.5,E.x)*smoothstep(0.,2.,-E.z)
+                   *smoothstep(-34.,-32.,E.y)*(1.-smoothstep(-16.,-14.,E.y));
+   if(gardenFade>0.){
     float len=min(dist,11.),mist=0.,shaft=0.;
     for(int j=0;j<7;j++){
      vec3 q=E+D*(len*(float(j)+.5)/7.);
@@ -873,10 +876,12 @@ const BerlinLight=`
      float plume=max(0.,-q.z-.54);
      float sun=gardenSun(q,t);
      float v=textureLod(vapor,(q+vec3(t*.19,0.,t*.38))*.46,0.).x;
+     // Keep spray and shafts outside even when looking back into the cloakroom.
+     v*=smoothstep(11.34,12.54,q.x);
      mist+=exp(-dot(nozzle,nozzle)/(.03+.122*plume*plume))*smoothstep(.01,.21,plume)*(1.-smoothstep(2.6,4.27,plume))*(.4+sun)*v;
      shaft+=sun*v;
     }
-    c+=(vec3(1.,.94,.83)*mist*.11+vec3(1.,.72,.38)*shaft*.008)*len*.49;
+    c+=(vec3(1.,.94,.83)*mist*.11+vec3(1.,.72,.38)*shaft*.008)*len*.49*gardenFade;
    }
    if(P.y< -6.&&P.z>2.&&P.z<7.6&&abs(P.x)<9.&&E.y> -8.){
     float washThrough=glassCue.y*exp(-.51*sq(P.yz-vec2(-9.8,5.46)))*min(1.,dist*.085);
