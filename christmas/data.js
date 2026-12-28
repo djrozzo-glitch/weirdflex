@@ -418,3 +418,5 @@ window.SHOWS.push(...[
     "category": "anime"
   }
 ]);
+
+window.SHOWS.push({id:'castle',title:'Castle',year:2009,description:'Christmas mysteries with Castle and Beckett.',episodes:[[5,9,'Secret Santa'],[7,10,'Bad Santa']]});
